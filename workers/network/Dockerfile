@@ -27,13 +27,13 @@ COPY --from=ghcr.io/astral-sh/uv:latest /uv /uvx /bin/
 COPY uv.lock pyproject.toml .
 
 # Install the project's dependencies using the lockfile and settings
-RUN uv sync --locked --no-install-project --no-dev
+RUN uv sync --no-install-project --no-dev
 
 # Copy project files
 COPY . ./
 
 # Installing separately from its dependencies allows optimal layer caching
-RUN uv sync --locked --no-dev
+RUN uv sync --no-dev
 
 # Install the worker and set environment to use the correct python interpreter.
 ENV PATH="/openrelik/.venv/bin:$PATH"
