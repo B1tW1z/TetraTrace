@@ -1,0 +1,32 @@
+name: Build and Test TetraTrace
+
+on:
+  push:
+    branches: [ "main" ]
+  pull_request:
+    branches: [ "main" ]
+
+jobs:
+  build-workers:
+    runs-on: ubuntu-latest
+    strategy:
+      matrix:
+        worker: [memory, disk, network, malware]
+    steps:
+    - uses: actions/checkout@v4
+    - name: Build Worker Image
+      run: docker build -t tetratrace/worker-${{ matrix.worker }}:latest workers/${{ matrix.worker }}
+
+  build-ui:
+    runs-on: ubuntu-latest
+    steps:
+    - uses: actions/checkout@v4
+    - name: Build UI Image
+      run: docker build -t tetratrace/ui:latest ui
+
+  build-server:
+    runs-on: ubuntu-latest
+    steps:
+    - uses: actions/checkout@v4
+    - name: Build Server Image
+      run: docker build -t tetratrace/server:latest server
