@@ -1,48 +1,36 @@
-<!--
-README for the OpenRelik Worker Template
+# TetraTrace Memory Analysis Worker
 
-This file provides instructions on how to use this template to create a new OpenRelik worker.
-The placeholder `TEMPLATEWORKERNAME` needs to be replaced with the actual name of your worker.
-The `bootstrap.sh` script is designed to help with this process.
--->
+Celery worker for TetraTrace that runs **Volatility 3** on files from a workflow.
+Task: `tetratrace-worker-memory.tasks.analyze` (queue `tetratrace-worker-memory`).
 
-1.  **Bootstrap your new worker:**
-    Run the `bash bootstrap.sh` script located in the root of this template. This script will guide you through renaming `TEMPLATEWORKERNAME` to your chosen worker name throughout the project files (e.g., directory names, Python files, etc.).
-2.  **Update this README:**
-    After bootstrapping, manually replace all remaining instances of `TEMPLATEWORKERNAME` in this `README.md` file with your actual worker name. Also, fill in the description section below.
-3.  **Write Tests:**
-    Before or alongside developing your worker's core logic, start creating tests.
-    *   **Unit Tests:** Create unit tests for individual functions and classes within your worker's `src` directory. Place these in the `tests/` directory.
-    *   Refer to the "Test" section below for instructions on how to run your tests.
-4.  **Implement Worker Logic:**
-    Fill in the `src/tasks.py` file (and any other necessary modules) with the core functionality of your worker.
-5.  **Add LICENSE file:**
-    Add a License file to the repository.
+## Configuration
 
-# Openrelik worker TEMPLATEWORKERNAME
-## Description
-**TODO:** Enter a comprehensive description of your worker here. Explain its purpose, what kind of tasks it handles, and any specific functionalities or integrations it provides.
+| Field | Description |
+|-------|-------------|
+| Volatility Plugin | **Blank (default): full Windows triage.** Or one or more plugins separated by commas, e.g. `windows.pslist.PsList, windows.malfind.Malfind`. Case-insensitive. |
+| Plugin Arguments | Optional, e.g. `--pid 1234`. Only used when a single plugin is selected. |
 
-## Deploy
-Add the below configuration to the OpenRelik docker-compose.yml file.
+### Triage
 
-```
-openrelik-worker-TEMPLATEWORKERNAME:
-    container_name: openrelik-worker-TEMPLATEWORKERNAME
-    image: ghcr.io/openrelik/openrelik-worker-TEMPLATEWORKERNAME:latest
-    restart: always
-    environment:
-      - REDIS_URL=redis://openrelik-redis:6379
-      - OPENRELIK_PYDEBUG=0
-    volumes:
-      - ./data:/usr/share/openrelik/data
-    command: "celery --app=src.app worker --task-events --concurrency=4 --loglevel=INFO -Q openrelik-worker-TEMPLATEWORKERNAME"
-    # ports:
-      # - 5678:5678 # For debugging purposes.
-```
+With the plugin field blank (or set to `triage`), one task runs `windows.info.Info`, then
+`windows.pstree.PsTree`, `windows.cmdline.CmdLine` and `windows.malfind.Malfind` in
+parallel, plus `windows.netscan.NetScan` on Vista and later (it does not support XP). If
+`windows.info.Info` can't identify a Windows image, triage stops there and reports why.
 
-## Test
-```
+## Output
+
+Triage writes a **triage summary** (OS, capture time, process count, processes with
+injected executable code, and a verdict) plus one full report per plugin. A single plugin
+writes one report with the resolved plugin name, Volatility output, exit code and any
+errors. Windows symbols are downloaded automatically on first use, so the worker needs internet access.
+
+## Development
+
+```bash
 uv sync --group test
-uv run pytest -s --cov=.
+uv run --group test pytest
+# Run against a local Redis:
+REDIS_URL=redis://localhost:6379/0 uv run celery --app=src.app worker --loglevel=INFO -Q tetratrace-worker-memory
 ```
+
+The worker is built and started by `deployment/Dockerfile/docker-compose_latest.yml`.
