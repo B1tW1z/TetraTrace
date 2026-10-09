@@ -1,12 +1,10 @@
-# Showcase this worker on https://openrelik.org/marketplace
+# Worker metadata (OpenRelik marketplace format).
 publish: false
 
-# Worker Metadata. This section is required.
 display_name: TetraTrace Network Analysis
-description: Network analysis worker.
+description: Analyse PCAP files with TShark and flag suspicious network activity.
 
-# Optional: Third-Party Tools Used by the Worker.
 tools:
-  - display_name: User-friendly name of the tool
-    description: Brief description of the tool
-    url: http://example.com # URL for more info about the tool
+  - display_name: TShark
+    description: Command-line packet analyser from the Wireshark project
+    url: https://www.wireshark.org/docs/man-pages/tshark.html
