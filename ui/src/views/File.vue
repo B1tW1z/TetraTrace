@@ -657,12 +657,24 @@ export default {
         [this.file.id],
         this.file.folder.id,
         templateId,
-      ).then((response) => {
-        this.$router.push({
-          name: "folder",
-          params: { folderId: response.folder.id },
+      )
+        .then((response) => {
+          this.$router.push({
+            name: "folder",
+            params: { folderId: response.folder.id },
+          });
+        })
+        .catch((error) => {
+          const detail = error.response?.data?.detail;
+          this.$eventBus.emit("showSnackbar", {
+            message:
+              "Could not create workflow" +
+              (typeof detail === "string" ? `: ${detail}` : ".") +
+              " Try reloading the page.",
+            color: "error",
+            timeout: 8000,
+          });
         });
-      });
     },
     fetchFileData() {
       RestApiClient.getFile(this.fileId)

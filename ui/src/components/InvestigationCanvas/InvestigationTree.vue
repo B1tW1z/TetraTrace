@@ -22,7 +22,7 @@ limitations under the License.
       <!-- Logo in Fullscreen -->
       <div v-if="isFullscreen" class="pl-4 d-flex align-center">
         <v-img
-          src="/logo-light-round.png"
+          src="/logo.svg"
           :width="$vuetify.theme.name === 'dark' ? '20' : '25'"
           :height="$vuetify.theme.name === 'dark' ? '20' : '25'"
           :class="$vuetify.theme.name === 'dark' ? 'mr-1' : 'mr-2'"
