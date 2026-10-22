@@ -64,7 +64,8 @@ app.config.globalProperties.$filters = {
     return (neg ? "-" : "") + num + unit;
   },
   formatTime(datetimeString) {
-    return dayjs.utc(datetimeString).format();
+    // Forensic timestamps stay in UTC, but readable: 2026-11-23 19:47 UTC
+    return dayjs.utc(datetimeString).format("YYYY-MM-DD HH:mm [UTC]");
   },
   pluralize(count, word) {
     if (count > 1 || count == 0) {

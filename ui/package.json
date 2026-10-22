@@ -1,5 +1,5 @@
 {
-  "name": "openrelik-ui",
+  "name": "tetratrace-ui",
   "version": "0.7.0",
   "scripts": {
     "dev": "cross-env NODE_OPTIONS='--no-warnings' vite",

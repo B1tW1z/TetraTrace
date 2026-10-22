@@ -75,8 +75,9 @@ limitations under the License.
         <v-btn
           v-if="folder.user.id === currentUser.id"
           icon
-          variant="flat"
+          variant="text"
           size="small"
+          title="Delete"
           @click="deleteFolder(folder)"
         >
           <v-icon size="small"> mdi-trash-can-outline </v-icon>

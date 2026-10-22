@@ -139,8 +139,9 @@ limitations under the License.
         <v-btn
           v-if="item.user.id === currentUser.id"
           icon
-          variant="flat"
+          variant="text"
           size="small"
+          title="Delete"
           @click="deleteInventoryItem(item)"
         >
           <v-icon size="small"> mdi-trash-can-outline </v-icon>
@@ -190,6 +191,10 @@ export default {
       if (item_to_delete.filesize) {
         if (confirm("Are you sure you want to delete this file?")) {
           RestApiClient.deleteFile(item_to_delete).then(() => {
+            this.selectedFiles = this.selectedFiles.filter(
+              (selected) => selected.uuid !== item_to_delete.uuid
+            );
+            this.$emit("selected-files", this.selectedFiles);
             this.$emit("file-deleted", item_to_delete);
           });
         }

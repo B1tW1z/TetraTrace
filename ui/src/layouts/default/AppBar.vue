@@ -16,19 +16,20 @@ limitations under the License.
 <template>
   <v-app-bar flat class="pr-4" color="transparent">
     <v-app-bar-title class="ml-n1">
-      <strong>{{ appName }}</strong>
+      <span class="font-weight-bold" style="letter-spacing: -0.01em">{{
+        appName
+      }}</span>
     </v-app-bar-title>
     <template v-slot:prepend>
-      <v-img
-        src="/logo-light-round.png"
-        :width="$vuetify.theme.name === 'dark' ? '25' : '30'"
-        :height="$vuetify.theme.name === 'dark' ? '25' : '30'"
-        :class="$vuetify.theme.name === 'dark' ? 'mr-4' : 'mr-3'"
-        class="ml-4"
-        style="cursor: pointer"
+      <img
+        src="/logo.svg"
+        width="28"
+        height="28"
+        alt="TetraTrace home"
+        class="ml-4 mr-3"
+        style="cursor: pointer; display: block"
         @click="navigate('/')"
-      >
-      </v-img>
+      />
     </template>
     <template v-slot:append>
       <v-btn icon @click="$refs.userSettings.open()" class="mr-n2">

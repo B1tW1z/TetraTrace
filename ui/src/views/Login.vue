@@ -14,33 +14,27 @@ See the License for the specific language governing permissions and
 limitations under the License.
 -->
 <template>
-  <v-container fluid style="margin-top: 12vh">
+  <v-container fluid class="login-page">
     <v-snackbar v-model="showError" color="error" location="top">
       {{ error }}
     </v-snackbar>
-    <v-card flat class="mx-auto" max-width="400">
-      <template v-slot:prepend>
-        <v-img
-          :src="
-            $vuetify.theme.name === 'dark'
-              ? '/logo-dark-round.png'
-              : '/logo-light-round.png'
-          "
-          width="40"
-          height="40"
-        >
-        </v-img>
-      </template>
-      <template v-slot:title>
-        <h2>TetraTrace</h2>
-      </template>
+    <div class="mx-auto px-4" style="max-width: 380px">
+      <div class="d-flex align-center ga-3">
+        <img src="/logo.svg" width="36" height="36" alt="" />
+        <h1 class="text-h5 font-weight-bold">TetraTrace</h1>
+      </div>
+      <p class="text-body-2 text-medium-emphasis mt-3">
+        Disk, network, memory and malware forensics in one workflow.
+      </p>
+    </div>
+    <v-card flat class="mx-auto mt-2" max-width="380" color="transparent">
       <template v-slot:text>
         <v-sheet v-if="authMethods.includes('local')" class="mt-3">
           <v-form @submit.prevent>
             <v-text-field
               v-model="username"
               label="Username"
-              prepend-inner-icon="mdi-account"
+              prepend-inner-icon="mdi-account-outline"
               variant="outlined"
               class="mb-3"
               autocomplete="username"
@@ -51,7 +45,7 @@ limitations under the License.
               v-model="password"
               label="Password"
               variant="outlined"
-              prepend-inner-icon="mdi-lock"
+              prepend-inner-icon="mdi-lock-outline"
               type="password"
               class="mb-3"
               autocomplete="current-password"
@@ -64,10 +58,10 @@ limitations under the License.
               size="large"
               class="text-none"
               block
-              color="info"
+              color="primary"
               @click="submitUsernamePassword"
             >
-              Login
+              Sign in
             </v-btn>
           </v-form>
         </v-sheet>
@@ -183,7 +177,11 @@ export default {
     if (localStorage.getItem("theme")) {
       theme.change(localStorage.getItem("theme"));
     } else {
-      theme.change("light");
+      theme.change(
+        window.matchMedia?.("(prefers-color-scheme: dark)").matches
+          ? "dark"
+          : "light"
+      );
     }
   },
   created() {
@@ -193,3 +191,9 @@ export default {
   },
 };
 </script>
+
+<style scoped>
+.login-page {
+  margin-top: 14vh;
+}
+</style>
