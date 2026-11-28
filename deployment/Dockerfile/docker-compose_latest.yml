@@ -1,0 +1,152 @@
+services:
+  # -- Core services -----------------------------------------------------------------------
+  tetratrace-server:
+    container_name: tetratrace-server
+    image: ghcr.io/openrelik/openrelik-server:${OPENRELIK_SERVER_VERSION}
+    restart: always
+    environment:
+      - SQLALCHEMY_DATABASE_URL=postgresql://${POSTGRES_USER}:${POSTGRES_PASSWORD}@tetratrace-postgres/${POSTGRES_DB}
+      - REDIS_URL=redis://tetratrace-redis:6379
+      - OPENRELIK_SERVER_SETTINGS=/etc/openrelik/settings.toml
+      - PROMETHEUS_SERVER_URL=http://tetratrace-prometheus:9090
+    volumes:
+      # Indicate shared mount for SELinux; :z is ignored on platforms without SELinux.
+      - ./data:/usr/share/openrelik/data:z
+      - ./config:/etc/openrelik/:z
+    ports:
+      - 127.0.0.1:8710:8710
+    command: uvicorn main:app --proxy-headers --forwarded-allow-ips '*' --workers 1 --host 0.0.0.0 --port 8710
+
+  tetratrace-ui:
+    container_name: tetratrace-ui
+    image: tetratrace/ui:local
+    build:
+      context: ../../ui
+      dockerfile: Dockerfile
+    restart: always
+    environment:
+      - OPENRELIK_SERVER_URL=${OPENRELIK_SERVER_URL}
+      - OPENRELIK_API_VERSION=${OPENRELIK_API_VERSION}
+      - OPENRELIK_AUTH_METHODS=local  # Comma separated string of auth methods (e.g. local,google)
+    ports:
+      - 127.0.0.1:8711:8711
+
+  # The mediator server is responsible for orchestrating updates between task workers and the backend datastore.
+  # It uses the mediator/monitor.py script to monitor Celery tasks and update the database accordingly.
+  tetratrace-mediator:
+    container_name: tetratrace-mediator
+    image: ghcr.io/openrelik/openrelik-mediator:${OPENRELIK_MEDIATOR_VERSION}
+    restart: always
+    environment:
+      - SQLALCHEMY_DATABASE_URL=postgresql://${POSTGRES_USER}:${POSTGRES_PASSWORD}@tetratrace-postgres/${POSTGRES_DB}
+      - REDIS_URL=redis://tetratrace-redis:6379
+      - PYTHONUNBUFFERED=1
+      - OPENRELIK_SERVER_SETTINGS=/etc/openrelik/settings.toml
+    volumes:
+      # Indicate shared mount for SELinux; :z is ignored on platforms without SELinux.
+      - ./data:/usr/share/openrelik/data:z
+      - ./config:/etc/openrelik:z
+    command: "python mediator.py"
+
+  # The metrics server exports prometheus metrics for the task queue. It uses Celery
+  # to automatically save task related metrics.
+  tetratrace-metrics:
+      container_name: tetratrace-metrics
+      image: ghcr.io/openrelik/openrelik-metrics:${OPENRELIK_METRICS_VERSION}
+      restart: always
+      environment:
+        - REDIS_URL=redis://tetratrace-redis:6379
+      command: "python exporter.py"
+
+  # PostgreSQL database for storing application data.
+  tetratrace-postgres:
+    container_name: tetratrace-postgres
+    image: docker.io/library/postgres:17
+    environment:
+      - POSTGRES_USER=${POSTGRES_USER}
+      - POSTGRES_PASSWORD=${POSTGRES_PASSWORD}
+      - POSTGRES_DB=${POSTGRES_DB}
+    restart: always
+    volumes:
+      # Indicate shared mount for SELinux; :z is ignored on platforms without SELinux.
+      - ${POSTGRES_DATA_PATH}:/var/lib/postgresql/data:z
+
+  # Redis queue for task management.
+  tetratrace-redis:
+    container_name: tetratrace-redis
+    image: docker.io/library/redis:8
+    restart: always
+    command: "redis-server"
+
+  # Prometheus for metrics.
+  tetratrace-prometheus:
+    container_name: tetratrace-prometheus
+    image: docker.io/prom/prometheus:v3
+    restart: always
+    volumes:
+      - ./config/prometheus:/etc/prometheus:z
+      - prometheus-data:/prometheus
+    command: --config.file=/etc/prometheus/prometheus.yml
+
+
+  # -- Workers --------------------------------------------------------
+  tetratrace-worker-memory:
+    container_name: tetratrace-worker-memory
+    image: tetratrace/worker-memory:local
+    build:
+      context: ../../workers/memory
+      dockerfile: Dockerfile
+    restart: always
+    environment:
+      - REDIS_URL=redis://tetratrace-redis:6379
+    volumes:
+      - ./data:/usr/share/openrelik/data:z
+    command: "celery --app=src.app worker --task-events --concurrency=2 --loglevel=INFO -Q tetratrace-worker-memory"
+
+  tetratrace-worker-disk:
+    container_name: tetratrace-worker-disk
+    image: tetratrace/worker-disk:local
+    build:
+      context: ../../workers/disk
+      dockerfile: Dockerfile
+    restart: always
+    environment:
+      - REDIS_URL=redis://tetratrace-redis:6379
+    volumes:
+      - ./data:/usr/share/openrelik/data:z
+    command: "celery --app=src.app worker --task-events --concurrency=2 --loglevel=INFO -Q tetratrace-worker-disk"
+
+  tetratrace-worker-network:
+    container_name: tetratrace-worker-network
+    image: tetratrace/worker-network:local
+    build:
+      context: ../../workers/network
+      dockerfile: Dockerfile
+    restart: always
+    environment:
+      - REDIS_URL=redis://tetratrace-redis:6379
+    volumes:
+      - ./data:/usr/share/openrelik/data:z
+    command: "celery --app=src.app worker --task-events --concurrency=2 --loglevel=INFO -Q tetratrace-worker-network"
+
+  tetratrace-worker-malware:
+    container_name: tetratrace-worker-malware
+    image: tetratrace/worker-malware:local
+    build:
+      context: ../../workers/malware
+      dockerfile: Dockerfile
+    restart: always
+    environment:
+      - REDIS_URL=redis://tetratrace-redis:6379
+    volumes:
+      - ./data:/usr/share/openrelik/data:z
+    command: "celery --app=src.app worker --task-events --concurrency=2 --loglevel=INFO -Q tetratrace-worker-malware"
+
+# -- Volumes -----------------------------------------------------------------------
+volumes:
+  prometheus-data:
+
+# -- Networks -----------------------------------------------------------------------
+networks:
+  default:
+    name: tetratrace_default
