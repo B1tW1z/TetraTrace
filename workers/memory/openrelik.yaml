@@ -1,12 +1,10 @@
-# Showcase this worker on https://openrelik.org/marketplace
+# Worker metadata (OpenRelik marketplace format).
 publish: false
 
-# Worker Metadata. This section is required.
 display_name: TetraTrace Memory Analysis
-description: Memory analysis using Volatility 3.
+description: Analyse memory images with Volatility 3 plugins.
 
-# Optional: Third-Party Tools Used by the Worker.
 tools:
-  - display_name: User-friendly name of the tool
-    description: Brief description of the tool
-    url: http://example.com # URL for more info about the tool
+  - display_name: Volatility 3
+    description: Memory forensics framework
+    url: https://github.com/volatilityfoundation/volatility3

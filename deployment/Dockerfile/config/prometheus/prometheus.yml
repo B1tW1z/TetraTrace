@@ -1,0 +1,8 @@
+global:
+  scrape_interval: 10s
+  external_labels:
+    monitor: "tetratrace"
+scrape_configs:
+  - job_name: "celery"
+    static_configs:
+      - targets: ["tetratrace-metrics:8080"]

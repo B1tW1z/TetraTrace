@@ -1,6 +1,6 @@
 [project]
 authors = [
-    {name = "YOUR NAME", email = "email@example.com"},
+    {name = "TetraTrace Team"},
 ]
 requires-python = "<4.0,>=3.11"
 dependencies = [
@@ -8,8 +8,12 @@ dependencies = [
     "openrelik-common>=0.7.5",
     "openrelik-worker-common>=0.17.0",
     "volatility3>=2.5.2",
+    "pefile>=2023.2.7",
+    "pycryptodome>=3.20",
+    "capstone>=5.0",
+    "yara-python>=4.5.1",
 ]
-name = "openrelik-worker-memory"
+name = "tetratrace-worker-memory"
 version = "0.1.0"
 description = "TetraTrace Memory Analysis Worker"
 readme = "README.md"

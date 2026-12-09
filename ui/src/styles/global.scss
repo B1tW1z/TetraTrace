@@ -18,6 +18,20 @@ html {
   overflow-y: auto !important
 }
 
+// TetraTrace: sentence-case controls with normal tracking instead of
+// Vuetify's spaced-out button text.
+.v-btn,
+.v-tab {
+  text-transform: none !important;
+  letter-spacing: normal !important;
+  font-weight: 500;
+}
+
+.v-data-table th {
+  font-weight: 600 !important;
+  color: rgba(var(--v-theme-on-surface), var(--v-medium-emphasis-opacity));
+}
+
 .custom-border-color {
     border: 1px solid rgb(var(--v-theme-custom-border-color));
 }
