@@ -1,57 +1,103 @@
 # TetraTrace
 
-TetraTrace is an Automated Digital Forensics Investigation Platform built on top of the OpenRelik orchestration engine. It provides a unified interface for submitting forensic evidence, running appropriate analyses, tracking execution, and viewing resulting findings.
+TetraTrace is a digital forensics and investigation platform built on the OpenRelik
+workflow engine. Investigators upload evidence through one web UI, build a workflow,
+and four dedicated workers analyse it and return text reports.
+
+| Worker | Tool | Input | Container / queue |
+|--------|------|-------|-------------------|
+| Disk Analysis | The Sleuth Kit (`fsstat`, `fls`, `mmls`, `istat`, `ils`, `img_stat`) | Disk / filesystem images | `tetratrace-worker-disk` |
+| Network Analysis | TShark | PCAP / PCAPNG | `tetratrace-worker-network` |
+| Memory Analysis | Volatility 3 | RAM dumps (`.raw`, `.vmem`, `.mem`, ...) | `tetratrace-worker-memory` |
+| Malware Analysis | YARA + pefile | Any file | `tetratrace-worker-malware` |
 
 ## Architecture
 
-TetraTrace is composed of the following core components:
-- **Server**: A FastAPI backend that handles user requests, evidence ingestion, and task dispatching.
-- **UI**: A Vue 3 frontend that provides the user interface for TetraTrace.
-- **Mediator**: A service that monitors Celery tasks and updates the backend datastore.
-- **Forensic Workers**: Four independent analysis workers that process evidence using specialized forensic tools.
+- **UI** (`ui/`, built locally): Vue 3 frontend at http://localhost:8711
+- **Server**: FastAPI backend at http://localhost:8710 (upstream `openrelik-server` image)
+- **Mediator**: tracks Celery task state and writes results to the database
+- **Redis**: Celery message broker. **PostgreSQL**: application data
+- **Prometheus + metrics exporter**: task metrics
+- **Workers** (`workers/`, built locally): one container per forensic tool
 
-### Forensic Workers
+The server discovers workers via Celery and routes each task to the queue named by the
+prefix of its task name (e.g. `tetratrace-worker-disk.tasks.analyze` goes to
+`tetratrace-worker-disk`).
 
-TetraTrace includes four custom forensic workers:
-1. **Memory Analysis Worker (`openrelik-worker-memory`)**: Uses Volatility 3 to analyze memory dumps.
-2. **Disk Analysis Worker (`openrelik-worker-disk`)**: Uses Sleuth Kit (`fsstat`, `fls`) to analyze disk images.
-3. **Network Analysis Worker (`openrelik-worker-network`)**: Uses `tshark` (PyShark/Scapy) to parse network captures.
-4. **Malware Analysis Worker (`openrelik-worker-malware`)**: Uses YARA and `pefile` to scan and extract metadata from potentially malicious files.
+## Quick start
 
-## Prerequisites
+Requires Docker with Compose v2 (Podman with podman-compose also works).
 
-- Docker and Docker Compose
-- Python 3.11+ (for local development)
+```bash
+cd deployment/Dockerfile
+./start.sh                                   # prints a generated admin password
+# or choose the password:
+TETRATRACE_ADMIN_PASSWORD='choose-one' ./start.sh
+```
 
-## Setup and Installation
+`start.sh` starts every container (building the UI and worker images only the first
+time), runs the database migrations and creates the `admin` user. It is safe to re-run:
+running containers are left alone and stopped ones are started. Then open
+http://localhost:8711 and log in as `admin`.
 
-1. **Clone the Repository Structure**
-   TetraTrace is structured with the following submodules/folders:
-   - `deployment/`: Contains the Docker Compose files and configuration.
-   - `server/`: The backend API server.
-   - `ui/`: The frontend Vue SPA.
-   - `workers/`: Contains the four custom forensic workers (`memory`, `disk`, `network`, `malware`).
+After changing code in `ui/` or `workers/`, rebuild and recreate the containers with:
 
-2. **Run the Deployment**
-   Navigate to the deployment directory and start the platform using Docker Compose:
-   ```bash
-   cd deployment/docker
-   docker compose --env-file config_latest.env -f docker-compose_latest.yml up -d --build
-   ```
-   *Note: This command will automatically build the UI from the local source to apply the TetraTrace rebranding, and will build the four custom workers.*
+```bash
+./start.sh --rebuild
+```
 
-3. **Access the Platform**
-   - **Frontend UI**: http://localhost:8711
-   - **Backend API**: http://localhost:8710
+Manual equivalent:
 
-   The default login is managed via the local authentication method (if enabled) or Google OAuth depending on your `settings.toml` configuration.
+```bash
+cd deployment/Dockerfile
+docker compose --env-file config_latest.env -f docker-compose_latest.yml up -d --build
+docker exec tetratrace-server bash -c "cd /app/openrelik/datastores/sql && alembic upgrade head"
+docker exec tetratrace-server python admin.py create-user admin --password '...' --admin
+```
+
+## Running an analysis
+
+1. Create a folder and upload evidence.
+2. Select the file and choose **Create workflow**, then add a TetraTrace task.
+3. Optionally click the gear icon on the task card to configure it (Sleuth Kit command,
+   TShark display filter, Volatility plugin, or custom YARA rules), then run it. A
+   workflow can hold several tasks: click the file's **+** again to add more, and they
+   run in parallel.
+4. Open the generated report in the workflow output.
+
+Notes:
+- **Memory**: with the plugin field blank, one task runs a full Windows triage (info,
+  process tree, command lines, malfind, plus netscan on Vista and later) and writes a
+  summary report with a verdict. Plugin names are case-insensitive (`windows.info.info` resolves to
+  `windows.info.Info`). Windows symbol tables download on first use, so the worker needs
+  internet access. Linux images need a matching ISF symbol file. The Volatility 2
+  profiles in `memory_profiles/` do not work with Volatility 3.
+- **Disk**: `fsstat`/`fls` work on filesystem images directly. For full disk images, run
+  `mmls` first and pass the partition start as `-o <offset>`.
+- Every report states SUCCESS/FAILED and includes the tool's error output, so a failed
+  run never leaves a silently empty artifact.
+
+## Troubleshooting
+
+```bash
+docker ps --filter name=tetratrace          # all containers should be Up
+docker logs -f tetratrace-worker-memory     # worker logs
+curl -s localhost:8710/api/v1/taskqueue/tasks/registered   # needs a login/API key
+```
 
 ## Development
 
-To modify the workers, navigate to their respective directories in `workers/`.
-Each worker is a Celery worker that communicates with the main server via Redis.
-To test a worker locally, you can use the `uv` package manager:
+Each worker is a standalone uv project:
+
 ```bash
-cd workers/memory
-uv run celery --app=src.app worker --task-events --concurrency=1 --loglevel=INFO -Q openrelik-worker-memory
+cd workers/malware
+uv sync --group test && uv run --group test pytest
+```
+
+After changing a worker, rebuild just that service (`--force-recreate` is needed with
+podman-compose, which otherwise keeps the old container running):
+
+```bash
+cd deployment/Dockerfile
+docker compose --env-file config_latest.env -f docker-compose_latest.yml up -d --build --force-recreate tetratrace-worker-malware
 ```
