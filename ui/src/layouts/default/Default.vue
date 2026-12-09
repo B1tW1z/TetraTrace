@@ -31,7 +31,9 @@ const theme = useTheme();
 if (localStorage.getItem("theme")) {
   theme.change(localStorage.getItem("theme"));
 } else {
-  theme.change("light");
+  theme.change(
+    window.matchMedia?.("(prefers-color-scheme: dark)").matches ? "dark" : "light"
+  );
 }
 
 // Set system config and Celery tasks

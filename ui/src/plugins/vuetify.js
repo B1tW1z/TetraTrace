@@ -21,33 +21,34 @@ import "vuetify/styles";
 // Composables
 import { createVuetify } from "vuetify";
 
+// TetraTrace themes: neutral surfaces, one blue accent, muted status colours.
 const relikDark = {
   dark: true,
   colors: {
     // Background colors
-    background: "#0f172a",
-    surface: "#1e293b",
-    "surface-light": "#334155", // card appbar
-    "surface-bright": "#e2e8f0",
-    "surface-variant": "#475569",
+    background: "#0e1116",
+    surface: "#151a21",
+    "surface-light": "#1c232c", // card appbar
+    "surface-bright": "#e6e9ee",
+    "surface-variant": "#3a4452",
 
     // Font colors
-    "on-background": "#e2e8f0",
-    "on-surface": "#e2e8f0",
-    "on-surface-light": "#e2e8f0",
+    "on-background": "#e6e9ee",
+    "on-surface": "#e6e9ee",
+    "on-surface-light": "#e6e9ee",
 
     // Base colors
-    primary: "#57BDE8",
-    secondary: "#54B6B2",
-    error: "#CF6679",
-    info: "#5378be",
-    success: "#4CAF50",
-    warning: "#FB8C00",
+    primary: "#8aaef0",
+    secondary: "#7fb8b4",
+    error: "#f28b82",
+    info: "#8aaef0",
+    success: "#6cc490",
+    warning: "#f0b357",
 
     // Custom colors
     // Access in templates with rgb(var(--v-theme-workflow-line-color))
-    "custom-hover-color": "#1e293b",
-    "custom-border-color": "#334155",
+    "custom-hover-color": "#1a2029",
+    "custom-border-color": "#2a323d",
   },
 };
 
@@ -55,30 +56,39 @@ const relikLight = {
   dark: false,
   colors: {
     // Background colors
-    background: "#FFFFFF",
-    surface: "#FFFFFF",
-    "surface-bright": "#FFFFFF",
-    "surface-light": "#EEEEEE",
-    "surface-variant": "#424242",
+    background: "#ffffff",
+    surface: "#ffffff",
+    "surface-bright": "#ffffff",
+    "surface-light": "#f4f6f8",
+    "surface-variant": "#3a4452",
+
+    // Font colors
+    "on-background": "#1b2027",
+    "on-surface": "#1b2027",
 
     // Base colors
-    primary: "#1867C0",
-    secondary: "#48A9A6",
-    error: "#B00020",
-    info: "#2196F3",
-    success: "#4CAF50",
-    warning: "#FB8C00",
+    primary: "#2b59c3",
+    secondary: "#3d8a85",
+    error: "#c5372c",
+    info: "#2b59c3",
+    success: "#2e8a57",
+    warning: "#b86e00",
 
     // Custom colors
     // Access in templates with rgb(var(--v-theme-workflow-line-color))
-    "custom-hover-color": "#f8f8f8",
-    "custom-border-color": "#d4d4d4",
+    "custom-hover-color": "#f6f7f9",
+    "custom-border-color": "#e1e5ea",
   },
 };
 
 export default createVuetify({
   theme: {
-    defaultTheme: "light",
+    // Follow the OS preference until the user picks a theme in settings.
+    defaultTheme:
+      localStorage.getItem("theme") ||
+      (window.matchMedia?.("(prefers-color-scheme: dark)").matches
+        ? "dark"
+        : "light"),
     options: {
       customProperties: true,
     },

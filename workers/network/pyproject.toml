@@ -1,15 +1,14 @@
 [project]
 authors = [
-    {name = "YOUR NAME", email = "email@example.com"},
+    {name = "TetraTrace Team"},
 ]
 requires-python = "<4.0,>=3.11"
 dependencies = [
     "celery[redis]<6.0.0,>=5.4.0",
     "openrelik-common>=0.7.5",
     "openrelik-worker-common>=0.17.0",
-    "pyshark>=0.6.0",
 ]
-name = "openrelik-worker-network"
+name = "tetratrace-worker-network"
 version = "0.1.0"
 description = "TetraTrace Network Analysis Worker"
 readme = "README.md"

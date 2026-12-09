@@ -1,5 +1,5 @@
 version = 1
-revision = 3
+revision = 5
 requires-python = ">=3.11, <4.0"
 resolution-markers = [
     "python_full_version >= '3.14'",
@@ -718,37 +718,6 @@ wheels = [
 ]
 
 [[package]]
-name = "openrelik-worker-template-worker-name"
-version = "0.1.0"
-source = { virtual = "." }
-dependencies = [
-    { name = "celery", extra = ["redis"] },
-    { name = "openrelik-common" },
-    { name = "openrelik-worker-common" },
-]
-
-[package.dev-dependencies]
-test = [
-    { name = "pytest" },
-    { name = "pytest-cov" },
-    { name = "pytest-mock" },
-]
-
-[package.metadata]
-requires-dist = [
-    { name = "celery", extras = ["redis"], specifier = ">=5.4.0,<6.0.0" },
-    { name = "openrelik-common", specifier = ">=0.7.5" },
-    { name = "openrelik-worker-common", specifier = ">=0.17.0" },
-]
-
-[package.metadata.requires-dev]
-test = [
-    { name = "pytest" },
-    { name = "pytest-cov", specifier = ">=5.0.0,<6.0.0" },
-    { name = "pytest-mock", specifier = ">=3.14.0,<4.0.0" },
-]
-
-[[package]]
 name = "opentelemetry-api"
 version = "1.32.1"
 source = { registry = "https://pypi.org/simple" }
@@ -1298,6 +1267,38 @@ source = { registry = "https://pypi.org/simple" }
 sdist = { url = "https://files.pythonhosted.org/packages/ef/52/9ba0f43b686e7f3ddfeaa78ac3af750292662284b3661e91ad5494f21dbc/structlog-25.5.0.tar.gz", hash = "sha256:098522a3bebed9153d4570c6d0288abf80a031dfdb2048d59a49e9dc2190fc98", size = 1460830, upload-time = "2025-10-27T08:28:23.028Z" }
 wheels = [
     { url = "https://files.pythonhosted.org/packages/a8/45/a132b9074aa18e799b891b91ad72133c98d8042c70f6240e4c5f9dabee2f/structlog-25.5.0-py3-none-any.whl", hash = "sha256:a8453e9b9e636ec59bd9e79bbd4a72f025981b3ba0f5837aebf48f02f37a7f9f", size = 72510, upload-time = "2025-10-27T08:28:21.535Z" },
+]
+
+[[package]]
+name = "tetratrace-worker-network"
+version = "0.1.0"
+source = { virtual = "." }
+default-groups = []
+dependencies = [
+    { name = "celery", extra = ["redis"] },
+    { name = "openrelik-common" },
+    { name = "openrelik-worker-common" },
+]
+
+[package.dev-dependencies]
+test = [
+    { name = "pytest" },
+    { name = "pytest-cov" },
+    { name = "pytest-mock" },
+]
+
+[package.metadata]
+requires-dist = [
+    { name = "celery", extras = ["redis"], specifier = ">=5.4.0,<6.0.0" },
+    { name = "openrelik-common", specifier = ">=0.7.5" },
+    { name = "openrelik-worker-common", specifier = ">=0.17.0" },
+]
+
+[package.metadata.requires-dev]
+test = [
+    { name = "pytest" },
+    { name = "pytest-cov", specifier = ">=5.0.0,<6.0.0" },
+    { name = "pytest-mock", specifier = ">=3.14.0,<4.0.0" },
 ]
 
 [[package]]

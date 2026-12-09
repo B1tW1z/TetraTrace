@@ -1094,12 +1094,24 @@ export default {
         this.selectedFiles.map((file) => file.id),
         this.folder.id,
         templateId,
-      ).then((response) => {
-        this.$router.push({
-          name: "folder",
-          params: { folderId: response.folder.id },
+      )
+        .then((response) => {
+          this.$router.push({
+            name: "folder",
+            params: { folderId: response.folder.id },
+          });
+        })
+        .catch((error) => {
+          const detail = error.response?.data?.detail;
+          this.$eventBus.emit("showSnackbar", {
+            message:
+              "Could not create workflow" +
+              (typeof detail === "string" ? `: ${detail}` : ".") +
+              " Try reloading the page.",
+            color: "error",
+            timeout: 8000,
+          });
         });
-      });
     },
     deleteWorkflow() {
       RestApiClient.deleteFolder(this.folder).then(() => {
@@ -1194,6 +1206,10 @@ export default {
   },
   watch: {
     "$route.params": function () {
+      // The view is reused when moving between folders, so clear the previous
+      // folder's selection; otherwise stale file IDs are sent with new workflows.
+      this.selectedFiles = [];
+      this.$eventBus.emit("clear-selected-files");
       this.getFolder();
     },
   },

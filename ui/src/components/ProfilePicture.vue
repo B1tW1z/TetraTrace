@@ -18,6 +18,7 @@ limitations under the License.
     :size="size"
     :color="avatarColor"
     :title="title"
+    class="text-white font-weight-medium"
     style="cursor: pointer"
   >
     <template v-if="user.profile_picture_url">
@@ -49,8 +50,9 @@ export default {
       for (let i = 0; i < uuid.length; i++) {
         hash = uuid.charCodeAt(i) + ((hash << 5) - hash);
       }
-      const color = Math.floor(Math.abs(hash) % 16777215).toString(16);
-      return "#" + "0".repeat(6 - color.length) + color;
+      // Stable hue per user with fixed saturation/lightness, so avatars stay
+      // muted and white initials stay readable.
+      return `hsl(${Math.abs(hash) % 360}, 32%, 46%)`;
     },
   },
   methods: {},

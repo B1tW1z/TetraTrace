@@ -16,6 +16,8 @@ jobs:
     - uses: actions/checkout@v4
     - name: Build Worker Image
       run: docker build -t tetratrace/worker-${{ matrix.worker }}:latest workers/${{ matrix.worker }}
+    - name: Run Worker Tests
+      run: docker run --rm tetratrace/worker-${{ matrix.worker }}:latest sh -c "uv sync --locked --group test && uv run --group test pytest -q tests"
 
   build-ui:
     runs-on: ubuntu-latest
