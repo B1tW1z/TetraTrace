@@ -47,7 +47,7 @@ Working list from the full review (2026-12-26). `[x]` done, `[ ]` open, `[~]` pa
 - [x] Rename files, folders and workflows from visible pencils (file rename changes only the display name; hashes untouched)
 - [x] Run buttons guard against double clicks (no duplicate runs or outputs) and show a spinner; live "X of Y tasks finished" progress on the canvas
 - [x] PDF report per workflow (verdict, evidence hashes, tasks, findings, outputs with hashes, full reports appendix) next to Copy workflow
-- [x] Time zone setting: IST default, UTC or local; top-bar toggle and Settings > Time; PDFs follow it
+- [x] Time zone setting: IST default, UTC or local, under Settings > Time; PDFs follow it
 - [ ] Show the running progress in the folder list too (not only inside the workflow)
 - [ ] Report screenshots: render text reports at full height instead of a fixed frame
 - [x] Case file rebrand: Evidence tag palette, Fira Sans + Fira Code, sharp corners, tetrahedron logo and favicon, two-panel sign-in

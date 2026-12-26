@@ -59,11 +59,6 @@ for (const set of manifest) {
     await sleep(500);
   }
   if (set === manifest[0]) {
-    const tz = await page.$(".tz-toggle");
-    if (tz) {
-      await tz.hover();
-      await shot(path.join(dir, "01c-time-zone-toggle.png"), { full: false, wait: 800 });
-    }
     const gear = await page.$('button .mdi-cog-outline');
     if (gear) {
       await gear.click();

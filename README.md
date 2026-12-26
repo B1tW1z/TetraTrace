@@ -178,8 +178,8 @@ Notes:
   content and hashes; only the shown name changes). Folder and workflow titles have one too.
 - **Running feedback**: a workflow shows "Running: X of Y tasks finished" while it runs, and
   the Run button ignores repeat clicks.
-- **Time zone**: times show in IST by default. Switch to UTC or your computer's zone with
-  the clock button in the top bar or under Settings > Time; PDF reports use the same zone.
+- **Time zone**: times show in IST by default. Switch to UTC or your computer's zone under
+  Settings > Time (gear icon, top right); PDF reports use the same zone.
 
 ## Showcase
 
