@@ -98,3 +98,12 @@ def test_office_pdf_written_by_a_script_library():
     rec = {"PDF:Creator": "Microsoft Word for Microsoft 365", "PDF:Producer": "PyPDF2 1.26.0", "File:FileTypeExtension": "pdf"}
     found = tasks.anomalies("invoice.pdf", tasks.flatten(rec), NOW)
     assert any(s == "MEDIUM" and "written by PyPDF2" in t for s, t in found)
+
+
+def test_text_and_zip_container_false_positives_are_gone():
+    assert tasks.anomalies("mail.eml", tasks.flatten({"File:FileTypeExtension": "txt"}), NOW) == []
+    assert tasks.anomalies("run.ps1", tasks.flatten({"File:FileTypeExtension": "txt"}), NOW) == []
+    assert tasks.anomalies("report.docx", tasks.flatten({"File:FileTypeExtension": "zip"}), NOW) == []
+    assert tasks.anomalies("auth.log", tasks.flatten({"ExifTool:Error": "Unknown file type"}), NOW) == []
+    # Still caught: text content pretending to be an executable or a PDF.
+    assert tasks.anomalies("eicar.com", tasks.flatten({"File:FileTypeExtension": "txt"}), NOW)[0][0] == "MEDIUM"

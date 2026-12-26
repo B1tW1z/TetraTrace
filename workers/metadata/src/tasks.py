@@ -70,6 +70,12 @@ SAME = [{"jpg", "jpeg", "jpe"}, {"tif", "tiff"}, {"htm", "html", "xhtml"}, {"mpg
         {"docx", "docm", "dotx", "dotm"}, {"xlsx", "xlsm", "xltx", "xltm"}, {"pptx", "pptm"},
         {"doc", "xls", "ppt", "msg", "dot", "fla"}, {"eml", "mbox"}, {"pcap", "pcapng", "cap"},
         {"evtx", "evt"}, {"img", "dd", "raw", "bin", "e01"}]
+# Formats that are ZIP containers, and extensions that are fine for plain text content.
+ZIP_CONTAINERS = {"docx", "docm", "dotx", "dotm", "xlsx", "xlsm", "xltx", "pptx", "pptm", "odt", "ods", "odp",
+                  "jar", "apk", "xpi", "epub", "vsdx", "kmz", "ipa", "whl", "nupkg", "zip"}
+BINARY_CLAIMS = {"exe", "dll", "sys", "com", "scr", "msi", "pdf", "doc", "docx", "xls", "xlsx", "ppt", "pptx",
+                 "jpg", "jpeg", "png", "gif", "bmp", "tif", "tiff", "mp3", "mp4", "avi", "mov", "zip",
+                 "rar", "7z", "gz", "iso", "img", "pcap", "pcapng", "evtx", "db", "sqlite"}
 EXECUTABLE_TYPES = {"exe", "dll", "sys", "elf", "macho", "com", "msi", "scr", "jar", "class", "ps1",
                     "vbs", "js", "hta", "bat", "lnk"}
 NUMERIC_DATE = re.compile(r"^(\d{4}):(\d{2}):(\d{2})[ T](\d{2}):(\d{2}):(\d{2})")
@@ -139,7 +145,9 @@ def anomalies(display_name, items, now=None):
         if tag == "FileTypeExtension" and value:
             real = str(value).lower()
     claimed = ext_of(display_name)
-    if real and claimed and not same_type(claimed, real):
+    benign_text = real == "txt" and claimed not in BINARY_CLAIMS  # .eml, .log, .ps1, ... are text
+    zip_container = real == "zip" and claimed in ZIP_CONTAINERS
+    if real and claimed and not same_type(claimed, real) and not benign_text and not zip_container:
         severe = real in EXECUTABLE_TYPES
         found.append(("HIGH" if severe else "MEDIUM",
                       f"Named .{claimed} but the content is {real.upper()}" + (" (executable)" if severe else "")))
@@ -162,7 +170,7 @@ def anomalies(display_name, items, now=None):
         text = str(value)
         if tag in ("Template", "AttachedTemplate", "HyperlinkBase") and re.match(r"(https?|file|\\\\)", text, re.I):
             found.append(("MEDIUM", f"{tag} points outside the file: {text[:200]}"))
-        if tag in ("Warning", "Error") and text:
+        if tag in ("Warning", "Error") and text and "Unknown file type" not in text and "Install " not in text:
             found.append(("LOW", f"ExifTool {tag.lower()}: {text[:200]}"))
     creator = " ".join(str(v) for g, t, v in items if t in ("Creator", "CreatorTool", "Application"))
     producer = " ".join(str(v) for g, t, v in items if t == "Producer")

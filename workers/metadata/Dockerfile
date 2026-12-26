@@ -10,7 +10,7 @@ RUN printf 'Acquire::Retries "5";\nAcquire::http::No-Cache "true";\nAcquire::htt
 # System dependencies and the tools used by this worker.
 RUN apt-get update && \
     apt-get install -y --no-install-recommends \
-        ca-certificates curl python3 libimage-exiftool-perl && \
+        ca-certificates curl python3 libimage-exiftool-perl libarchive-zip-perl && \
     rm -rf /var/lib/apt/lists/*
 
 WORKDIR /openrelik

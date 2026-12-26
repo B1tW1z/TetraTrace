@@ -1,0 +1,87 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 960 560" font-family="Fira Sans, Helvetica, Arial, sans-serif" font-size="13">
+  <title>TetraTrace architecture</title>
+  <rect width="960" height="560" fill="#ffffff"/>
+  <defs>
+    <marker id="arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M0 0 10 5 0 10z" fill="#55575b"/>
+    </marker>
+  </defs>
+  <style>
+    .box { fill: #f5f5f3; stroke: #111315; stroke-width: 1.5; }
+    .core { fill: #111315; }
+    .core-t { fill: #ededeb; font-weight: 600; }
+    .tag { fill: #ffd400; stroke: #111315; stroke-width: 1.5; }
+    .t { fill: #111315; font-weight: 600; }
+    .s { fill: #55575b; font-size: 11px; }
+    .line { stroke: #55575b; stroke-width: 1.5; fill: none; marker-end: url(#arrow); }
+    .dash { stroke-dasharray: 5 4; }
+  </style>
+
+  <!-- Investigator -->
+  <rect class="box" x="20" y="40" width="160" height="64" rx="2"/>
+  <text class="t" x="34" y="66">Investigator</text>
+  <text class="s" x="34" y="86">browser, roles via RBAC</text>
+
+  <!-- UI -->
+  <rect class="tag" x="230" y="40" width="190" height="64" rx="2"/>
+  <text class="t" x="244" y="66">Web UI (Vue 3, Vuetify)</text>
+  <text class="s" x="244" y="86">:8711 · canvas, stamps, PDFs</text>
+
+  <!-- Server -->
+  <rect class="core" x="470" y="40" width="210" height="64" rx="2"/>
+  <text class="core-t" x="484" y="66">API server (FastAPI)</text>
+  <text class="s" x="484" y="86" fill="#c9c9c4">:8710 · roles, audit, templates</text>
+
+  <!-- Postgres -->
+  <rect class="box" x="730" y="40" width="200" height="64" rx="2"/>
+  <text class="t" x="744" y="66">PostgreSQL</text>
+  <text class="s" x="744" y="86">cases, files, tasks, audit log</text>
+
+  <!-- Redis -->
+  <rect class="box" x="470" y="160" width="210" height="56" rx="2"/>
+  <text class="t" x="484" y="184">Redis (Celery broker)</text>
+  <text class="s" x="484" y="202">one queue per worker</text>
+
+  <!-- Mediator -->
+  <rect class="box" x="730" y="160" width="200" height="56" rx="2"/>
+  <text class="t" x="744" y="184">Mediator</text>
+  <text class="s" x="744" y="202">task events -> database</text>
+
+  <!-- Shared storage -->
+  <rect class="box" x="20" y="160" width="400" height="56" rx="2"/>
+  <text class="t" x="34" y="184">Shared evidence volume (./data)</text>
+  <text class="s" x="34" y="202">uploads and every worker output, hashed on ingest</text>
+
+  <!-- Workers -->
+  <rect x="20" y="270" width="910" height="200" fill="none" stroke="#111315" stroke-width="1.5" rx="2"/>
+  <text class="t" x="34" y="294">TetraTrace workers (Celery, one container each)</text>
+  <g font-size="12">
+    <rect class="tag" x="34" y="310" width="160" height="42" rx="2"/><text class="t" x="44" y="336">Disk · Sleuth Kit</text>
+    <rect class="tag" x="208" y="310" width="160" height="42" rx="2"/><text class="t" x="218" y="336">Memory · Volatility 3</text>
+    <rect class="tag" x="382" y="310" width="160" height="42" rx="2"/><text class="t" x="392" y="336">Network · TShark</text>
+    <rect class="tag" x="556" y="310" width="160" height="42" rx="2"/><text class="t" x="566" y="336">IDS · Suricata</text>
+    <rect class="tag" x="730" y="310" width="186" height="42" rx="2"/><text class="t" x="740" y="336">Malware · YARA + pefile</text>
+    <rect class="tag" x="34" y="364" width="160" height="42" rx="2"/><text class="t" x="44" y="390">Antivirus · ClamAV</text>
+    <rect class="tag" x="208" y="364" width="160" height="42" rx="2"/><text class="t" x="218" y="390">Logs · auth, EVTX, web</text>
+    <rect class="tag" x="382" y="364" width="160" height="42" rx="2"/><text class="t" x="392" y="390">Email · .eml / .msg</text>
+    <rect class="tag" x="556" y="364" width="160" height="42" rx="2"/><text class="t" x="566" y="390">Documents · oletools</text>
+    <rect class="tag" x="730" y="364" width="186" height="42" rx="2"/><text class="t" x="740" y="390">IOCs · 10 indicator types</text>
+    <rect class="tag" x="34" y="418" width="160" height="42" rx="2"/><text class="t" x="44" y="444">Metadata · ExifTool</text>
+    <rect class="box" x="208" y="418" width="708" height="42" rx="2"/>
+    <text class="t" x="218" y="444">Optional upstream OpenRelik workers: Plaso, Extraction, Hayabusa, capa, FLOSS, EZ Tools, ...</text>
+  </g>
+
+  <!-- arrows -->
+  <path class="line" d="M180 72 H228"/>
+  <path class="line" d="M420 72 H468"/>
+  <path class="line" d="M680 72 H728"/>
+  <path class="line" d="M575 104 V158"/>
+  <path class="line" d="M575 216 V268"/>
+  <path class="line" d="M830 268 V218"/>
+  <path class="line" d="M830 160 V106"/>
+  <path class="line dash" d="M220 216 V268"/>
+  <path class="line dash" d="M470 120 H220 V158"/>
+
+  <text class="s" x="20" y="510">Each worker returns text reports, a summary with a priority (verdict stamp in the UI) and output files</text>
+  <text class="s" x="20" y="528">that chained workers analyse next. The server builds a PDF report per workflow with every file hash.</text>
+</svg>
