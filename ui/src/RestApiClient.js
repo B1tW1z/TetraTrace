@@ -108,6 +108,12 @@ function RestApiSSEClient(endpoint, requestBody) {
   };
 }
 
+// Pages a signed-out visitor may stay on when an API call says 401 (TetraTrace — b1tw1z:3).
+const SIGNED_OUT_PUBLIC_PATHS = ["/welcome", "/faq", "/terms", "/api", "/login", "/error"];
+export function signedOutPathIsPublic(path) {
+  return SIGNED_OUT_PUBLIC_PATHS.some((p) => path === p || path.startsWith(p + "/"));
+}
+
 /**
  * Adds an interceptor to the provided Axios client that automatically refreshes
  * the access token when a 401 (Unauthorized) response is encountered.
@@ -144,7 +150,14 @@ function addRefreshTokenInterceptor(client) {
           // This could happen if the refresh token is invalid or expired.
           console.error("Refresh error, redirect");
           sessionStorage.removeItem("csrfToken");
-          window.location.href = "/login?redirect=" + window.location.pathname;
+          // TetraTrace — b1tw1z:3: visitors start on the landing page; public pages stay put;
+          // deep links go to sign-in and come back afterwards.
+          const path = window.location.pathname;
+          if (path === "/" || path === "") {
+            window.location.href = "/welcome";
+          } else if (!signedOutPathIsPublic(path)) {
+            window.location.href = "/login?redirect=" + path;
+          }
         }
       }
       // If the error is not a 401 or the refresh failed, reject the promise and
