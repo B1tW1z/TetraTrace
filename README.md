@@ -50,7 +50,9 @@ configuration to add). `install.bat` does the same with winget and Docker Deskto
 `./install.sh --check` only reports.
 
 `start.sh` / `start.bat` start **everything**, including the optional upstream workers
-(see [More workers](#more-workers)); add `--minimal` (`-Minimal` on Windows) to skip them.
+(see [More workers](#more-workers)) and the local AI model (see [Assistant](#assistant));
+add `--minimal` (`-Minimal` on Windows) to skip the upstream workers and `--no-ai` (`-NoAI`)
+to skip the model (Ollama image and Qwen2.5 0.5B, about 5.5 GB).
 The first run prints the generated `admin` password; choose one with
 `TETRATRACE_ADMIN_PASSWORD='choose-one' ./start.sh`. Then open http://localhost:8711.
 
@@ -181,6 +183,42 @@ Notes:
   the Run button ignores repeat clicks.
 - **Time zone**: times show in IST by default. Switch to UTC or your computer's zone under
   Settings > Time (gear icon, top right); PDF reports use the same zone.
+
+## Case timeline, chain of custody and export
+
+Each case folder has three more views:
+
+- **Timeline**: every dated line in the workers' reports (log entries, email dates, IDS
+  alerts, deleted-file times, document metadata, ...) merged with the evidence uploads,
+  oldest first, filterable by source and severity. Syslog dates have no year; those are
+  marked approximate. API: `GET /api/v1/cases/{id}/timeline`.
+- **Chain of custody**: every file with MD5/SHA1/SHA256, where it came from (upload or
+  which task produced it) and who added it, plus the audit-log entries that touched the
+  case. **Verify evidence** re-hashes every file on disk against the hashes recorded when it
+  arrived and writes the result to the audit log (`evidence.verify`).
+- **Export case ZIP**: custody record (JSON and CSV), timeline CSV, evidence hashes, every
+  text report and a PDF per workflow. Evidence files themselves are not included.
+
+The home page shows a dashboard of your cases: flagged findings, running and failed tasks,
+recent activity and which workers are answering.
+
+## Assistant
+
+The yellow button at the bottom right of every page opens the case assistant:
+
+- Greetings and the built-in FAQ (the same answers as the public FAQ page) are answered
+  instantly without a model.
+- **Summarise this case** builds a list of findings from the task reports of the case you
+  have open. When something is HIGH or above, a small local model (Qwen2.5 0.5B, served by
+  Ollama in the stack, CPU only, offline) writes a two-to-three-sentence briefing on top,
+  labelled as possibly wrong; below HIGH the summary is written without the model.
+- Other questions are answered only from the closest FAQ entries, or the assistant says it
+  does not know.
+
+The same model turns on the file summaries, file chat and workflow naming under
+Settings > AI. Use another model with `TETRATRACE_AI_MODEL=qwen2.5:1.5b ./start.sh` (better
+briefings, about twice as slow); see `docs/assistant-evaluation.md` for measurements.
+Nothing is sent outside the machine.
 
 ## Showcase
 

@@ -31,7 +31,8 @@ Working list from the full review (2026-12-26). `[x]` done, `[ ]` open, `[~]` pa
 - [ ] Network: `tshark --export-objects` for HTTP/SMB files, fed to the malware worker
 
 ## More workers
-- [x] Optional upstream workers behind `./start.sh --extras`: Plaso, Extraction, Hayabusa, EZ Tools, capa, FLOSS, bulk_extractor, ExifTool, strings, grep
+- [x] Optional upstream workers behind `./start.sh --extras`: Plaso, Extraction, Hayabusa, EZ Tools, capa, FLOSS, bulk_extractor, strings, grep
+- [x] Metadata (ExifTool) worker of our own, in every template (replaces the upstream ExifTool worker)
 - [ ] Hashing service so the mediator stops hashing inline
 - [x] New TetraTrace workers: IOC extractor (with CIRCL hashlookup), ClamAV, log analysis (Linux, EVTX, web), email/phishing, Office/PDF documents, Suricata IDS
 - [ ] More workers: Zeek, VirusTotal/MalwareBazaar/MISP enrichment, RegRipper, ALEAPP/iLEAPP, Hindsight
@@ -42,6 +43,12 @@ Working list from the full review (2026-12-26). `[x]` done, `[ ]` open, `[~]` pa
 - [x] Seven templates: disk triage, memory triage, network triage, phishing email (attachments chained into YARA, ClamAV, documents), suspicious document, log review, disk deep dive (extraction into every analyser, Hayabusa, capa, Plaso)
 - [ ] Node palette grouped by stage (acquire, extract, analyse, timeline) instead of one flat task list
 - [ ] Grid that pans with the canvas; minimap; keyboard shortcuts
+
+## Assistant and case tools
+- [x] Local assistant: Ollama + Qwen2.5 0.5B, FAQ offline, grounded case briefings (`docs/assistant-evaluation.md`)
+- [x] Case timeline, chain-of-custody verification, case export ZIP, dashboard API
+- [ ] Streaming assistant replies
+- [ ] Timeline: parse structured worker output instead of report text once workers write JSON sidecars
 
 ## UI
 - [x] Rename files, folders and workflows from visible pencils (file rename changes only the display name; hashes untouched)
