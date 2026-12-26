@@ -69,7 +69,15 @@ set -a
 set +a
 
 # The session/JWT keys that used to be committed to git are public: rotate them.
-LEAKED_KEYS='***REMOVED***|***REMOVED***'
+# Only their SHA-256 hashes are kept here.
+LEAKED_KEY_HASHES='4e384d2636ae716e3c338d75aaadf71ce5257fee7cd66b6a203fd13b014174c0 3ebf7d751558162753e30df769d4a49993e45b5c5fc71973aba6d1e6c762e25b'
+has_leaked_key() {
+  local key
+  for key in $(sed -nE 's/^secret_(session|jwt)_key = "([^"]*)"/\2/p' config/settings.toml); do
+    [[ " $LEAKED_KEY_HASHES " == *" $(printf '%s' "$key" | sha256sum | cut -d' ' -f1) "* ]] && return 0
+  done
+  return 1
+}
 if [[ ! -f config/settings.toml ]]; then
   sed -e "s/__SECRET_SESSION_KEY__/$(random 64)/" \
       -e "s/__SECRET_JWT_KEY__/$(random 64)/" \
@@ -77,7 +85,7 @@ if [[ ! -f config/settings.toml ]]; then
       config/settings.toml.template > config/settings.toml
   chmod 600 config/settings.toml
   echo "Generated config/settings.toml with new session and JWT keys"
-elif grep -Eq "$LEAKED_KEYS" config/settings.toml; then
+elif has_leaked_key; then
   sed -i -e "s/^secret_session_key = .*/secret_session_key = \"$(random 64)\"/" \
          -e "s/^secret_jwt_key = .*/secret_jwt_key = \"$(random 64)\"/" config/settings.toml
   echo "Rotated the session and JWT keys in config/settings.toml (everyone must sign in again)"

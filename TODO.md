@@ -20,7 +20,7 @@ Working list from the full review (2026-12-26). `[x]` done, `[ ]` open, `[~]` pa
 - [x] Every worker returns a `task_report` (summary + priority); UI stamps read Flagged / Failed from it
 - [x] Memory: summary and verdict written even when `windows.info` or malfind fails
 - [x] Disk: `istat` accepts NTFS addresses like `12-128-1`
-- [x] Disk: `auto` mode (mmls, then fsstat per partition) as the default
+- [x] Disk: `auto` mode as the default: per partition health, allocation, deleted files with metadata, fragmentation, unallocated remnants
 - [x] Malware: PE indicators (packed sections, packer names, forged timestamps, few imports) and a combined assessment
 - [x] Volatility symbol cache volume so symbols survive container rebuilds; ISF files can be copied in
 - [ ] Shared report/run helpers across the four workers (needs build context `workers/` + a `common/` package)
@@ -33,11 +33,13 @@ Working list from the full review (2026-12-26). `[x]` done, `[ ]` open, `[~]` pa
 ## More workers
 - [x] Optional upstream workers behind `./start.sh --extras`: Plaso, Extraction, Hayabusa, EZ Tools, capa, FLOSS, bulk_extractor, ExifTool, strings, grep
 - [ ] Hashing service so the mediator stops hashing inline
-- [ ] Custom workers: Suricata/Zeek for PCAPs, ClamAV, hash enrichment (CIRCL hashlookup, VirusTotal, MalwareBazaar, MISP), RegRipper, ALEAPP/iLEAPP, Hindsight
+- [x] New TetraTrace workers: IOC extractor (with CIRCL hashlookup), ClamAV, log analysis (Linux, EVTX, web), email/phishing, Office/PDF documents, Suricata IDS
+- [ ] More workers: Zeek, VirusTotal/MalwareBazaar/MISP enrichment, RegRipper, ALEAPP/iLEAPP, Hindsight
+- [ ] Memory: Linux triage once an ISF is supplied; carve executables from memory for the malware worker
 
 ## Workflows (n8n-style, end to end)
 - [x] Node canvas is the default editor; n8n-style cards, icon tile per worker kind, dotted grid, status edges, stamps
-- [x] Ready-made templates seeded by start.sh: disk triage, memory triage, network triage, disk deep dive (extraction -> Hayabusa + malware + capa, Plaso)
+- [x] Seven templates: disk triage, memory triage, network triage, phishing email (attachments chained into YARA, ClamAV, documents), suspicious document, log review, disk deep dive (extraction into every analyser, Hayabusa, capa, Plaso)
 - [ ] Node palette grouped by stage (acquire, extract, analyse, timeline) instead of one flat task list
 - [ ] Grid that pans with the canvas; minimap; keyboard shortcuts
 
@@ -65,11 +67,15 @@ Working list from the full review (2026-12-26). `[x]` done, `[ ]` open, `[~]` pa
 - [x] `start.sh` / `start.bat`: start everything (with the upstream workers; `--minimal` without)
 - [ ] Signed release bundles (images pushed to GHCR) so a start does not need to build
 
+## Samples and showcase
+- [ ] samples/benign and samples/malicious with rich disk images, PCAPs, emails, documents, logs and files (in progress)
+- [ ] scripts/showcase.py: runs every sample set through the stack and saves reports + dark-mode screenshots
+
 ## CI and repo
 - [x] CI: UI unit tests, start.sh syntax, compose validation, no-secrets check; stop building the unused vendored `server/`
 - [x] `e2e_test.py` uses the real sample names, streams uploads and doesn't write into `samples/`
 - [x] Remove Volatility 2 `memory_profiles/`
 - [x] WTFPL for TetraTrace's own work, NOTICE for the Apache-2.0 OpenRelik parts
-- [ ] Rewrite git history to drop the leaked secrets and force-push (planned at the end of this session)
+- [ ] Rewrite git history to drop the leaked secrets and force-push (scripts/purge-secrets.sh; start scripts now keep only hashes)
 - [ ] Run `e2e_test.py` in CI against the full compose stack
 - [ ] Move sample binaries to Git LFS or generate them in CI

@@ -1,15 +1,25 @@
 # TetraTrace
 
 TetraTrace is a digital forensics and investigation platform built on the OpenRelik
-workflow engine. Investigators upload evidence through one web UI, build a workflow,
-and four dedicated workers analyse it and return text reports.
+workflow engine. Investigators upload evidence through one web UI, build a workflow (or
+pick a ready-made one), and ten TetraTrace workers analyse it and return reports with a
+verdict, chained so one worker's output feeds the next.
 
-| Worker | Tool | Input | Container / queue |
-|--------|------|-------|-------------------|
-| Disk Analysis | The Sleuth Kit (`fsstat`, `fls`, `mmls`, `istat`, `ils`, `img_stat`) | Disk / filesystem images | `tetratrace-worker-disk` |
-| Network Analysis | TShark | PCAP / PCAPNG | `tetratrace-worker-network` |
-| Memory Analysis | Volatility 3 | RAM dumps (`.raw`, `.vmem`, `.mem`, ...) | `tetratrace-worker-memory` |
-| Malware Analysis | YARA + pefile | Any file | `tetratrace-worker-malware` |
+| Worker | Tool | Input | Finds |
+|--------|------|-------|-------|
+| Disk | The Sleuth Kit | Disk and filesystem images | Partitions, filesystem health, allocation, deleted files, fragmentation, remnants in unallocated space |
+| Network | TShark | PCAP / PCAPNG | Protocol and conversation statistics, port scans, NXDOMAIN bursts, cleartext protocols |
+| Memory | Volatility 3 | RAM images | Windows triage with a verdict: processes, command lines, injected code, connections |
+| Malware | YARA + pefile | Any file | Rule matches, PE metadata, packing and forged-timestamp indicators |
+| ClamAV | ClamAV | Any file | Antivirus signature matches (signatures refreshed with freshclam) |
+| IOC extractor | TetraTrace patterns | Any file | IPs, domains (also DNS on the wire), URLs, emails, hashes, Bitcoin, paths, registry keys, defanged, with a CSV |
+| Logs | python-evtx + rules | auth.log, syslog, EVTX, web access logs | Brute force, logins after it, new accounts, privilege changes, services, log clearing, web attacks |
+| Email | Python email + extract-msg | .eml, .msg | SPF/DKIM/DMARC, spoofing, relay path, deceptive links, risky attachments (extracted for the next workers) |
+| Documents | oletools + PDF scanner | Office files, RTF, PDF | VBA and auto-exec, XLM, DDE, remote templates, PDF JavaScript, OpenAction, Launch, embedded files |
+| Suricata | Suricata + ET Open | PCAP | IDS alerts by severity, DNS, HTTP and TLS metadata, eve.json |
+
+Each worker's queue is `tetratrace-worker-<name>`. `./start.sh` also starts ten optional
+upstream OpenRelik workers (Plaso, Extraction, Hayabusa, capa, ...; see [More workers](#more-workers)).
 
 ## Architecture
 
@@ -112,10 +122,13 @@ output of one step is the input of the next.
 
 | Template | Steps |
 |----------|-------|
-| Disk image triage | Partitions and filesystems (auto) + YARA and PE scan of the whole image |
-| Memory triage | Windows triage with verdict + YARA scan of raw memory (credential dumpers, ...) |
-| Network triage | Full assessment + DNS pass + cleartext protocols (HTTP, FTP, Telnet) |
-| Disk deep dive (extras) | Partitions; Extraction, then Hayabusa + malware + capa on what was extracted; Plaso super-timeline |
+| Disk image triage | Partitions, filesystems, deleted files, unallocated space, health (auto) + YARA, ClamAV and IOC scans of the image |
+| Memory triage | Windows triage with verdict + YARA and IOC scans of raw memory |
+| Network triage | TShark assessment + DNS and cleartext passes + Suricata IDS + IOCs |
+| Phishing email | Email checks, then YARA + ClamAV + document analysis on the extracted attachments; IOCs |
+| Suspicious document | Office/PDF active content + YARA + ClamAV + IOCs |
+| Log review | Log rules (Linux, Windows EVTX, web) + IOCs |
+| Disk deep dive (extras) | Partitions; Extraction (logs, executables, documents, email), then Hayabusa, capa and every TetraTrace analyser on them; Plaso super-timeline |
 
 The deep dive needs the upstream workers (the default `start.sh`, or `--extras`). If they
 were not running, run `start.sh` again later and the template is added then.

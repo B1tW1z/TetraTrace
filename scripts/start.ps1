@@ -44,7 +44,16 @@ if (-not (Test-Path "secrets.env")) {
 }
 $env:POSTGRES_PASSWORD = ((Get-Content "secrets.env" | Where-Object { $_ -like "POSTGRES_PASSWORD=*" }) -split "=", 2)[1]
 
-$leaked = "***REMOVED***|***REMOVED***"
+# Only the SHA-256 hashes of the keys that used to be committed to git are kept.
+$leakedHashes = @("4e384d2636ae716e3c338d75aaadf71ce5257fee7cd66b6a203fd13b014174c0", "3ebf7d751558162753e30df769d4a49993e45b5c5fc71973aba6d1e6c762e25b")
+function Test-LeakedKey {
+    $sha = [System.Security.Cryptography.SHA256]::Create()
+    foreach ($m in [regex]::Matches((Get-Content "config/settings.toml" -Raw), '(?m)^secret_(?:session|jwt)_key = "([^"]*)"')) {
+        $hash = -join ($sha.ComputeHash([Text.Encoding]::UTF8.GetBytes($m.Groups[1].Value)) | ForEach-Object { $_.ToString("x2") })
+        if ($leakedHashes -contains $hash) { return $true }
+    }
+    return $false
+}
 if (-not (Test-Path "config/settings.toml")) {
     (Get-Content "config/settings.toml.template" -Raw) `
         -replace "__SECRET_SESSION_KEY__", (Get-RandomString 64) `
@@ -52,7 +61,7 @@ if (-not (Test-Path "config/settings.toml")) {
         -replace "__POSTGRES_PASSWORD__", $env:POSTGRES_PASSWORD |
         Set-Content "config/settings.toml" -NoNewline -Encoding utf8
     Write-Host "Generated config/settings.toml with new session and JWT keys"
-} elseif ((Get-Content "config/settings.toml" -Raw) -match $leaked) {
+} elseif (Test-LeakedKey) {
     (Get-Content "config/settings.toml" -Raw) `
         -replace '(?m)^secret_session_key = .*$', "secret_session_key = `"$(Get-RandomString 64)`"" `
         -replace '(?m)^secret_jwt_key = .*$', "secret_jwt_key = `"$(Get-RandomString 64)`"" |
