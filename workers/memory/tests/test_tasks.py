@@ -134,5 +134,54 @@ def test_triage_stops_if_not_windows(tmp_path, monkeypatch):
     monkeypatch.setattr(tasks, "run_volatility",
                         lambda i, p, a=(): (ran.append(p) or ("", "Unsatisfied requirement", 1)))
     monkeypatch.setattr(tasks, "write_report", lambda *a: {"path": "x"})
-    outputs, summary = tasks.run_triage("/img", "mem", str(tmp_path))
-    assert ran == ["windows.info.Info"] and len(outputs) == 1 and "stopped" in summary
+    outputs, summary, assessment = tasks.run_triage("/img", "mem", str(tmp_path))
+    # Summary plus the windows.info report, so the failure is visible.
+    assert ran == ["windows.info.Info"] and len(outputs) == 2 and "stopped" in summary
+    assert assessment["status"] == "FAILED"
+
+
+def test_plugin_args_refuse_paths():
+    assert tasks.validate_plugin_args("--pid 1234 --dump") == ["--pid", "1234", "--dump"]
+    for bad in ["--yara-file /etc/passwd", "--output-dir=../x", "/usr/share/openrelik/data/x"]:
+        with pytest.raises(ValueError):
+            tasks.validate_plugin_args(bad)
+
+
+def test_malfind_failure_gives_incomplete_verdict():
+    results = {
+        "windows.info.Info": (INFO_OUT, "", 0),
+        "windows.malfind.Malfind": ("", "Symbol table not found", 1),
+    }
+    summary = tasks.format_triage_summary("mem.vmem", tasks.parse_info(INFO_OUT), results)
+    assert "Status           : PARTIAL" in summary
+    assert "VERDICT: INCOMPLETE" in summary
+
+
+def test_task_report_priority_follows_injection():
+    results = {
+        "windows.info.Info": (INFO_OUT, "", 0),
+        "windows.malfind.Malfind": (MALFIND_OUT, "", 0),
+    }
+    report = tasks.task_report([("mem.vmem", tasks.triage_assessment(results))])
+    assert report["priority"] >= 40
+    assert report["summary"].startswith("SUCCESS: likely code injection")
+
+
+def test_bad_plugin_writes_failed_report(tmp_path, monkeypatch):
+    import base64
+    import json
+
+    monkeypatch.setattr(tasks, "available_plugins", lambda: ["windows.info.Info"])
+    monkeypatch.setattr(tasks, "run_volatility", lambda *a: pytest.fail("must not run"))
+    image = tmp_path / "mem.raw"
+    image.write_bytes(b"\0")
+    out = tmp_path / "out"
+    out.mkdir()
+    result = json.loads(base64.b64decode(tasks.command.run(
+        input_files=[{"path": str(image), "display_name": "mem.raw", "uuid": "u"}],
+        output_path=str(out),
+        task_config={"plugin": "windows.nope.Nope"},
+    )))
+    text = open(result["output_files"][0]["path"]).read()
+    assert "FAILED" in text and "Unknown Volatility 3 plugin" in text
+    assert result["task_report"]["summary"].startswith("FAILED")

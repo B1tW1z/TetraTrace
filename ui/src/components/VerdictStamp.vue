@@ -19,9 +19,10 @@ limitations under the License.
   verdict lands on the task like an evidence stamp. Tasks that were already
   finished when the page loaded show the stamp without the animation.
 
-  The verdict is derived from what the server reports today (task status,
-  high-priority reports, output files). When workers start sending their own
-  verdicts, map them in `verdict` below.
+  The verdict comes from the task status, the priority of its reports (40 and up
+  is high), its output files, and the task report summary: TetraTrace workers
+  start that summary with "SUCCESS:" or "FAILED:", because a worker still
+  finishes (and keeps its FAILED report) when the tool it runs fails.
 -->
 <template>
   <span
@@ -66,12 +67,15 @@ export default {
     status: { type: String, default: null },
     flagged: { type: Boolean, default: false },
     hasOutputFiles: { type: Boolean, default: true },
+    // task_report.summary; "FAILED: ..." means the tool failed inside the worker.
+    reportSummary: { type: String, default: "" },
   },
   data: () => ({ landing: false }),
   computed: {
     verdict() {
       if (this.status === "FAILURE") return VERDICTS.failed;
       if (this.status !== "SUCCESS") return null;
+      if (this.reportSummary.startsWith("FAILED")) return VERDICTS.failed;
       if (this.flagged) return VERDICTS.flagged;
       if (!this.hasOutputFiles) return VERDICTS.empty;
       return VERDICTS.complete;

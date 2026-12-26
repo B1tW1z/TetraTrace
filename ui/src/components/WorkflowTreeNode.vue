@@ -120,6 +120,7 @@ limitations under the License.
               )
             "
             :has-output-files="hasOutputFiles"
+            :report-summary="celeryTask.task_report?.summary || ''"
           ></verdict-stamp>
           <div v-if="celeryTask.file_reports && celeryTask.file_reports.length">
             <small class="ml-1">

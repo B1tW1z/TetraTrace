@@ -101,6 +101,9 @@ services:
       - REDIS_URL=redis://tetratrace-redis:6379
     volumes:
       - ./data:/usr/share/openrelik/data:z
+      # Downloaded Windows symbols and any Linux/macOS ISF files you add.
+      - vol3-symbols:/var/lib/tetratrace/vol3-symbols
+      - vol3-cache:/root/.cache/volatility3
     command: "celery --app=src.app worker --task-events --concurrency=2 --loglevel=INFO -Q tetratrace-worker-memory"
 
   tetratrace-worker-disk:
@@ -145,6 +148,8 @@ services:
 # -- Volumes -----------------------------------------------------------------------
 volumes:
   prometheus-data:
+  vol3-symbols:
+  vol3-cache:
 
 # -- Networks -----------------------------------------------------------------------
 networks:

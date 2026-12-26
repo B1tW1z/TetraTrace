@@ -12,9 +12,16 @@ def _fields(rows):
     return "\n".join("|".join(r) for r in rows)
 
 
+def _assess(rows, display_filter=""):
+    lines = _fields(rows).splitlines()
+    with mock.patch.object(tasks, "run_tshark", return_value="STATS") as stats, \
+            mock.patch.object(tasks, "tshark_lines", return_value=iter(lines)) as fields:
+        result = tasks.analyse_pcap("/x.pcap", display_filter)
+    return result, stats.call_args[0][0], fields.call_args[0][0]
+
+
 def _analyse(rows):
-    with mock.patch.object(tasks, "run_tshark", side_effect=["STATS", _fields(rows)]):
-        return tasks.analyse_pcap("/x.pcap")
+    return _assess(rows)[0]["report"]
 
 
 def syn(i, src, dst, port):
@@ -55,3 +62,52 @@ def test_nxdomain_attributed_to_client():
 def test_clean_capture_is_low_risk():
     rows = [["1", "10.0.0.1", "10.0.0.2", "443", "", "5555", "", "", "TLS", "False", "True", ""]]
     assert "Overall Risk Level: LOW" in _analyse(rows)
+
+
+def test_display_filter_reaches_statistics_and_fields():
+    _, stats_cmd, fields_cmd = _assess([], display_filter="dns")
+    assert "io,phs,dns" in stats_cmd and "conv,ip,dns" in stats_cmd
+    assert "-Y" not in stats_cmd
+    assert fields_cmd[fields_cmd.index("-Y") + 1] == "dns"
+
+
+def test_report_states_success_and_risk_feeds_priority():
+    rows = [syn(i, "10.0.0.1", "10.0.0.2", 1000 + i) for i in range(12)]
+    assessment, _, _ = _assess(rows)
+    assert "Status: SUCCESS" in assessment["report"]
+    assert assessment["risk"] == "HIGH"
+    summary = tasks.task_report([("a.pcap", assessment, None)])
+    assert summary["priority"] >= 40
+    assert summary["summary"].startswith("SUCCESS")
+
+
+def test_unreadable_capture_writes_failed_report(tmp_path):
+    import base64
+    import json
+
+    pcap = tmp_path / "bad.pcap"
+    pcap.write_bytes(b"not a pcap")
+    out = tmp_path / "out"
+    out.mkdir()
+    with mock.patch.object(tasks, "run_tshark", side_effect=RuntimeError("tshark: The file isn't a capture file")):
+        result = json.loads(base64.b64decode(tasks.command.run(
+            input_files=[{"path": str(pcap), "display_name": "bad.pcap", "uuid": "u"}],
+            output_path=str(out),
+        )))
+    text = open(result["output_files"][0]["path"]).read()
+    assert "Status: FAILED" in text and "isn't a capture file" in text
+    assert result["task_report"]["summary"].startswith("FAILED")
+
+
+def test_tshark_lines_streams_and_reports_errors():
+    import sys
+
+    ok = [sys.executable, "-c", "print('a'); print('b')"]
+    assert list(tasks.tshark_lines(ok)) == ["a", "b"]
+    bad = [sys.executable, "-c", "import sys; sys.stderr.write('boom'); sys.exit(2)"]
+    try:
+        list(tasks.tshark_lines(bad))
+    except RuntimeError as e:
+        assert "boom" in str(e)
+    else:
+        raise AssertionError("expected RuntimeError")

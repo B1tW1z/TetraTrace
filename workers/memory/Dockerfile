@@ -40,5 +40,13 @@ RUN uv sync --locked --no-dev
 
 ENV PATH="/openrelik/.venv/bin:$PATH"
 
+# Volatility saves downloaded Windows symbols (and reads Linux/macOS ISF files)
+# inside its package. Move that folder to a fixed path so compose can keep it in a
+# volume: symbols then survive rebuilds, and ISF files can be copied in.
+RUN SYM="$(python -c 'import volatility3.symbols as s; print(s.__path__[0])')" && \
+    mkdir -p /var/lib/tetratrace && \
+    mv "$SYM" /var/lib/tetratrace/vol3-symbols && \
+    ln -s /var/lib/tetratrace/vol3-symbols "$SYM"
+
 # Default command if not overridden by docker compose.
 CMD ["celery", "--app=src.app", "worker", "--task-events", "--concurrency=1", "--loglevel=INFO", "-Q", "tetratrace-worker-memory"]

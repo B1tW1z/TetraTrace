@@ -76,14 +76,27 @@ docker exec tetratrace-server python admin.py create-user admin --password '...'
 Notes:
 - **Memory**: with the plugin field blank, one task runs a full Windows triage (info,
   process tree, command lines, malfind, plus netscan on Vista and later) and writes a
-  summary report with a verdict. Plugin names are case-insensitive (`windows.info.info` resolves to
-  `windows.info.Info`). Windows symbol tables download on first use, so the worker needs
-  internet access. Linux images need a matching ISF symbol file. The Volatility 2
-  profiles in `memory_profiles/` do not work with Volatility 3.
-- **Disk**: `fsstat`/`fls` work on filesystem images directly. For full disk images, run
-  `mmls` first and pass the partition start as `-o <offset>`.
+  summary report with a verdict (SUSPICIOUS, clean, or INCOMPLETE when malfind could not
+  run). Plugin names are case-insensitive (`windows.info.info` resolves to
+  `windows.info.Info`). Plugin arguments accept options and plain values such as
+  `--pid 1234`; file paths are refused. Windows symbol tables download on first use, so
+  the worker needs internet access; they are kept in the `vol3-symbols` volume and
+  survive rebuilds. Linux and macOS images need a matching ISF symbol file: copy it in
+  with `docker cp linux.json.xz tetratrace-worker-memory:/var/lib/tetratrace/vol3-symbols/linux/`.
+- **Disk**: the default `auto` command reads the partition table with `mmls` and runs
+  `fsstat` on every partition (or on the image itself when it has no partition table).
+  The other Sleuth Kit commands take their usual options, e.g. `-o 2048` for a
+  partition offset; for `istat` end the arguments with the inode address (`12` or NTFS
+  `12-128-1`). Only known options are accepted, so arguments cannot name other files.
+- **Malware**: YARA matches and PE checks (packed sections, forged timestamps, very few
+  imports) are weighed into one assessment. Custom rules without a `severity` meta count
+  as high priority; two medium signals together are raised to high.
 - Every report states SUCCESS/FAILED and includes the tool's error output, so a failed
-  run never leaves a silently empty artifact.
+  run never leaves a silently empty artifact. Invalid configuration (an unknown plugin,
+  broken YARA rules, refused arguments) also produces a FAILED report.
+- Each task also returns a summary with a priority. The workflow view shows it, and the
+  task's stamp reads **Flagged** for high-priority findings and **Failed** when the tool
+  failed.
 
 ## Troubleshooting
 
