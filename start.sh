@@ -22,15 +22,15 @@ for arg in "$@"; do
   esac
 done
 
-if ! ./install.sh --check >/dev/null 2>&1; then
+if ! bash ./install.sh --check >/dev/null 2>&1; then
   echo "Some dependencies are missing:"
-  ./install.sh --check || true
+  bash ./install.sh --check || true
   read -r -p "Run the installer now? [y/N] " answer </dev/tty || answer=n
   if [[ "$answer" =~ ^[Yy] ]]; then
-    ./install.sh || exit 1
+    bash ./install.sh || exit 1
   else
     exit 1
   fi
 fi
 
-exec deployment/Dockerfile/start.sh ${args[@]+"${args[@]}"}
+exec bash deployment/Dockerfile/start.sh ${args[@]+"${args[@]}"}
