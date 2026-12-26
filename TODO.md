@@ -1,0 +1,62 @@
+# TetraTrace to-do
+
+Working list from the full review (2026-12-26). `[x]` done, `[ ]` open, `[~]` partly done.
+
+## Security and broken behaviour
+- [x] Remove committed session/JWT secrets from `deployment/Dockerfile/config/settings.toml`; `start.sh` generates them on first run (and rotates the leaked ones)
+- [x] Postgres password generated on first run instead of the fixed `openrelik`
+- [ ] The old secrets are still in git history: rotate them on every running install (start.sh does this) and consider rewriting history
+- [x] Remove the stale `deployment/docker/` copy (its workers listened on `openrelik-worker-*` queues, so tasks never ran)
+- [x] `start.sh`: changing `TETRATRACE_ADMIN_PASSWORD` on re-run updates the admin password
+- [x] `start.sh`: use podman-compose when Docker Compose v2 is missing
+- [x] `start.sh`: fix `tr | head` dying of SIGPIPE under `pipefail`
+- [x] Disk worker: only known Sleuth Kit options are allowed
+- [x] Memory worker: plugin arguments refuse file paths
+
+## Workers
+- [x] Every report states SUCCESS/FAILED, including config errors (bad YARA rules, unknown plugin, bad arguments)
+- [x] Network: timeout, streamed fields pass, capped statistics; display filter also applied to the statistics
+- [x] Network/malware: status line and error in every report
+- [x] Every worker returns a `task_report` (summary + priority); UI stamps read Flagged / Failed from it
+- [x] Memory: summary and verdict written even when `windows.info` or malfind fails
+- [x] Disk: `istat` accepts NTFS addresses like `12-128-1`
+- [x] Disk: `auto` mode (mmls, then fsstat per partition) as the default
+- [x] Malware: PE indicators (packed sections, packer names, forged timestamps, few imports) and a combined assessment
+- [x] Volatility symbol cache volume so symbols survive container rebuilds; ISF files can be copied in
+- [ ] Shared report/run helpers across the four workers (needs build context `workers/` + a `common/` package)
+- [ ] Non-root worker containers (needs a uid that can write the shared data volume; test with the full stack)
+- [ ] Multi-stage worker images without build-essential in the final layer
+- [ ] Structured sidecar output (JSON or SQLite) so the UI can show sortable tables
+- [ ] Disk: extract files (icat/tsk_recover) as outputs that feed the malware worker
+- [ ] Network: `tshark --export-objects` for HTTP/SMB files, fed to the malware worker
+
+## More workers
+- [x] Optional upstream workers behind `./start.sh --extras`: Plaso, Extraction, Hayabusa, EZ Tools, capa, FLOSS, bulk_extractor, ExifTool, strings, grep
+- [ ] Hashing service so the mediator stops hashing inline
+- [ ] Custom workers: Suricata/Zeek for PCAPs, ClamAV, hash enrichment (CIRCL hashlookup, VirusTotal, MalwareBazaar, MISP), RegRipper, ALEAPP/iLEAPP, Hindsight
+
+## Workflows (n8n-style, end to end)
+- [x] Node canvas is the default editor; n8n-style cards, icon tile per worker kind, dotted grid, status edges, stamps
+- [ ] Seed ready-made end-to-end templates: disk image -> Extraction -> Hayabusa + malware -> Plaso timeline; memory triage; PCAP triage
+- [ ] Node palette grouped by stage (acquire, extract, analyse, timeline) instead of one flat task list
+- [ ] Grid that pans with the canvas; minimap; keyboard shortcuts
+
+## UI
+- [x] Case file rebrand: Evidence tag palette, Fira Sans + Fira Code, sharp corners, tetrahedron logo and favicon, two-panel sign-in
+- [x] Verdict stamp on finished workflow tasks (tree view) and stamps on canvas nodes
+- [ ] Self-host Fira fonts so air-gapped labs don't fall back to system fonts
+- [ ] Rename leftover `openrelik-*` localStorage keys (needs a migration so saved settings survive)
+- [ ] Fix pre-existing lint errors so `yarn lint` can run in CI
+
+## Accounts and RBAC (needs own server image or a side service)
+- [ ] User management API and admin page (create, disable, reset password, invite)
+- [ ] Platform roles (Admin, Lead, Analyst, Auditor) checked by one permission dependency
+- [ ] Audit log of who viewed, ran and downloaded what
+- [ ] Document OIDC (Keycloak/Authentik) setup for single sign-on
+
+## CI and repo
+- [x] CI: UI unit tests, start.sh syntax, compose validation, no-secrets check; stop building the unused vendored `server/`
+- [x] `e2e_test.py` uses the real sample names, streams uploads and doesn't write into `samples/`
+- [x] Remove Volatility 2 `memory_profiles/`
+- [ ] Run `e2e_test.py` in CI against the full compose stack
+- [ ] Move sample binaries to Git LFS or generate them in CI
