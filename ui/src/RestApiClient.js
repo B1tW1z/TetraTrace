@@ -862,4 +862,27 @@ export default {
     const tz = encodeURIComponent(timeZone || "UTC");
     return `${settings.apiServerUrl}/api/${settings.apiServerVersion}/folders/${folderId}/workflows/${workflow.id}/report.pdf?tz=${tz}`;
   },
+  // TetraTrace assistant and case tools (b1tw1z:3)
+  async assistantChat(message, context = {}, history = []) {
+    const body = { message, history };
+    if (context.workflowId) body.workflow_id = Number(context.workflowId);
+    else if (context.folderId) body.folder_id = Number(context.folderId);
+    return (await RestApiClient.post("/assistant/chat", body)).data;
+  },
+  async getCaseTimeline(folderId, limit = 5000) {
+    return (await RestApiClient.get(`/cases/${folderId}/timeline`, { params: { limit } })).data;
+  },
+  async getCaseCustody(folderId) {
+    return (await RestApiClient.get(`/cases/${folderId}/custody`)).data;
+  },
+  async verifyCaseEvidence(folderId) {
+    return (await RestApiClient.post(`/cases/${folderId}/custody/verify`)).data;
+  },
+  caseExportUrl(folderId, timeZone) {
+    const tz = encodeURIComponent(timeZone || "UTC");
+    return `${settings.apiServerUrl}/api/${settings.apiServerVersion}/cases/${folderId}/export.zip?tz=${tz}`;
+  },
+  async getDashboard() {
+    return (await RestApiClient.get("/dashboard/")).data;
+  },
 };

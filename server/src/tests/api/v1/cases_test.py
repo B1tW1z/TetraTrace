@@ -42,7 +42,8 @@ def test_missing_case_is_404(fastapi_test_client, mocker):
 
 
 def test_dashboard(fastapi_test_client, mocker, folder_db_model):
-    task = NS(status_short="SUCCESS", updated_at=None, display_name="Email",
+    from datetime import datetime
+    task = NS(status_short="SUCCESS", updated_at=datetime(2026, 12, 27, 10, 0), display_name="Email",
               task_report=NS(priority=80, summary="SUCCESS: 2 suspicious"))
     failed = NS(status_short="FAILURE", updated_at=None, display_name="X", task_report=None)
     wf = NS(id=3, folder_id=4, display_name="Phishing", tasks=[task, failed])
@@ -56,3 +57,4 @@ def test_dashboard(fastapi_test_client, mocker, folder_db_model):
     assert body["totals"] == {"workflows": 1, "tasks": 2, "running": 0, "failed": 1}
     assert body["cases"][0]["top_priority"] == 80
     assert body["flagged"][0]["summary"] == "2 suspicious" and body["workers"][0]["name"] == "w1"
+    assert body["recent"][0]["task"] == "Email" and body["recent"][0]["priority"] == 80

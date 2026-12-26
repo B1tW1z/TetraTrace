@@ -146,3 +146,10 @@ def test_open_question_uses_related_entries_and_refusal(fastapi_test_client, moc
     r = fastapi_test_client.post("/assistant/chat", json={"message": "can the workflow canvas export bpmn diagrams"})
     assert r.json()["source"] == "fallback"
     assert calls and "Help entries" in calls[0] and calls[0].count("\n- ") <= 3
+
+
+def test_public_faq_lists_every_entry_with_a_topic(mocker):
+    from api.v1.assistant import get_faq
+    entries = get_faq()
+    assert len(entries) == len(assistant.FAQ) and all(e["topic"] and e["a"] for e in entries)
+    assert "keys" not in entries[0]

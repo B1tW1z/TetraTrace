@@ -23,6 +23,7 @@ from . import schemas
 
 logger = logging.getLogger(__name__)
 router = APIRouter()
+public_router = APIRouter()  # no sign-in needed: the public FAQ page uses it
 
 LLM_TIMEOUT_SECONDS = 90
 MAX_WORKFLOWS = 100
@@ -92,6 +93,12 @@ async def _generate(prompt, system, max_tokens=160):
         logger.warning("assistant: model call failed: %s", exc)
         return None, model
     return (text or "").strip() or None, model
+
+
+@public_router.get("/faq")
+def get_faq() -> list[dict]:
+    """The built-in FAQ (the same answers the assistant gives)."""
+    return assistant.public_faq()
 
 
 @router.post("/chat")

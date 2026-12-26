@@ -30,12 +30,36 @@ import Metrics from "@/views/Metrics.vue";
 // Import Pinia stores
 import { useUserStore } from "@/stores/user";
 
+// Public pages (no sign-in): TetraTrace — b1tw1z:3
+export const PUBLIC_ROUTES = ["login", "welcome", "faq", "terms", "notFound", "serverError"];
+
 // Routes
 const routes = [
   {
     path: "/login",
     name: "login",
     component: Login,
+  },
+  {
+    path: "/welcome",
+    name: "welcome",
+    component: () => import("@/views/Landing.vue"),
+  },
+  {
+    path: "/faq",
+    name: "faq",
+    component: () => import("@/views/Faq.vue"),
+  },
+  {
+    path: "/terms",
+    name: "terms",
+    component: () => import("@/views/Terms.vue"),
+  },
+  {
+    path: "/error",
+    name: "serverError",
+    component: () => import("@/views/ServerError.vue"),
+    props: (route) => ({ request: route.query.request, status: route.query.status }),
   },
   {
     path: "/",
@@ -103,9 +127,26 @@ const routes = [
             component: () => import("@/views/Investigation.vue"),
             props: true,
           },
+          {
+            path: "timeline",
+            name: "caseTimeline",
+            component: () => import("@/views/CaseTimeline.vue"),
+            props: true,
+          },
+          {
+            path: "custody",
+            name: "caseCustody",
+            component: () => import("@/views/CaseCustody.vue"),
+            props: true,
+          },
         ],
       },
     ],
+  },
+  {
+    path: "/:pathMatch(.*)*",
+    name: "notFound",
+    component: () => import("@/views/NotFound.vue"),
   },
 ];
 
@@ -116,22 +157,27 @@ const router = createRouter({
 
 router.beforeEach((to, _from, next) => {
   const userStore = useUserStore();
-  if (to.name === "login") {
+  if (PUBLIC_ROUTES.includes(to.name)) {
     next();
   } else if (userStore.user === null) {
     userStore
       .setUser()
       .then(() => {
-        if (userStore.user === null) {
-          next({ name: "login" });
-        } else {
+        if (userStore.user !== null) {
           next();
+        } else if (to.name === "home") {
+          next({ name: "welcome" }); // visitors land on the landing page
+        } else {
+          next({ name: "login" });
         }
       })
       .catch((error) => {
-        if (error.response.status === 401) {
-          next({ name: "login" });
-          return;
+        const status = error?.response?.status;
+        if (status === 401 || status === 403) {
+          next(to.name === "home" ? { name: "welcome" } : { name: "login" });
+        } else {
+          // Server down or failing: show the "chain broken" page instead of a blank screen.
+          next({ name: "serverError", query: { status: status || "unreachable", request: to.fullPath } });
         }
       });
   } else {

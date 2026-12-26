@@ -132,7 +132,8 @@ async def get_dashboard(
         cases = {f.id: f for f in get_root_folders_from_db(db, current_user)}
         for f in get_shared_folders_from_db(db, current_user):
             cases.setdefault(f.id, f)
-        rows, flagged, totals = [], [], {"workflows": 0, "tasks": 0, "running": 0, "failed": 0}
+        rows, flagged, recent = [], [], []
+        totals = {"workflows": 0, "tasks": 0, "running": 0, "failed": 0}
         for folder in sorted(cases.values(), key=lambda f: f.id, reverse=True)[:50]:
             if folder.is_deleted or not check_user_access(db, current_user, READ_ROLES, folder=folder):
                 continue
@@ -151,6 +152,11 @@ async def get_dashboard(
                         running += 1
                     if task.updated_at and (last is None or task.updated_at > last):
                         last = task.updated_at
+                    if task.status_short in ("SUCCESS", "FAILURE") and task.updated_at:
+                        recent.append({"time": task.updated_at.isoformat(), "case_id": folder.id,
+                                       "case": folder.display_name, "folder_id": wf.folder_id,
+                                       "workflow": wf.display_name, "task": task.display_name,
+                                       "priority": prio, "status": task.status_short})
                     if prio >= 40:
                         flagged.append({
                             "case_id": folder.id, "case": folder.display_name,
@@ -168,7 +174,8 @@ async def get_dashboard(
                          "last_activity": last.isoformat() if last else None})
         flagged.sort(key=lambda f: (f["priority"], f["time"] or ""), reverse=True)
         rows.sort(key=lambda r: r["last_activity"] or "", reverse=True)
-        return {"cases": rows, "flagged": flagged[:12], "totals": totals}
+        recent.sort(key=lambda r: r["time"], reverse=True)
+        return {"cases": rows, "flagged": flagged[:12], "recent": recent[:8], "totals": totals}
 
     data = await run_in_threadpool(build)
     data["workers"] = await run_in_threadpool(_worker_health)

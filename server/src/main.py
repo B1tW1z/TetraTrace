@@ -292,6 +292,7 @@ api_v1.include_router(
         Depends(common_auth.verify_csrf),
     ],
 )
+api_v1.include_router(assistant_v1.public_router, prefix="/assistant", tags=["assistant"])
 api_v1.include_router(
     assistant_v1.router,
     prefix="/assistant",

@@ -22,6 +22,7 @@ SUGGESTIONS = ["Summarise this case", "How do I run a workflow?", "What do the s
 FAQ = [
     {
         "q": "What is TetraTrace?",
+        "topic": "Getting started",
         "keys": [["what is", "about", "tetratrace", "this app", "this tool", "who made", "who built"]],
         "a": "TetraTrace is a digital forensics platform: upload evidence, run a workflow of analysis "
              "workers (disk, memory, network, IDS, malware, antivirus, logs, email, documents, IOCs, "
@@ -30,12 +31,14 @@ FAQ = [
     },
     {
         "q": "How do I upload evidence?",
+        "topic": "Getting started",
         "keys": [["upload", "add file", "add evidence", "import", "drag"]],
         "a": "Open a case folder and use **Upload** (or drag files onto the folder). Every file is "
              "hashed (MD5, SHA1, SHA256) on arrival; you can see the hashes in the file view.",
     },
     {
         "q": "How do I run a workflow?",
+        "topic": "Workflows",
         "keys": [["workflow", "analy", "run", "start", "process", "scan"], ["how", "run", "start", "create", "make", "use"]],
         "a": "Select files in a case, choose **Analyse with a template** (e.g. Phishing email, Disk "
              "image triage) or build your own on the canvas, then press **Run**. The button locks while "
@@ -43,6 +46,7 @@ FAQ = [
     },
     {
         "q": "Which templates are there?",
+        "topic": "Workflows",
         "keys": [["template", "preset", "ready-made", "ready made"]],
         "a": "Seven templates are built in: Disk image triage, Memory triage, Network triage, Phishing "
              "email, Suspicious document, Log review and Disk deep dive. Each also runs the metadata "
@@ -50,6 +54,7 @@ FAQ = [
     },
     {
         "q": "What do the stamps and priorities mean?",
+        "topic": "Results & reports",
         "keys": [["stamp", "priority", "flagged", "critical", "severity", "verdict", "colour", "color", "high", "medium"]],
         "a": "Every task reports a priority: INFO 5, LOW 10, MEDIUM 20, HIGH 40, CRITICAL 80. A task "
              "stamp reads **Flagged** at HIGH or above, **Failed** if the task failed, **No output** if "
@@ -57,6 +62,7 @@ FAQ = [
     },
     {
         "q": "How do I get a PDF report?",
+        "topic": "Results & reports",
         "keys": [["pdf", "report"]],
         "a": "Open a workflow and press **PDF report** next to Copy workflow. The PDF has the verdict, "
              "evidence hashes, every task with its findings and each output file with its hashes, in "
@@ -64,6 +70,7 @@ FAQ = [
     },
     {
         "q": "How do roles work?",
+        "topic": "Accounts, roles & audit",
         "keys": [["role", "permission", "admin", "analyst", "auditor", "viewer", "lead", "access", "rbac"]],
         "a": "Platform roles are admin, lead, analyst, auditor and viewer. Auditors and viewers are "
              "read-only on every write API. Admins approve new accounts, change roles, disable users "
@@ -71,30 +78,35 @@ FAQ = [
     },
     {
         "q": "How do I get an account?",
+        "topic": "Getting started",
         "keys": [["register", "sign up", "signup", "account", "approve", "approval", "pending"]],
         "a": "Use **Request access** on the sign-in page. An admin approves the request and picks your "
              "role (viewer by default); until then you cannot sign in.",
     },
     {
         "q": "I forgot my password",
+        "topic": "Getting started",
         "keys": [["password", "forgot", "reset", "locked"]],
         "a": "Ask an admin: the Admin page has **Reset password**. Admins of the server can also run "
              "`python admin.py change-password` inside the server container.",
     },
     {
         "q": "How do I change the time zone?",
+        "topic": "Results & reports",
         "keys": [["time zone", "timezone", "ist", "utc", "time", "clock"]],
         "a": "Open **Settings → Time** and pick India (IST), UTC or your browser's local zone. Times "
              "in the app and in PDF reports follow it. The default is IST.",
     },
     {
         "q": "How do I rename a case or file?",
+        "topic": "Accounts, roles & audit",
         "keys": [["rename", "name"]],
         "a": "Use the ⋮ menu on a folder or file and choose **Rename**. The change is recorded in the "
              "audit log.",
     },
     {
         "q": "Is my evidence sent anywhere?",
+        "topic": "Privacy & evidence",
         "keys": [["privacy", "private", "cloud", "sent", "send", "upload to", "offline", "internet", "safe", "secure", "local"]],
         "a": "No. Analysis runs in containers on this machine and the assistant uses a small local model "
              "(Qwen2.5 0.5B via Ollama). The only optional outbound lookups are signature updates "
@@ -102,12 +114,14 @@ FAQ = [
     },
     {
         "q": "What is the audit log?",
+        "topic": "Accounts, roles & audit",
         "keys": [["audit", "log of", "who did", "history", "custody"]],
         "a": "The audit log (Admin → Audit log) records sign-ins including failures, registrations, "
              "every change made through the API and every evidence download, with user, time and IP.",
     },
     {
         "q": "Which evidence types are supported?",
+        "topic": "Privacy & evidence",
         "keys": [["support", "file type", "formats", "evidence type", "what can", "accept"]],
         "a": "Disk images (raw/E01 via The Sleuth Kit), memory images (Volatility 3), PCAPs (TShark, "
              "Suricata), executables (YARA, pefile, ClamAV), logs (auth/syslog, EVTX, web access), "
@@ -115,6 +129,7 @@ FAQ = [
     },
     {
         "q": "Can I use my own YARA rules?",
+        "topic": "Workflows",
         "keys": [["yara", "rule", "signature"], ["own", "custom", "my", "add", "write", "upload"]],
         "a": "Yes. In a workflow, open the **Malware (YARA + pefile)** step's settings and paste your "
              "rules into **rules**. Matches from your own rules count as HIGH unless the rule sets a "
@@ -122,18 +137,21 @@ FAQ = [
     },
     {
         "q": "Who can delete a case?",
+        "topic": "Accounts, roles & audit",
         "keys": [["delete", "remove", "erase"], ["case", "folder", "file", "workflow", "who", "can"]],
         "a": "Only the folder's owner can delete a case folder; editors can change its contents. "
              "Auditors and viewers are read-only. Deletions are recorded in the audit log.",
     },
     {
         "q": "Can I add my own workers?",
+        "topic": "Workflows",
         "keys": [["worker", "tool", "plugin", "integration"], ["add", "own", "new", "custom", "write", "build"]],
         "a": "Yes: a worker is a Celery task in its own container. Copy one of the workers/ folders, "
              "change the task, add it to docker-compose_latest.yml and it appears on the canvas.",
     },
     {
         "q": "What does the assistant know?",
+        "topic": "Assistant",
         "keys": [["you", "can you", "help", "what can"]],
         "a": "I answer questions about using TetraTrace and summarise the results of the case or "
              "workflow you have open. I am a small local model, so I keep to the findings the workers "
@@ -196,6 +214,11 @@ def related_faq(message, limit=3):
         scored.append((len(words & vocab), entry))
     scored.sort(key=lambda x: -x[0])
     return [e for score, e in scored[:limit] if score]
+
+
+def public_faq():
+    """The FAQ as the FAQ page shows it (no keywords)."""
+    return [{"q": e["q"], "a": e["a"], "topic": e["topic"]} for e in FAQ]
 
 
 def faq_facts(entries=None):
