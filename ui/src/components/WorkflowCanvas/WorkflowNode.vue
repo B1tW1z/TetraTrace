@@ -360,6 +360,17 @@ const WORKER_KINDS = [
   { match: "worker-plaso", kind: "timeline", icon: "mdi-timeline-clock-outline" },
   { match: "worker-hayabusa", kind: "timeline", icon: "mdi-shield-search" },
   { match: "worker-extraction", kind: "extract", icon: "mdi-package-variant" },
+  { match: "worker-ioc", kind: "network", icon: "mdi-target" },
+  { match: "worker-clamav", kind: "malware", icon: "mdi-shield-bug-outline" },
+  { match: "worker-logs", kind: "timeline", icon: "mdi-text-box-search-outline" },
+  { match: "worker-email", kind: "malware", icon: "mdi-email-alert-outline" },
+  { match: "worker-documents", kind: "malware", icon: "mdi-file-document-alert-outline" },
+  { match: "worker-suricata", kind: "network", icon: "mdi-radar" },
+  { match: "worker-eztools", kind: "timeline", icon: "mdi-microsoft-windows" },
+  { match: "worker-bulkextractor", kind: "extract", icon: "mdi-text-search" },
+  { match: "worker-exif", kind: "extract", icon: "mdi-image-search-outline" },
+  { match: "worker-strings", kind: "extract", icon: "mdi-format-letter-matches" },
+  { match: "worker-grep", kind: "extract", icon: "mdi-magnify" },
 ];
 const workerKind = computed(() => {
   if (props.node.type === "Input") return { kind: "input", icon: "mdi-folder-file-outline" };

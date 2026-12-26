@@ -22,7 +22,7 @@ import pytest
 
 @pytest.mark.parametrize(
     "theme, expected_background, expected_color, expected_scrollbar",
-    [("light", "#fff", "#000", "#ddd #fff"), ("dark", "#0e172a", "#fff", "#333 #000")],
+    [("light", "#ffffff", "#111315", "#dadad7 #ffffff"), ("dark", "#1a1b1d", "#ededeb", "#333438 #121314")],
 )
 def test_get_file_content(
     fastapi_test_client,
@@ -52,7 +52,7 @@ def test_get_file_content(
         in response.text
     )
     assert (
-        f'<pre style="color:{expected_color};padding:10px;white-space: pre-wrap; margin: 0; padding: 0;">{file_content}</pre>'
+        f'<pre style="color:{expected_color};padding:10px;white-space: pre-wrap; margin: 0; padding: 0; font-family: \'Fira Code\', ui-monospace, SFMono-Regular, Menlo, Consolas, \'Liberation Mono\', monospace; font-size: 13px; line-height: 1.5;">{file_content}</pre>'
         in response.text
     )
 
@@ -143,7 +143,7 @@ def test_get_file_content_file_not_found(
 
     assert response.status_code == 200
     assert (
-        '<pre style="color:#000;padding:10px;white-space: pre-wrap; margin: 0; padding: 0;">File not found</pre>'
+        '<pre style="color:#111315;padding:10px;white-space: pre-wrap; margin: 0; padding: 0; font-family: \'Fira Code\', ui-monospace, SFMono-Regular, Menlo, Consolas, \'Liberation Mono\', monospace; font-size: 13px; line-height: 1.5;">File not found</pre>'
         in response.text
     )
 

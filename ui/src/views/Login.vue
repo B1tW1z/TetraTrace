@@ -29,7 +29,8 @@ limitations under the License.
       <img src="/logo.svg" width="56" height="56" alt="" class="brand-logo" />
       <h1 class="brand-name">TetraTrace</h1>
       <p class="brand-lede">
-        Disk, network, memory and malware forensics in one workflow.
+        Disk, memory, network, malware, log, email and document forensics in one
+        workflow.
       </p>
       <ul class="brand-workers">
         <li v-for="worker in workers" :key="worker.name">
@@ -195,10 +196,16 @@ export default {
   name: "Login",
   data: () => ({
     workers: [
-      { name: "Disk", tool: "The Sleuth Kit" },
-      { name: "Network", tool: "TShark" },
+      { name: "Disk", tool: "Sleuth Kit" },
       { name: "Memory", tool: "Volatility 3" },
+      { name: "Network", tool: "TShark" },
+      { name: "IDS", tool: "Suricata" },
       { name: "Malware", tool: "YARA + pefile" },
+      { name: "Antivirus", tool: "ClamAV" },
+      { name: "Logs", tool: "Linux, EVTX, web" },
+      { name: "Email", tool: "SPF, DKIM, links" },
+      { name: "Documents", tool: "oletools, PDF" },
+      { name: "IOCs", tool: "10 indicator types" },
     ],
     mode: "signin",
     registration: { enabled: false, require_approval: true },
@@ -397,7 +404,10 @@ export default {
   list-style: none;
   margin: 18px 0 0;
   padding: 0;
-  max-width: 440px;
+  max-width: 620px;
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  column-gap: 32px;
 }
 .brand-workers li {
   display: flex;
@@ -406,7 +416,7 @@ export default {
   padding: 11px 0;
   border-top: 1px solid #333438;
 }
-.brand-workers li:last-child {
+.brand-workers li:nth-last-child(-n + 2) {
   border-bottom: 1px solid #333438;
 }
 .worker-name {

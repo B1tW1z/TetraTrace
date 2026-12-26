@@ -134,22 +134,23 @@ def get_file_content(
             content = "File not found"
         except UnicodeDecodeError:
             continue
-    background_color = "#fff"
-    font_color = "#000"
-    border_color = "#d0d7de"
-    code_bg = "#f6f8fa"
-    table_header_bg = "#f6f8fa"
-    scrollbar_track_color = "#fff"
-    scrollbar_thumb_color = "#ddd"
+    # TetraTrace "Case file" colours (see ui/src/plugins/vuetify.js).
+    background_color = "#ffffff"
+    font_color = "#111315"
+    border_color = "#dadad7"
+    code_bg = "#f5f5f3"
+    table_header_bg = "#ededeb"
+    scrollbar_track_color = "#ffffff"
+    scrollbar_thumb_color = "#dadad7"
 
     if theme == "dark":
-        background_color = "#0e172a"
-        font_color = "#fff"
-        border_color = "#30363d"
-        code_bg = "#161b22"
-        table_header_bg = "#161b22"
-        scrollbar_track_color = "#000"
-        scrollbar_thumb_color = "#333"
+        background_color = "#1a1b1d"
+        font_color = "#ededeb"
+        border_color = "#333438"
+        code_bg = "#212225"
+        table_header_bg = "#212225"
+        scrollbar_track_color = "#121314"
+        scrollbar_thumb_color = "#333438"
 
     is_markdown = (
         (file.extension and file.extension.lower() in ["md", "markdown"])
@@ -207,7 +208,7 @@ def get_file_content(
                         opacity: 0.85;
                     }}
                     .markdown-body code {{
-                        font-family: monospace;
+                        font-family: "Fira Code", ui-monospace, SFMono-Regular, Menlo, Consolas, "Liberation Mono", monospace;
                         background-color: {code_bg};
                         padding: 0.2em 0.4em;
                         border-radius: 4px;
@@ -241,7 +242,7 @@ def get_file_content(
         html_content = f"""
         <html style="background:{background_color}; scrollbar-color: {scrollbar_thumb_color} {scrollbar_track_color};">
             <body style="margin: 0;">
-                <pre style="color:{font_color};padding:10px;white-space: pre-wrap; margin: 0; padding: 0;">{html_source_content}</pre>
+                <pre style="color:{font_color};padding:10px;white-space: pre-wrap; margin: 0; padding: 0; font-family: 'Fira Code', ui-monospace, SFMono-Regular, Menlo, Consolas, 'Liberation Mono', monospace; font-size: 13px; line-height: 1.5;">{html_source_content}</pre>
             </body>
         </html>
         """

@@ -67,10 +67,11 @@ def test_task_extracts_attachments_and_skips_non_email(tmp_path):
                      {"path": str(other), "display_name": "notes.txt", "uuid": "b"}],
         output_path=str(out),
     )))
-    names = [f["display_name"] for f in result["output_files"]]
-    assert names == ["invoice.eml-email-analysis.txt", "invoice.pdf.exe"]
-    assert open(result["output_files"][1]["path"], "rb").read() == b"MZ fake"
-    text = open(result["output_files"][0]["path"]).read()
+    # Only the attachment is passed on; the report is a task file.
+    assert [f["display_name"] for f in result["output_files"]] == ["invoice.pdf.exe"]
+    assert [f["display_name"] for f in result["task_files"]] == ["invoice.eml-email-analysis.txt"]
+    assert open(result["output_files"][0]["path"], "rb").read() == b"MZ fake"
+    text = open(result["task_files"][0]["path"]).read()
     assert "Assessment       : LIKELY PHISHING" in text and "hxxp://invoice-pay.top" in text
     assert result["task_report"]["priority"] >= 40
     assert "notes.txt" in result["task_report"]["content"]

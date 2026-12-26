@@ -305,7 +305,9 @@ def analyze(self, pipe_result=None, input_files=None, output_path=None, workflow
     log_root.bind(workflow_id=workflow_id)
     extract = str((task_config or {}).get("no_attachments", "")).lower() not in ("true", "1", "yes", "on")
     input_files = get_input_files(pipe_result, input_files or [])
-    output_files, results = [], []
+    # Reports are task files (kept and shown, not passed on); only the extracted
+    # attachments are output files, so chained workers scan the attachments alone.
+    output_files, task_files, results = [], [], []
     for input_file in input_files:
         filename = input_file.get("display_name") or "message"
         try:
@@ -327,7 +329,7 @@ def analyze(self, pipe_result=None, input_files=None, output_path=None, workflow
                                          extension="txt", data_type="openrelik:file:text")
         with open(report_file.path, "w", encoding="utf-8") as fh:
             fh.write(text)
-        output_files.append(report_file.to_dict())
+        task_files.append(report_file.to_dict())
         if extract:
             for attachment in attachments:
                 out = create_output_file(output_path, display_name=safe_name(attachment["name"]))
@@ -336,6 +338,7 @@ def analyze(self, pipe_result=None, input_files=None, output_path=None, workflow
                 output_files.append(out.to_dict())
     return create_task_result(
         output_files=output_files,
+        task_files=task_files,
         workflow_id=workflow_id,
         command="email analysis",
         meta={},

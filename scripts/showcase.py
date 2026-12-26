@@ -8,11 +8,11 @@ in a headless browser (dark mode) and screenshots the case, each workflow and
 each report.
 
     API_KEY=$(docker exec tetratrace-server python admin.py create-api-key admin -n showcase) \
-    ADMIN_PASSWORD=... python3 scripts/showcase.py --out showcase-output
+        python3 scripts/showcase.py --out showcase-output
+    ADMIN_PASSWORD=... node scripts/showcase-screens.mjs showcase-output/manifest.json
 
-Needs a running stack (./start.sh) and, for screenshots, Python Playwright with
-Chromium (pip install playwright && playwright install chromium). Without
-Playwright it still runs the workflows and saves the reports.
+Needs a running stack (./start.sh). The screenshot step needs Node with
+puppeteer-core (npm install puppeteer-core) and a Chrome or Chromium (CHROME=path).
 """
 
 import argparse
@@ -153,47 +153,6 @@ def save_reports(api, folder_id, workflows, out_dir):
     return report_files
 
 
-def screenshots(set_name, folder_id, workflow_folders, report_files, shots, password):
-    try:
-        from playwright.sync_api import sync_playwright
-    except ImportError:
-        print("  Playwright not installed: skipping screenshots")
-        return
-    shots.mkdir(parents=True, exist_ok=True)
-    with sync_playwright() as p:
-        browser = p.chromium.launch()
-        context = browser.new_context(viewport={"width": 1600, "height": 1000}, color_scheme="dark")
-        context.add_init_script("localStorage.setItem('theme', 'dark')")
-        page = context.new_page()
-        page.goto(f"{UI}/login")
-        page.wait_for_timeout(1500)
-        page.screenshot(path=str(shots / "00-sign-in.png"))
-        page.get_by_label("Username").first.fill("admin")
-        page.get_by_label("Password").first.fill(password)
-        page.get_by_role("button", name="Sign in").first.click()
-        page.wait_for_timeout(3000)
-        page.goto(f"{UI}/folder/{folder_id}")
-        page.wait_for_timeout(4000)
-        page.screenshot(path=str(shots / "01-case-folder.png"), full_page=True)
-        for n, (wname, wfolder) in enumerate(workflow_folders, start=2):
-            page.goto(f"{UI}/folder/{wfolder}")
-            page.wait_for_timeout(4000)
-            page.screenshot(path=str(shots / f"{n:02d}-workflow-{re.sub(r'[^\w]+', '-', wname)[:60]}.png"), full_page=True)
-        for m, (file_id, fold, name) in enumerate(report_files, start=1):
-            page.goto(f"{UI}/folder/{fold}/file/{file_id}")
-            page.wait_for_timeout(2500)
-            page.screenshot(path=str(shots / f"report-{m:03d}-{re.sub(r'[^\w.]+', '-', name)[:80]}.png"), full_page=True)
-        if set_name == "malicious":
-            for tab in ("users", "audit"):
-                page.goto(f"{UI}/admin")
-                page.wait_for_timeout(2500)
-                if tab == "audit":
-                    page.get_by_role("tab", name="Audit log").click()
-                    page.wait_for_timeout(2000)
-                page.screenshot(path=str(shots / f"zz-admin-{tab}.png"), full_page=True)
-        browser.close()
-
-
 def main():
     parser = argparse.ArgumentParser()
     parser.add_argument("--out", default="showcase-output")
@@ -201,10 +160,10 @@ def main():
     parser.add_argument("--no-extras", action="store_true", help="skip the deep-dive template")
     args = parser.parse_args()
     api = Api("".join(os.environ["API_KEY"].split()))
-    password = os.environ.get("ADMIN_PASSWORD", "")
     templates = {t["display_name"]: t["id"] for t in api.call("GET", "/workflows/templates/")}
     registered = registered_tasks(api)
     out_root = Path(args.out)
+    manifest = []
 
     for set_name in args.sets:
         base = ROOT / "samples" / set_name
@@ -237,7 +196,10 @@ def main():
             workflow_folders.append((wf["display_name"], wf.get("folder", {}).get("id", fid) if isinstance(wf.get("folder"), dict) else fid))
         reports = save_reports(api, fid, started, out_root / set_name / "reports")
         print(f"  saved {len(reports)} report(s)")
-        screenshots(set_name, fid, workflow_folders, reports, out_root / set_name / "screenshots", password)
+        manifest.append({"set": set_name, "folder_id": fid, "workflows": workflow_folders,
+                         "reports": [{"file_id": f, "folder_id": d, "name": n} for f, d, n in reports]})
+    (out_root / "manifest.json").write_text(json.dumps(manifest, indent=2))
+    print("Screenshots: node scripts/showcase-screens.mjs " + str(out_root / "manifest.json"))
     print(f"Done: {out_root.resolve()}")
 
 
