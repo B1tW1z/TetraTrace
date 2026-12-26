@@ -1,3 +1,5 @@
-# Windows scripts need CRLF line endings.
+# Windows start scripts need CRLF line endings.
 *.bat text eol=crlf
-*.ps1 text eol=crlf
+scripts/*.ps1 text eol=crlf
+# Evidence samples must stay byte-exact (hashes are part of the expected results).
+samples/** -text
