@@ -43,6 +43,40 @@ prefix of its task name (e.g. `tetratrace-worker-disk.tasks.analyze` goes to
 | 1. Check and install dependencies | `./install.sh` | `install.bat` |
 | 2. Start everything | `./start.sh` | `start.bat` |
 
+### How to run, step by step
+
+1. **Get the code**: `git clone https://github.com/B1tW1z/TetraTrace && cd TetraTrace`.
+2. **Install what is missing**: `./install.sh` (Windows: `install.bat`). It only asks before
+   installing a container engine and curl; `./install.sh --check` just reports.
+3. **Start**: `./start.sh` (Windows: `start.bat`). The first run downloads and builds the
+   images (allow 15-30 minutes and about 15 GB; `--minimal --no-ai` needs far less), then
+   prints a line like `Created user 'admin' with password: Xy7...`. **Copy that password**:
+   it is shown only once. To choose it yourself: `TETRATRACE_ADMIN_PASSWORD='choose-one' ./start.sh`.
+4. **Sign in**: open http://localhost:8711, choose **Sign in**, user `admin` and the
+   password from step 3. Signed-out visitors see the landing page, FAQ and terms first.
+5. **Lost the admin password?** Run `TETRATRACE_ADMIN_PASSWORD='new-one' ./start.sh` again,
+   or `docker exec tetratrace-server python admin.py change-password admin --password 'new-one'`.
+6. **Add the team** (any of these):
+   - they press **Create an account** on the sign-in page; you approve them under
+     profile menu > **Admin** > Users and pick a role (they start as `viewer`);
+   - you create them under **Admin** > Users > **Create user**;
+   - from the command line: `docker exec -it tetratrace-server python admin.py create-user alice --role analyst`
+     (prompts for a password), then `admin.py set-role alice lead` to change it later and
+     `admin.py list-users` to see everyone. See [Accounts and roles](#accounts-and-roles).
+7. **First analysis**: **New case**, upload evidence (or the files in `samples/`), select
+   it, **Analyse with a template**, **Run**. Open the workflow for findings and the PDF
+   report; the case's **Timeline** and **Chain of custody** tabs cover the whole case.
+8. **Scripts and the API**: create an API key under profile menu > **API keys**, then follow
+   http://localhost:8711/api (or [docs/API.md](docs/API.md)) for the curl setup.
+9. **Stop / start again / update**: `docker compose` (or `podman-compose`) `stop` in
+   `deployment/Dockerfile` with the same `--env-file` and `-f` options, or just stop the
+   containers; `./start.sh` starts them again. After `git pull`, run `./start.sh --rebuild`.
+
+| Address | What |
+|---|---|
+| http://localhost:8711 | Web interface (landing page, sign-in, the app, `/api` docs) |
+| http://localhost:8710 | API server (`/api/v1/...`, `/api/v1/openapi.json`) |
+
 `install.sh` checks for a container engine (Docker with Compose v2, or Podman with
 podman-compose) and curl, and asks y/n before installing each missing one with your
 package manager (apt, dnf, zypper, pacman, apk or Homebrew; on NixOS it prints the
