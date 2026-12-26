@@ -20,7 +20,7 @@ from typing import List, Optional
 from uuid import UUID
 
 import argon2
-from fastapi import APIRouter, Depends, HTTPException, Query, status
+from fastapi import APIRouter, Depends, HTTPException, Query, Request, status
 from pydantic import BaseModel, ConfigDict
 from sqlalchemy.orm import Session
 
@@ -34,7 +34,7 @@ from datastores.sql.crud.user import (
 from datastores.sql.database import get_db_connection
 from datastores.sql.models.audit import AuditLog
 from datastores.sql.models.user import User
-from lib import platform_roles
+from lib import login_lockout, platform_roles
 
 router = APIRouter()
 password_hasher = argon2.PasswordHasher()
@@ -54,6 +54,8 @@ class AdminUser(BaseModel):
     is_admin: bool
     is_robot: bool
     created_at: Optional[datetime] = None
+    locked_until: Optional[datetime] = None  # sign-in locked after repeated failures
+    failed_sign_ins: int = 0  # failures that led to the current lock
 
 
 class AdminUserCreate(BaseModel):
@@ -88,10 +90,17 @@ class AuditEntry(BaseModel):
     detail: Optional[str] = None
 
 
-def _to_admin_user(user: User) -> AdminUser:
+def _to_admin_user(user: User, lock: Optional[login_lockout.LockState] = None) -> AdminUser:
     result = AdminUser.model_validate(user)
     result.role = platform_roles.effective_role(user)
+    if lock and lock.locked:
+        result.locked_until = lock.locked_until
+        result.failed_sign_ins = lock.failures
     return result
+
+
+def _client_ip(request: Request) -> Optional[str]:
+    return request.client.host if request.client else None
 
 
 def _get_user_or_404(db: Session, user_uuid: UUID) -> User:
@@ -127,10 +136,11 @@ def list_users(
     db: Session = Depends(get_db_connection),
     _admin: schemas.User = Depends(authenticated_as_admin),
 ) -> List[AdminUser]:
-    """All human accounts, pending approvals first."""
+    """All human accounts: pending approvals first, then locked accounts."""
     users = db.query(User).filter(User.is_robot.is_(False)).all()
-    users.sort(key=lambda u: (u.is_active, u.username.lower()))
-    return [_to_admin_user(u) for u in users]
+    locks = login_lockout.locked_usernames(db)
+    users.sort(key=lambda u: (u.is_active, u.username not in locks, u.username.lower()))
+    return [_to_admin_user(u, locks.get(u.username)) for u in users]
 
 
 @router.post("/users", status_code=status.HTTP_201_CREATED)
@@ -192,14 +202,28 @@ def update_user(
     return _to_admin_user(user)
 
 
+@router.post("/users/{user_uuid}/unlock")
+def unlock_user(
+    user_uuid: UUID,
+    request: Request,
+    db: Session = Depends(get_db_connection),
+    admin: schemas.User = Depends(authenticated_as_admin),
+) -> dict:
+    """Lift a sign-in lockout now and clear the failed sign-in count (audited as login.unlock)."""
+    user = _get_user_or_404(db, user_uuid)
+    was_locked = login_lockout.unlock(db, user, by=admin.username, ip_address=_client_ip(request))
+    return {"username": user.username, "was_locked": was_locked}
+
+
 @router.post("/users/{user_uuid}/password", status_code=status.HTTP_204_NO_CONTENT)
 def reset_password(
     user_uuid: UUID,
     request_body: PasswordReset,
+    request: Request,
     db: Session = Depends(get_db_connection),
-    _admin: schemas.User = Depends(authenticated_as_admin),
+    admin: schemas.User = Depends(authenticated_as_admin),
 ) -> None:
-    """Set a new password for a local account."""
+    """Set a new password for a local account. This also lifts a sign-in lockout."""
     user = _get_user_or_404(db, user_uuid)
     if user.auth_method != "local":
         raise HTTPException(status_code=400, detail="Only local accounts have a password here.")
@@ -208,6 +232,8 @@ def reset_password(
     user.password_hash_algorithm = "argon2id"
     db.add(user)
     db.commit()
+    login_lockout.unlock(db, user, by=admin.username, reason="password reset by an admin",
+                         ip_address=_client_ip(request))
 
 
 @router.get("/audit")

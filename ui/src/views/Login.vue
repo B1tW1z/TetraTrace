@@ -116,6 +116,17 @@ limitations under the License.
           Use your investigator account.
         </p>
         <v-sheet v-if="authMethods.includes('local')" color="transparent">
+          <!-- TetraTrace — b1tw1z:3: sign-in lockout after repeated failures (HTTP 429). -->
+          <v-alert
+            v-if="lockout"
+            type="warning"
+            variant="tonal"
+            density="compact"
+            class="mb-4 lockout"
+            title="Sign-in locked"
+            role="alert"
+            >{{ lockout }}</v-alert
+          >
           <v-form @submit.prevent>
             <v-text-field
               v-model="username"
@@ -225,8 +236,14 @@ export default {
     password: "",
     showError: false,
     error: "",
+    lockout: "",
     redirect_url: null,
   }),
+  watch: {
+    username() {
+      this.lockout = ""; // the lock is per username
+    },
+  },
   computed: {
     canRegister() {
       return (
@@ -285,8 +302,17 @@ export default {
 
       try {
         await this.loginUser(); // 1. Attempt to log in the user
+        this.lockout = "";
         this.$router.replace({ name: "home" }); // 2. Redirect to the home page
       } catch (err) {
+        if (err.response?.status === 429) {
+          // Locked after repeated failures: keep the message (with its retry time) on screen.
+          const detail = err.response.data?.detail;
+          this.lockout =
+            typeof detail === "string" ? detail : "Too many failed sign-in attempts. Try again later.";
+          this.password = "";
+          return;
+        }
         this.handleError(err);
       }
     },

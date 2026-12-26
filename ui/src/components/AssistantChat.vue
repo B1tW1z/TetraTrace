@@ -48,12 +48,14 @@
             </div>
           </div>
 
-          <div v-else-if="m.source === 'summary' && m.digest" class="msg-a">
+          <div v-else-if="m.source === 'summary' && m.digest" class="msg-a" :aria-busy="m.streaming ? 'true' : null">
             <div class="caveat" :class="{ plain: !m.model }">
               <v-icon size="15">{{ m.model ? "mdi-information-outline" : "mdi-file-document-check-outline" }}</v-icon>
               {{ m.model ? "AI briefing · local model, may be wrong" : "Summary · from worker reports" }}
             </div>
-            <p v-if="!m.replyIsDigest" v-html="bold(m.text)"></p>
+            <p v-if="!m.replyIsDigest">
+              <span v-html="bold(m.text)"></span><span v-if="m.streaming" class="caret" aria-hidden="true"></span>
+            </p>
             <template v-if="m.digest.findings.length">
               <span class="ghead">
                 <span>Grounded findings</span>
@@ -84,11 +86,15 @@
             >
           </div>
 
-          <div v-else class="msg-a">
+          <div v-else class="msg-a" :aria-busy="m.streaming ? 'true' : null">
             <span class="who">assistant<template v-if="m.source === 'faq'"> · from the FAQ</template
               ><template v-else-if="m.source === 'llm'"> · local model, may be wrong</template></span
             >
-            <span v-html="bold(m.text)"></span>
+            <span v-html="bold(m.text)"></span><span v-if="m.streaming" class="caret" aria-hidden="true"></span>
+            <div v-if="m.source === 'general' || m.source === 'case'" class="caveat under">
+              <v-icon size="15">mdi-information-outline</v-icon>
+              Local model · {{ m.source === "case" ? "using this case's findings" : "general knowledge" }}, may be wrong
+            </div>
             <div v-if="m.suggestions && m.suggestions.length" class="chips">
               <button v-for="s in m.suggestions" :key="s" class="chip" @click="send(s)">{{ s }}</button>
             </div>
@@ -99,7 +105,7 @@
           </div>
         </template>
 
-        <div v-if="sending" class="msg-a thinking">
+        <div v-if="sending && !streaming" class="msg-a thinking">
           <v-progress-circular indeterminate size="14" width="2" color="evidence" />
           <span>{{ sendingLabel }}</span>
         </div>
@@ -192,6 +198,9 @@ export default {
     badge() {
       return this.model ? `${modelLabel(this.model)} · offline` : "no model · FAQ only";
     },
+    streaming() {
+      return this.messages.some((m) => m.streaming);
+    },
   },
   watch: {
     folderId: {
@@ -264,9 +273,20 @@ export default {
       }
       this.sending = true;
       this.sendingLabel = folderId && SUMMARY_RE.test(text) ? "Reading the case reports…" : "Thinking…";
+      const context = folderId ? { folderId } : {};
       try {
-        const res = await RestApiClient.assistantChat(text, folderId ? { folderId } : {}, history);
-        this.messages.push(this.toMessage(res, folderId));
+        const streamed = await this.streamReply(text, context, history, folderId);
+        if (streamed) {
+          // The final event decides the reply: if the guards rejected the streamed text,
+          // it is the digest or the fallback, and it replaces what was streamed.
+          const msg = this.toMessage(streamed.final, folderId);
+          const at = streamed.live ? this.messages.indexOf(streamed.live) : -1;
+          if (at >= 0) this.messages.splice(at, 1, msg);
+          else this.messages.push(msg);
+        } else {
+          const res = await RestApiClient.assistantChat(text, context, history);
+          this.messages.push(this.toMessage(res, folderId));
+        }
       } catch (err) {
         const status = err?.response?.status;
         const detail = err?.response?.data?.detail;
@@ -282,6 +302,47 @@ export default {
       } finally {
         this.sending = false;
         this.scrollDown();
+      }
+    },
+    // Streams the reply, showing words as they arrive. Returns { final, live } or null when
+    // streaming is not available or failed (the caller then asks the non-streaming endpoint).
+    async streamReply(text, context, history, folderId) {
+      if (typeof RestApiClient.assistantChatStream !== "function") return null;
+      let live = null;
+      const start = (event) => {
+        const msg = {
+          role: "assistant",
+          text: "",
+          streaming: true,
+          source: event.source || "llm",
+          model: event.model || null,
+          suggestions: [],
+          folderId,
+        };
+        if (msg.source === "summary" && event.details) {
+          msg.digest = parseDigest(event.details);
+          msg.replyIsDigest = false;
+        }
+        this.messages.push(msg);
+        live = this.messages[this.messages.length - 1];
+        this.scrollDown();
+      };
+      try {
+        const final = await RestApiClient.assistantChatStream(text, context, history, (event) => {
+          if (event.type === "details") {
+            if (!live) start(event);
+          } else if (event.type === "token" && event.text) {
+            if (!live) start({ source: "llm" });
+            live.text += event.text;
+            this.scrollDown();
+          }
+        });
+        if (live) live.streaming = false;
+        return { final, live };
+      } catch (err) {
+        if (live) this.messages.splice(this.messages.indexOf(live), 1);
+        if (err?.response?.status === 403) throw err; // no access: the same answer without streaming
+        return null;
       }
     },
     toMessage(res, folderId) {
@@ -541,6 +602,9 @@ export default {
 .caveat.plain {
   color: rgb(var(--v-theme-muted));
 }
+.caveat.under {
+  margin: 8px 0 0;
+}
 .ghead {
   display: flex;
   justify-content: space-between;
@@ -652,6 +716,25 @@ export default {
 @media (prefers-reduced-motion: reduce) {
   .launch {
     transition: none;
+  }
+}
+.caret {
+  display: inline-block;
+  width: 0.55em;
+  height: 1.05em;
+  margin-left: 2px;
+  vertical-align: text-bottom;
+  background: rgb(var(--v-theme-evidence));
+  animation: tt-caret 1s steps(1) infinite;
+}
+@keyframes tt-caret {
+  50% {
+    opacity: 0;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .caret {
+    animation: none;
   }
 }
 </style>

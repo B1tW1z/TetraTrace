@@ -15,7 +15,9 @@
 import os
 
 from celery.app import Celery
-from fastapi import APIRouter
+from fastapi import APIRouter, Depends
+
+from auth.common import authenticated_as_admin
 
 from lib import celery_utils
  
@@ -36,46 +38,46 @@ def get_registered_tasks():
     return celery_utils.get_registered_tasks(celery)
 
 
-@router.get("/workers/stats/")
+@router.get("/workers/stats/", dependencies=[Depends(authenticated_as_admin)])
 def get_worker_stats():
     return celery_utils.get_worker_stats(celery)
 
 
-@router.get("/workers/configurations/")
+@router.get("/workers/configurations/", dependencies=[Depends(authenticated_as_admin)])
 def get_worker_configurations():
     return celery_utils.get_worker_configurations(celery)
 
 
-@router.get("/workers/reports/")
+@router.get("/workers/reports/", dependencies=[Depends(authenticated_as_admin)])
 def get_worker_reports():
     return celery_utils.get_worker_reports(celery)
 
 
-@router.get("/workers/ping/")
+@router.get("/workers/ping/", dependencies=[Depends(authenticated_as_admin)])
 def ping_workers():
     return celery_utils.ping_workers(celery)
 
 
-@router.get("/tasks/active/")
+@router.get("/tasks/active/", dependencies=[Depends(authenticated_as_admin)])
 def get_active_tasks():
     return celery_utils.get_active_tasks(celery)
 
 
-@router.get("/tasks/scheduled/")
+@router.get("/tasks/scheduled/", dependencies=[Depends(authenticated_as_admin)])
 def get_scheduled_tasks():
     return celery_utils.get_scheduled_tasks(celery)
 
 
-@router.get("/tasks/reserved/")
+@router.get("/tasks/reserved/", dependencies=[Depends(authenticated_as_admin)])
 def get_reserved_tasks():
     return celery_utils.get_reserved_tasks(celery)
 
 
-@router.get("/tasks/revoked/")
+@router.get("/tasks/revoked/", dependencies=[Depends(authenticated_as_admin)])
 def get_revoked_tasks():
     return celery_utils.get_revoked_tasks(celery)
 
 
-@router.get("/queues/active/")
+@router.get("/queues/active/", dependencies=[Depends(authenticated_as_admin)])
 def get_active_queues():
     return celery_utils.get_active_queues(celery)

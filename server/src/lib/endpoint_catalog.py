@@ -69,6 +69,8 @@ def access(method, full_path, op, ro_posts):
     if not signed_in:
         return "public"
     path = full_path.rstrip("/")
+    if "/taskqueue/" in full_path and not path.endswith("/tasks/registered"):
+        return "admin"
     if "/admin/" in full_path or "/maintenance/" in full_path:
         if method == "get" and path.endswith("/audit"):
             return "admin, lead, auditor"

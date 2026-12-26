@@ -9,6 +9,7 @@ import { createTestingPinia } from "@pinia/testing";
 vi.mock("@/RestApiClient", () => ({
   default: {
     assistantChat: vi.fn(),
+    assistantChatStream: vi.fn(),
     getFolder: vi.fn(() => Promise.resolve({ display_name: "Malicious evidence" })),
   },
 }));
@@ -56,6 +57,9 @@ async function ask(wrapper, text) {
 describe("AssistantChat", () => {
   beforeEach(() => {
     RestApiClient.assistantChat.mockReset();
+    // Streaming unavailable by default: these tests cover the non-streaming fallback.
+    RestApiClient.assistantChatStream.mockReset();
+    RestApiClient.assistantChatStream.mockRejectedValue(new Error("no stream"));
   });
 
   it("starts closed and opens with a greeting and suggestion chips", async () => {
@@ -178,5 +182,165 @@ describe("AssistantChat", () => {
     expect(wrapper.text()).toContain("Hi!");
     expect(wrapper.findAll(".msg-u")).toHaveLength(1);
     wrapper.unmount();
+  });
+
+  describe("streaming", () => {
+    // The stream mock sends the given events, then waits until finish(final) is called.
+    function streamWith(events) {
+      const control = {};
+      RestApiClient.assistantChatStream.mockImplementation((text, context, history, onEvent) => {
+        events.forEach((e) => onEvent(e));
+        control.onEvent = onEvent;
+        return new Promise((resolve, reject) => {
+          control.finish = (final) => {
+            onEvent(final);
+            resolve(final);
+          };
+          control.fail = reject;
+        });
+      });
+      return control;
+    }
+
+    it("shows tokens as they arrive with a caret, then the final reply", async () => {
+      const control = streamWith([
+        { type: "details", source: "summary", model: "qwen2.5:0.5b", details: DETAILS },
+        { type: "token", text: "The most serious " },
+      ]);
+      const wrapper = mountChat({ folderId: "40" });
+      await openChat(wrapper);
+      await ask(wrapper, "Summarise this case");
+      expect(RestApiClient.assistantChatStream.mock.calls[0].slice(0, 3)).toEqual(["Summarise this case", { folderId: "40" }, []]);
+      expect(wrapper.find(".caret").exists()).toBe(true);
+      expect(wrapper.find(".thinking").exists()).toBe(false);
+      expect(wrapper.text()).toContain("AI briefing · local model, may be wrong");
+      expect(wrapper.text()).toContain("Grounded findings"); // the digest shows while the model writes
+      expect(wrapper.find(".msg-a p").text()).toBe("The most serious");
+
+      control.onEvent({ type: "token", text: "result is **two** emails." });
+      await flushPromises();
+      expect(wrapper.find(".msg-a p").text()).toBe("The most serious result is two emails.");
+
+      control.finish({
+        type: "final",
+        reply: "The most serious result is **two** emails.",
+        source: "summary",
+        model: "qwen2.5:0.5b",
+        details: DETAILS,
+        suggestions: [],
+      });
+      await flushPromises();
+      expect(wrapper.find(".caret").exists()).toBe(false);
+      expect(wrapper.find(".msg-a p").html()).toContain("<b>two</b>");
+      expect(wrapper.findAll(".msg-a")).toHaveLength(1);
+      expect(RestApiClient.assistantChat).not.toHaveBeenCalled();
+      wrapper.unmount();
+    });
+
+    it("swaps the streamed text for the final reply when the guards reject it", async () => {
+      const control = streamWith([
+        { type: "details", source: "summary", model: "qwen2.5:0.5b", details: DETAILS },
+        { type: "token", text: "There were 99 critical breaches." },
+      ]);
+      const wrapper = mountChat({ folderId: "40" });
+      await openChat(wrapper);
+      await ask(wrapper, "Summarise this case");
+      expect(wrapper.text()).toContain("99 critical breaches");
+      control.finish({ type: "final", reply: DETAILS, source: "summary", model: null, details: null, suggestions: [] });
+      await flushPromises();
+      const text = wrapper.text();
+      expect(text).not.toContain("99 critical breaches");
+      expect(text).toContain("Summary · from worker reports");
+      expect(text).not.toContain("AI briefing");
+      expect(wrapper.find(".caret").exists()).toBe(false);
+      expect(wrapper.findAll(".msg-a")).toHaveLength(1);
+      wrapper.unmount();
+    });
+
+    it("turns a streamed refusal into the fallback with suggestions", async () => {
+      const control = streamWith([
+        { type: "details", source: "llm", model: "qwen2.5:0.5b", details: null },
+        { type: "token", text: "I don't know that one." },
+      ]);
+      const wrapper = mountChat();
+      await openChat(wrapper);
+      await ask(wrapper, "can the canvas export bpmn");
+      expect(wrapper.text()).toContain("assistant · local model, may be wrong");
+      expect(wrapper.text()).toContain("I don't know that one.");
+      control.finish({
+        type: "final",
+        reply: "I can answer questions about using TetraTrace. Try one of these:",
+        source: "fallback",
+        suggestions: ["Summarise this case"],
+      });
+      await flushPromises();
+      expect(wrapper.text()).not.toContain("I don't know that one.");
+      expect(wrapper.text()).toContain("Try one of these:");
+      expect(wrapper.findAll(".msg-a").at(-1).findAll(".chip")).toHaveLength(1);
+      wrapper.unmount();
+    });
+
+    it("answers a single final event (greeting) without a caret", async () => {
+      RestApiClient.assistantChatStream.mockImplementation(async (text, context, history, onEvent) => {
+        const final = { type: "final", reply: "Hi there!", source: "greeting", suggestions: [] };
+        onEvent(final);
+        return final;
+      });
+      const wrapper = mountChat();
+      await openChat(wrapper);
+      await ask(wrapper, "hi");
+      expect(wrapper.text()).toContain("Hi there!");
+      expect(wrapper.find(".caret").exists()).toBe(false);
+      expect(RestApiClient.assistantChat).not.toHaveBeenCalled();
+      wrapper.unmount();
+    });
+
+    it("falls back to the non-streaming call when the stream breaks mid-reply", async () => {
+      const control = streamWith([{ type: "token", text: "Half an ans" }]);
+      RestApiClient.assistantChat.mockResolvedValue({ reply: "The whole answer.", source: "llm" });
+      const wrapper = mountChat();
+      await openChat(wrapper);
+      await ask(wrapper, "how does hashing work");
+      expect(wrapper.text()).toContain("Half an ans");
+      control.fail(new Error("network"));
+      await flushPromises();
+      expect(RestApiClient.assistantChat).toHaveBeenCalledWith("how does hashing work", {}, []);
+      expect(wrapper.text()).not.toContain("Half an ans");
+      expect(wrapper.text()).toContain("The whole answer.");
+      expect(wrapper.findAll(".msg-a")).toHaveLength(1);
+      wrapper.unmount();
+    });
+
+    it("does not retry without streaming when access is denied", async () => {
+      RestApiClient.assistantChatStream.mockRejectedValue({ response: { status: 403 } });
+      const wrapper = mountChat({ folderId: "41" });
+      await openChat(wrapper);
+      await ask(wrapper, "Summarise this case");
+      expect(RestApiClient.assistantChat).not.toHaveBeenCalled();
+      expect(wrapper.find(".msg-a.err").text()).toContain("You don't have access to this case.");
+      wrapper.unmount();
+    });
+    it("labels general and case answers from the local model, also while streaming", async () => {
+      const control = streamWith([
+        { type: "details", source: "general", model: "qwen2.5:0.5b", details: null },
+        { type: "token", text: "Kerberoasting cracks service tickets." },
+      ]);
+      const wrapper = mountChat();
+      await openChat(wrapper);
+      await ask(wrapper, "what is kerberoasting");
+      expect(wrapper.find(".caveat.under").text()).toContain("Local model · general knowledge, may be wrong");
+      control.finish({ type: "final", reply: "Kerberoasting cracks service tickets offline.", source: "general", model: "qwen2.5:0.5b" });
+      await flushPromises();
+      expect(wrapper.find(".caveat.under").text()).toContain("general knowledge");
+      wrapper.unmount();
+
+      RestApiClient.assistantChatStream.mockRejectedValue(new Error("no stream"));
+      RestApiClient.assistantChat.mockResolvedValue({ reply: "WS01 and WS02 appear in the logs.", source: "case", model: "m" });
+      const caseChat = mountChat({ folderId: "55" });
+      await openChat(caseChat);
+      await ask(caseChat, "which hosts are involved?");
+      expect(caseChat.find(".caveat.under").text()).toContain("Local model · using this case's findings, may be wrong");
+      caseChat.unmount();
+    });
   });
 });

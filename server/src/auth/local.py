@@ -11,7 +11,7 @@ from starlette.responses import Response
 from config import config
 from api.v1 import schemas
 from datastores.sql.crud.user import create_user_in_db, get_user_by_username_from_db
-from lib import platform_roles
+from lib import login_lockout, platform_roles
 from datastores.sql.database import get_db_connection
 
 from .common import create_jwt_token, generate_csrf_token, UI_SERVER_URL
@@ -21,6 +21,18 @@ password_hasher = argon2.PasswordHasher()
 
 REFRESH_TOKEN_EXPIRE_MINUTES = config["auth"]["jwt_cookie_refresh_expire_minutes"]
 ACCESS_TOKEN_EXPIRE_MINUTES = config["auth"]["jwt_cookie_access_expire_minutes"]
+
+
+# Checked for unknown usernames so they take as long as real ones (no user enumeration).
+_DUMMY_HASH = argon2.PasswordHasher().hash(uuid.uuid4().hex)
+
+
+def _raise_locked(lock: login_lockout.LockState):
+    raise HTTPException(
+        status_code=status.HTTP_429_TOO_MANY_REQUESTS,
+        detail=login_lockout.message(lock),
+        headers={"Retry-After": str(lock.retry_after_seconds())},
+    )
 
 
 @router.post("/auth/local")
@@ -43,16 +55,26 @@ async def auth_local(
     Raises:
         HTTPException: If the username or password is invalid.
     """
-    request.state.audit_username = form_data.username[:128]
+    username = form_data.username[:128]
+    request.state.audit_username = username
+    ip_address = request.client.host if request.client else None
+
+    # Locked: refuse without looking at the password (or whether the user exists).
+    lock = login_lockout.get_state(db, username)
+    if lock.locked:
+        _raise_locked(lock)
+
     db_user = get_user_by_username_from_db(db, username=form_data.username)
-    if not db_user:
-        raise HTTPException(
-            status_code=status.HTTP_401_UNAUTHORIZED,
-            detail="Incorrect username or password",
-        )
+    stored_hash = getattr(db_user, "password_hash", None) if db_user else None
     try:
-        password_hasher.verify(db_user.password_hash, form_data.password)
-    except argon2.exceptions.VerifyMismatchError:
+        # Unknown usernames (and accounts without a password) get the same slow hash check.
+        password_hasher.verify(stored_hash or _DUMMY_HASH, form_data.password)
+        if not stored_hash:
+            raise argon2.exceptions.VerifyMismatchError()
+    except (argon2.exceptions.VerificationError, argon2.exceptions.InvalidHashError):
+        lock = login_lockout.record_failure(db, lock, ip_address)
+        if lock.locked:
+            _raise_locked(lock)
         raise HTTPException(
             status_code=status.HTTP_401_UNAUTHORIZED,
             detail="Incorrect username or password",

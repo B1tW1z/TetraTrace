@@ -47,8 +47,8 @@ AUDIT_READERS = {ADMIN, LEAD, AUDITOR}
 # queries over a file, generating a query) are listed by path suffix.
 SAFE_METHODS = {"GET", "HEAD", "OPTIONS"}
 # The assistant only reads; custody verification re-hashes and logs itself (evidence.verify).
-READ_ONLY_POST_SUFFIXES = ("/search", "/sql/query", "/sql/query/", "/sql/generate", "/sql/generate/",
-                           "/assistant/chat", "/custody/verify")
+READ_ONLY_POST_SUFFIXES = ("/search", "/sql/query", "/sql/query/", "/sql/query/generate", "/sql/generate", "/sql/generate/",
+                           "/assistant/chat", "/assistant/chat/stream", "/custody/verify")
 
 
 def effective_role(user) -> str:

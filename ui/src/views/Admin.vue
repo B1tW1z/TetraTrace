@@ -58,6 +58,16 @@ limitations under the License.
 
       <!-- Users -->
       <div v-if="tab === 'users' && isAdmin">
+        <v-alert
+          v-if="lockedUsers.length"
+          type="warning"
+          variant="tonal"
+          density="compact"
+          class="mb-4 locked-banner"
+          >{{ lockedUsers.length }} account{{ lockedUsers.length === 1 ? " is" : "s are" }} locked after
+          repeated failed sign-ins: {{ lockedUsers.map((u) => u.username).join(", ") }}. They unlock by
+          themselves, or use Unlock.</v-alert
+        >
         <v-table class="custom-border-color" density="comfortable">
           <thead>
             <tr>
@@ -69,7 +79,7 @@ limitations under the License.
             </tr>
           </thead>
           <tbody>
-            <tr v-for="u in users" :key="u.uuid" :class="{ pending: !u.is_active }">
+            <tr v-for="u in users" :key="u.uuid" :class="{ pending: !u.is_active, locked: !!u.locked_until }">
               <td>
                 <div class="font-weight-medium">{{ u.display_name }}</div>
                 <div class="text-caption text-medium-emphasis mono">{{ u.username }}</div>
@@ -80,6 +90,16 @@ limitations under the License.
                   :color="u.is_active ? 'success' : 'warning'"
                   variant="tonal"
                   >{{ u.is_active ? "Active" : "Pending / disabled" }}</v-chip
+                >
+                <v-chip
+                  v-if="u.locked_until"
+                  size="small"
+                  color="error"
+                  variant="tonal"
+                  class="ml-1 locked-chip"
+                  prepend-icon="mdi-lock-outline"
+                  :title="`${u.failed_sign_ins || 'Repeated'} failed sign-ins`"
+                  >Locked until {{ formatTime(u.locked_until) }}</v-chip
                 >
               </td>
               <td>
@@ -95,6 +115,17 @@ limitations under the License.
               </td>
               <td class="text-medium-emphasis">{{ u.auth_method }}</td>
               <td class="text-right text-no-wrap">
+                <v-btn
+                  v-if="u.locked_until"
+                  size="small"
+                  color="error"
+                  variant="flat"
+                  class="mr-2 unlock-btn"
+                  prepend-icon="mdi-lock-open-variant-outline"
+                  :loading="unlocking === u.uuid"
+                  @click="unlock(u)"
+                  >Unlock</v-btn
+                >
                 <v-btn
                   v-if="!u.is_active"
                   size="small"
@@ -251,7 +282,8 @@ export default {
       roles: [],
       audit: [],
       auditFilter: { username: "", action: null },
-      auditActions: ["login", "register", "api.write", "file.download", "admin.change"],
+      auditActions: ["login", "login.locked", "login.unlock", "register", "api.write", "file.download", "admin.change"],
+      unlocking: null,
       createDialog: false,
       form: { username: "", display_name: "", password: "", role: "analyst" },
       passwordDialog: false,
@@ -278,6 +310,9 @@ export default {
     },
     pendingCount() {
       return this.users.filter((u) => !u.is_active).length;
+    },
+    lockedUsers() {
+      return this.users.filter((u) => u.locked_until);
     },
   },
   methods: {
@@ -336,8 +371,22 @@ export default {
         await RestApiClient.resetUserPassword(this.passwordUser.uuid, this.newPassword);
         this.passwordDialog = false;
         this.notify(`Password reset for ${this.passwordUser.username}.`);
+        if (this.passwordUser.locked_until) this.loadUsers(); // a reset also unlocks
       } catch (error) {
         this.notify(this.errorText(error), "error");
+      }
+    },
+    async unlock(user) {
+      this.unlocking = user.uuid;
+      try {
+        await RestApiClient.unlockUser(user.uuid);
+        user.locked_until = null;
+        user.failed_sign_ins = 0;
+        this.notify(`${user.username} can sign in again.`);
+      } catch (error) {
+        this.notify(this.errorText(error), "error");
+      } finally {
+        this.unlocking = null;
       }
     },
     formatTime(value) {
@@ -363,6 +412,9 @@ export default {
 }
 tr.pending td {
   background: rgba(var(--v-theme-warning), 0.08);
+}
+tr.locked td {
+  background: rgba(var(--v-theme-error), 0.07);
 }
 .role-name {
   display: inline-block;

@@ -95,3 +95,19 @@ def test_get_active_queues(fastapi_test_client, mocker):
     response = fastapi_test_client.get("/taskqueue/queues/active/")
     assert response.status_code == 200
     assert response.json() == [{"name": "queue1"}]
+
+
+def test_worker_inspection_is_admin_only(fastapi_test_client, setup_test_app):
+    """TetraTrace — b1tw1z:3: only the registered-task list is open to every signed-in user."""
+    from fastapi import HTTPException
+    from auth.common import authenticated_as_admin
+
+    def not_admin():
+        raise HTTPException(status_code=403, detail="User is not an admin")
+
+    setup_test_app.dependency_overrides[authenticated_as_admin] = not_admin
+    try:
+        assert fastapi_test_client.get("/taskqueue/workers/stats/").status_code == 403
+        assert fastapi_test_client.get("/taskqueue/tasks/active/").status_code == 403
+    finally:
+        setup_test_app.dependency_overrides[authenticated_as_admin] = lambda: True

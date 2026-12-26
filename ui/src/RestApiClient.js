@@ -16,6 +16,7 @@ limitations under the License.
 
 import axios from "axios";
 import settings from "./settings.js";
+import { readNdjsonStream } from "./utils/ndjson.js";
 
 const RestApiClient = axios.create({
   baseURL: settings.apiServerUrl + "/api/" + settings.apiServerVersion + "/",
@@ -866,6 +867,9 @@ export default {
   async resetUserPassword(uuid, password) {
     return (await RestApiClient.post(`/admin/users/${uuid}/password`, { password })).data;
   },
+  async unlockUser(uuid) {
+    return (await RestApiClient.post(`/admin/users/${uuid}/unlock`)).data;
+  },
   async getAuditLog(params = {}) {
     return (await RestApiClient.get("/admin/audit", { params })).data;
   },
@@ -882,6 +886,45 @@ export default {
     if (context.workflowId) body.workflow_id = Number(context.workflowId);
     else if (context.folderId) body.folder_id = Number(context.folderId);
     return (await RestApiClient.post("/assistant/chat", body)).data;
+  },
+  // Streams the reply as NDJSON events (details, token..., final); onEvent sees each one.
+  // Resolves with the final event. Throws (with error.response.status) if the request fails,
+  // so the caller can fall back to assistantChat().
+  async assistantChatStream(message, context = {}, history = [], onEvent = () => {}, { signal } = {}) {
+    const body = { message, history };
+    if (context.workflowId) body.workflow_id = Number(context.workflowId);
+    else if (context.folderId) body.folder_id = Number(context.folderId);
+    const url = `${settings.apiServerUrl}/api/${settings.apiServerVersion}/assistant/chat/stream`;
+    const post = async () => {
+      // Same CSRF header the axios client adds to every POST for cookie sessions.
+      const csrfToken = sessionStorage.getItem("csrfToken") || (await fetchCsrfToken());
+      return fetch(url, {
+        method: "POST",
+        credentials: "include",
+        headers: {
+          Accept: "application/x-ndjson",
+          "Content-Type": "application/json",
+          "X-CSRF-Token": csrfToken || "",
+        },
+        body: JSON.stringify(body),
+        signal,
+      });
+    };
+    let response = await post();
+    if (response.status === 401) {
+      // Access token expired: refresh it once, like the axios interceptor does.
+      const refreshed = await axios.get(`${settings.apiServerUrl}/auth/refresh`, { withCredentials: true });
+      sessionStorage.setItem("csrfToken", refreshed.data.new_csrf_token);
+      response = await post();
+    }
+    if (!response.ok || !response.body) {
+      const error = new Error(`Assistant stream failed (HTTP ${response.status})`);
+      error.response = { status: response.status, data: await response.json().catch(() => ({})) };
+      throw error;
+    }
+    const final = await readNdjsonStream(response.body, onEvent);
+    if (!final) throw new Error("The assistant stream ended without a reply.");
+    return final;
   },
   async getCaseTimeline(folderId, limit = 5000) {
     return (await RestApiClient.get(`/cases/${folderId}/timeline`, { params: { limit } })).data;

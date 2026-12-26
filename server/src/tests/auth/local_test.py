@@ -18,6 +18,14 @@ import pytest
 from fastapi import HTTPException, status
 from fastapi.security import OAuth2PasswordRequestForm
 from auth.local import auth_local
+from lib import login_lockout
+
+
+@pytest.fixture(autouse=True)
+def no_lockout_queries(mocker):
+    """These tests use a mock session; the lockout is tested in login_lockout_test.py."""
+    mocker.patch("auth.local.login_lockout.get_state", side_effect=lambda db, name: login_lockout.LockState(name))
+    mocker.patch("auth.local.login_lockout.record_failure", side_effect=lambda db, state, ip: state)
 
 
 @pytest.mark.asyncio

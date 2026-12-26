@@ -4,8 +4,11 @@
 Greetings and the built-in FAQ are answered offline without a model. Case and workflow
 summaries are built from the stored task reports (so they are always grounded), and the
 local model, when one is configured, only rewrites that digest into a short briefing.
-Everything else goes to the local model with a strict system prompt, or gets a fallback.
-Nothing here sends evidence anywhere: the model runs in the stack (Ollama).
+Questions about using TetraTrace that the FAQ does not answer go to the local model limited
+to the closest help entries. Everything else (general DFIR and security questions, and
+questions about the open case) goes to the local model as a general assistant, with the
+open case's grounded findings as context. Nothing here sends evidence anywhere: the model
+runs in the stack (Ollama).
 """
 
 import re
@@ -186,6 +189,11 @@ def normalise(text):
 
 def match_faq(message):
     """Return the best FAQ entry for the message, or None."""
+    return faq_match(message)[0]
+
+
+def faq_match(message):
+    """The best FAQ entry for the message and its score (exact question text adds 2)."""
     text = normalise(message)
     best, best_score = None, 0
     for entry in FAQ:
@@ -198,7 +206,7 @@ def match_faq(message):
             continue  # one generic word in a long question is not enough ("export" != PDF)
         if score > best_score:
             best, best_score = entry, score
-    return best
+    return best, best_score
 
 
 def _has(text, key):
@@ -259,17 +267,139 @@ def clean_briefing(text, top_priority, digest):
 REFUSAL = "I don't know that one. Try the FAQ page or ask an admin."
 
 
+# Words that make a question about using TetraTrace rather than about forensics in general.
+APP_WORDS = re.compile(
+    r"\b(tetra ?trace|upload(s|ed|ing)?|workflows?|templates?|reports?|pdf|settings?|admins?|"
+    r"roles?|canvas|case folders?|folders?|buttons?|pages?|tabs?|sign(ing)?[ -]?(in|up|out)|"
+    r"log ?in|passwords?|accounts?|stamps?|dashboard|time ?zones?|renam(e|ing)|audit log|"
+    r"workers?|faq|api keys?|this (app|tool|platform|site)|the (app|ui|assistant)|work offline|"
+    r"approv(e|al)|register|rbac|permissions?)\b",
+    re.I,
+)
+
+
+def is_app_question(message):
+    return APP_WORDS.search(message or "") is not None
+
+
 def classify(message, has_context):
-    """greeting | thanks | summary | faq | open"""
+    """greeting | thanks | summary | faq | app | general
+
+    faq: a strong FAQ match (the question itself, an app question with a matching entry,
+    or several keyword hits). app: about TetraTrace but not in the FAQ (the model answers
+    from the closest entries only). general: everything else (DFIR knowledge, the open case).
+    """
     if GREETING.match(message or "") and len(normalise(message).split()) <= 4:
         return "greeting"
     if THANKS.match(message or ""):
         return "thanks"
     if SUMMARY.search(message or "") and has_context:
         return "summary"
-    if match_faq(message):
+    app = is_app_question(message)
+    entry, score = faq_match(message)
+    if entry and (app or score >= 3 or normalise(entry["q"]).rstrip("?") in normalise(message)):
         return "faq"
-    return "open"
+    return "app" if app else "general"
+
+
+GENERAL_INSTRUCTIONS = (
+    "You are the TetraTrace assistant, helping a digital forensics and incident response (DFIR) "
+    "investigator. Answer from your own knowledge: concise and practical, at most 150 words, in "
+    "plain sentences without headings. If you are not sure, say so. Never claim to have run tools, "
+    "opened files or seen evidence beyond what is written here."
+)
+CASE_FACTS_INSTRUCTIONS = (
+    "\n\nFindings from the case the investigator has open (from the analysis workers' reports; "
+    "this is all you know about the case):\n{facts}\n\nUse these findings when the question is "
+    "about this case. If they do not answer it, say the reports do not show it."
+)
+HISTORY_TURNS = 6
+
+
+def case_facts(workflows, limit=1600):
+    """The grounded findings of the open case, compact enough for a small model's context."""
+    digest, _ = digest_workflows(workflows, max_findings=8)
+    return digest[:limit]
+
+
+def general_prompt(message, history=(), facts=None):
+    """System instructions and prompt for a general question, with the last turns."""
+    system = GENERAL_INSTRUCTIONS + (CASE_FACTS_INSTRUCTIONS.format(facts=facts) if facts else "")
+    lines = []
+    for turn in list(history)[-HISTORY_TURNS:]:
+        role = "User" if turn["role"] == "user" else "Assistant"
+        content = re.sub(r"\s+", " ", turn["content"]).strip()[:600]
+        lines.append(f"{role}: {content}")
+    lines.append(f"User: {message.strip()}")
+    lines.append("Assistant:")
+    return system, "\n".join(lines)
+
+
+_LIST_MARK = re.compile(r"^\s*(?:\d+[.)]|[-*\u2022])\s+")
+_HEADING = re.compile(r"^\s*#{1,6}\s*")
+_ABBREVIATIONS = re.compile(r"\b(e\.g|i\.e|etc|vs|approx)\.", re.I)
+# Filler and talk about the prompt itself, which small models add (seen in the evaluation).
+_FILLER = re.compile(
+    r"(let me know|feel free to ask|i apologi[sz]e|is that correct\?|hope (this|that) helps|"
+    r"^the user (has|requested|asked|wants)|i cannot (run|open)|beyond what is)",
+    re.I,
+)
+
+
+def clean_general(text, max_sentences=6, max_words=170):
+    """Tidy a general answer: no headings, list marks, code fences, filler, repeats or loops."""
+    text = re.sub(r"^\s*(assistant|answer)\s*:\s*", "", text or "", flags=re.I)
+    text = re.split(r"\b(?:User|Assistant)\s*:", text)[0]  # it went on to write the next turns
+    lines, in_code = [], False
+    for line in text.splitlines():
+        if line.strip().startswith("```"):
+            in_code = not in_code
+            continue
+        if in_code:
+            continue  # commands and code read badly in a chat line
+        line = _LIST_MARK.sub("", _HEADING.sub("", line)).strip()
+        if not re.search(r"[a-z0-9]", line, re.I):
+            continue  # empty, or only markdown and punctuation
+        if not re.search(r"[.!?:;]$", line):
+            line += "."  # a list item or heading becomes its own sentence
+        lines.append(line)
+    flat = re.sub(r"\s+", " ", " ".join(lines)).strip()
+    flat = _ABBREVIATIONS.sub(lambda m: m.group(1) + "\u2024", flat)  # not a sentence end
+    parts = [p.replace("\u2024", ".") for p in re.split(r"(?<=[.!?])\s+", flat) if p]
+    if len(parts) > 1 and not re.search(r"[.!?]$", parts[-1]):
+        parts.pop()  # cut off mid-sentence by the token limit
+    kept, seen = [], set()
+    for part in parts:
+        key = re.sub(r"[^a-z0-9 ]", "", part.lower()).strip()
+        if key in seen:
+            break  # the model started looping
+        seen.add(key)
+        if _FILLER.search(part):
+            continue
+        kept.append(part)
+        if len(kept) >= max_sentences:
+            break
+    while kept and re.search(r":\W*$", kept[-1]) and len(kept) > 1:
+        kept.pop()  # ends on the lead-in to a list it never wrote
+    while len(kept) > 2 and len(" ".join(kept).split()) > max_words:
+        kept.pop()
+    result = " ".join(kept).strip()
+    if result.endswith(":"):
+        result = result[:-1].rstrip() + "."
+    return result if len(result) >= 15 else None
+
+
+_IP = re.compile(r"\b\d{1,3}(?:\.\d{1,3}){3}\b")
+_DOMAIN = re.compile(r"\b[a-z0-9-]+(?:\.[a-z0-9-]+)*\.(?:com|net|org|io|local|lan|corp|ru|cn|xyz|info|biz)\b", re.I)
+NOT_IN_FINDINGS = ("The findings I have for this case do not show that. Open the case timeline or the task "
+                   "reports for the details.")
+
+
+def invents_case_details(answer, facts):
+    """Whether a case answer names addresses or hosts that are not in the case findings."""
+    named = set(_IP.findall(answer or "")) | {d.lower() for d in _DOMAIN.findall(answer or "")}
+    known = (facts or "").lower()
+    return any(name.lower() not in known for name in named)
 
 
 def _task_status(task):
