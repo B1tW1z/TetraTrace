@@ -366,9 +366,9 @@ const WORKER_KINDS = [
   { match: "worker-email", kind: "malware", icon: "mdi-email-alert-outline" },
   { match: "worker-documents", kind: "malware", icon: "mdi-file-document-alert-outline" },
   { match: "worker-suricata", kind: "network", icon: "mdi-radar" },
+  { match: "worker-metadata", kind: "extract", icon: "mdi-tag-text-outline" },
   { match: "worker-eztools", kind: "timeline", icon: "mdi-microsoft-windows" },
   { match: "worker-bulkextractor", kind: "extract", icon: "mdi-text-search" },
-  { match: "worker-exif", kind: "extract", icon: "mdi-image-search-outline" },
   { match: "worker-strings", kind: "extract", icon: "mdi-format-letter-matches" },
   { match: "worker-grep", kind: "extract", icon: "mdi-magnify" },
 ];

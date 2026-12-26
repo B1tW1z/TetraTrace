@@ -29,8 +29,8 @@ limitations under the License.
       <img src="/logo.svg" width="56" height="56" alt="" class="brand-logo" />
       <h1 class="brand-name">TetraTrace</h1>
       <p class="brand-lede">
-        Disk, memory, network, malware, log, email and document forensics in one
-        workflow.
+        Disk, memory, network, malware, log, email, document and metadata
+        forensics in one workflow.
       </p>
       <ul class="brand-workers">
         <li v-for="worker in workers" :key="worker.name">
@@ -206,6 +206,7 @@ export default {
       { name: "Email", tool: "SPF, DKIM, links" },
       { name: "Documents", tool: "oletools, PDF" },
       { name: "IOCs", tool: "10 indicator types" },
+      { name: "Metadata", tool: "ExifTool" },
     ],
     mode: "signin",
     registration: { enabled: false, require_approval: true },

@@ -11,7 +11,7 @@ jobs:
     runs-on: ubuntu-latest
     strategy:
       matrix:
-        worker: [memory, disk, network, malware, ioc, clamav, logs, email, documents, suricata]
+        worker: [memory, disk, network, malware, ioc, clamav, logs, email, documents, suricata, metadata]
     steps:
     - uses: actions/checkout@v4
     - name: Build Worker Image

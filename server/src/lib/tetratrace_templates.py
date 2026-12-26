@@ -55,6 +55,7 @@ LOGS = "tetratrace-worker-logs.tasks.analyze"
 EMAIL = "tetratrace-worker-email.tasks.analyze"
 DOCUMENTS = "tetratrace-worker-documents.tasks.analyze"
 SURICATA = "tetratrace-worker-suricata.tasks.analyze"
+METADATA = "tetratrace-worker-metadata.tasks.extract"
 IMAGE_EXPORT = "openrelik-worker-extraction.tasks.image_export"
 HAYABUSA = "openrelik-worker-hayabusa.tasks.html_report"
 CAPA = "openrelik-worker-capa.tasks.capa"
@@ -75,6 +76,7 @@ def _file_analysers(label_prefix=""):
         Step(EMAIL, {}, f"{label_prefix}Email"),
         Step(LOGS, {}, f"{label_prefix}Logs"),
         Step(IOC, {}, f"{label_prefix}IOCs"),
+        Step(METADATA, {}, f"{label_prefix}Metadata (ExifTool)"),
     ]
 
 
@@ -90,6 +92,7 @@ TEMPLATES = [
             Step(MALWARE, {}, "YARA scan of the image"),
             Step(CLAMAV, {}, "ClamAV scan of the image"),
             Step(IOC, {}, "IOCs in the image"),
+            Step(METADATA, {}, "Image metadata (ExifTool)"),
         ],
     ),
     Template(
@@ -102,6 +105,7 @@ TEMPLATES = [
             Step(MEMORY, {"plugin": ""}, "Windows triage"),
             Step(MALWARE, {}, "YARA scan of memory"),
             Step(IOC, {}, "IOCs in memory"),
+            Step(METADATA, {}, "Image metadata (ExifTool)"),
         ],
     ),
     Template(
@@ -116,6 +120,7 @@ TEMPLATES = [
             Step(NETWORK, {"filter": "http || ftp || telnet"}, "Cleartext protocols"),
             Step(SURICATA, {}, "IDS alerts"),
             Step(IOC, {}, "IOCs"),
+            Step(METADATA, {}, "Capture metadata (ExifTool)"),
         ],
     ),
     Template(
@@ -133,9 +138,11 @@ TEMPLATES = [
                     Step(MALWARE, {}, "Attachments: YARA and PE"),
                     Step(CLAMAV, {}, "Attachments: ClamAV"),
                     Step(DOCUMENTS, {}, "Attachments: Office and PDF"),
+                    Step(METADATA, {}, "Attachments: metadata (ExifTool)"),
                 ],
             ),
             Step(IOC, {}, "IOCs in the message"),
+            Step(METADATA, {}, "Message metadata (ExifTool)"),
         ],
     ),
     Template(
@@ -146,6 +153,7 @@ TEMPLATES = [
             Step(MALWARE, {}, "YARA and PE"),
             Step(CLAMAV, {}, "ClamAV"),
             Step(IOC, {}, "IOCs"),
+            Step(METADATA, {}, "Authors, dates, software (ExifTool)"),
         ],
     ),
     Template(
@@ -157,6 +165,7 @@ TEMPLATES = [
         steps=[
             Step(LOGS, {}, "Log rules"),
             Step(IOC, {}, "IOCs"),
+            Step(METADATA, {}, "File metadata (ExifTool)"),
         ],
     ),
     Template(

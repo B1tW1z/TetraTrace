@@ -7,7 +7,7 @@
 #                              containers. Use this after changing ui/ or workers/ code.
 #        ./start.sh --extras   Also start the optional upstream OpenRelik workers (Plaso,
 #                              Extraction, Hayabusa, EZ Tools, capa, FLOSS, bulk_extractor,
-#                              ExifTool, strings, grep). Combine with --rebuild if needed.
+#                              strings, grep). Combine with --rebuild if needed.
 #
 # The admin password is generated and printed on first run, or set it with:
 #        TETRATRACE_ADMIN_PASSWORD=... ./start.sh

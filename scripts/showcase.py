@@ -44,6 +44,7 @@ FILES_CHAIN = [
     "tetratrace-worker-malware.tasks.analyze",
     "tetratrace-worker-clamav.tasks.scan",
     "tetratrace-worker-ioc.tasks.extract",
+    "tetratrace-worker-metadata.tasks.extract",
 ]
 SKIP = re.compile(r"(LICENSE|README)", re.I)
 
@@ -187,7 +188,7 @@ def main():
                     wf = run_workflow(api, fid, ids, template_id=templates[tname], name=f"{tname.split(': ')[1]}: {kind_dir.name}")
                     started.append(wf["id"])
             else:
-                wf = run_workflow(api, fid, ids, spec=files_chain_spec(registered), name=f"Files: YARA, ClamAV, IOCs")
+                wf = run_workflow(api, fid, ids, spec=files_chain_spec(registered), name="Files: YARA, ClamAV, IOCs, metadata")
                 started.append(wf["id"])
         print(f"  running {len(started)} workflow(s)")
         wait(api, fid, started)

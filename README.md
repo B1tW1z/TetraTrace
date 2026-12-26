@@ -2,7 +2,7 @@
 
 TetraTrace is a digital forensics and investigation platform built on the OpenRelik
 workflow engine. Investigators upload evidence through one web UI, build a workflow (or
-pick a ready-made one), and ten TetraTrace workers analyse it and return reports with a
+pick a ready-made one), and eleven TetraTrace workers analyse it and return reports with a
 verdict, chained so one worker's output feeds the next.
 
 | Worker | Tool | Input | Finds |
@@ -17,8 +17,9 @@ verdict, chained so one worker's output feeds the next.
 | Email | Python email + extract-msg | .eml, .msg | SPF/DKIM/DMARC, spoofing, relay path, deceptive links, risky attachments (extracted for the next workers) |
 | Documents | oletools + PDF scanner | Office files, RTF, PDF | VBA and auto-exec, XLM, DDE, remote templates, PDF JavaScript, OpenAction, Launch, embedded files |
 | Suricata | Suricata + ET Open | PCAP | IDS alerts by severity, DNS, HTTP and TLS metadata, eve.json |
+| Metadata | ExifTool | Any file | Authors, software, every date, GPS, camera/device, document properties; type-vs-extension mismatches, forged PDF producers, remote templates |
 
-Each worker's queue is `tetratrace-worker-<name>`. `./start.sh` also starts ten optional
+Each worker's queue is `tetratrace-worker-<name>`. `./start.sh` also starts nine optional
 upstream OpenRelik workers (Plaso, Extraction, Hayabusa, capa, ...; see [More workers](#more-workers)).
 
 ## Architecture
@@ -201,7 +202,6 @@ screenshots of the case, each workflow and each report (see the scripts for usag
 | capa | What a binary can do, mapped to MITRE ATT&CK |
 | FLOSS | Strings, including deobfuscated and stack strings, from binaries |
 | bulk_extractor | Emails, URLs, credit card numbers and more from any data |
-| ExifTool | File metadata |
 | strings, grep | Plain strings and pattern search |
 
 Chain them in one workflow, for example: disk image, then Extraction, then Hayabusa on

@@ -243,6 +243,19 @@ services:
       - suricata-rules:/var/lib/suricata
     command: "celery --app=src.app worker --task-events --concurrency=2 --loglevel=INFO -Q tetratrace-worker-suricata"
 
+  tetratrace-worker-metadata:
+    container_name: tetratrace-worker-metadata
+    image: tetratrace/worker-metadata:local
+    build:
+      context: ../../workers/metadata
+      dockerfile: Dockerfile
+    restart: always
+    environment:
+      - REDIS_URL=redis://tetratrace-redis:6379
+    volumes:
+      - ./data:/usr/share/openrelik/data:z
+    command: "celery --app=src.app worker --task-events --concurrency=2 --loglevel=INFO -Q tetratrace-worker-metadata"
+
   # -- Extra upstream OpenRelik workers (optional) ---------------------------
   # Started only with the "extra" profile: ./start.sh --extras
   # (or COMPOSE_PROFILES=extra). Images come from the OpenRelik project; each
@@ -288,12 +301,6 @@ services:
     container_name: openrelik-worker-bulkextractor
     image: ghcr.io/openrelik/openrelik-worker-bulkextractor:${OPENRELIK_WORKER_BULKEXTRACTOR_VERSION}
     command: "celery --app=src.app worker --task-events --concurrency=1 --loglevel=INFO -Q openrelik-worker-bulkextractor"
-
-  openrelik-worker-exif:
-    <<: *extra-worker
-    container_name: openrelik-worker-exif
-    image: ghcr.io/openrelik/openrelik-worker-exif:${OPENRELIK_WORKER_EXIF_VERSION}
-    command: "celery --app=src.app worker --task-events --concurrency=1 --loglevel=INFO -Q openrelik-worker-exif"
 
   openrelik-worker-strings:
     <<: *extra-worker

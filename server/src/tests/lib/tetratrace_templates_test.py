@@ -23,7 +23,7 @@ def registered(*names):
 
 
 BUILT_IN = registered(tt.DISK, tt.NETWORK, tt.MEMORY, tt.MALWARE, tt.IOC, tt.CLAMAV, tt.LOGS,
-                      tt.EMAIL, tt.DOCUMENTS, tt.SURICATA)
+                      tt.EMAIL, tt.DOCUMENTS, tt.SURICATA, tt.METADATA)
 
 
 def test_built_in_templates_seed_and_extras_are_skipped():
@@ -44,7 +44,7 @@ def test_spec_sets_config_values_and_placeholders():
     template = [t for t in tt.TEMPLATES if t.name == "TetraTrace: Network triage"][0]
     spec = tt.build_spec(template, BUILT_IN)
     tasks = spec["workflow"]["tasks"]
-    assert len(tasks) == 5 and all(t["uuid"] == "PLACEHOLDER" for t in tasks)
+    assert len(tasks) == 6 and all(t["uuid"] == "PLACEHOLDER" for t in tasks)
     dns = [o for o in tasks[1]["task_config"] if o["name"] == "filter"][0]
     assert dns["value"] == "dns"
     assert tasks[1]["display_name"].endswith("DNS")
@@ -68,7 +68,7 @@ def test_extras_template_chains_extraction_into_all_analysers():
     assert not exts or "evtx" in exts[0]["value"]
     children = [c["task_name"] for c in extract["tasks"]]
     assert children[:2] == [tt.HAYABUSA, tt.CAPA]
-    assert {tt.MALWARE, tt.CLAMAV, tt.DOCUMENTS, tt.EMAIL, tt.LOGS, tt.IOC} <= set(children)
+    assert {tt.MALWARE, tt.CLAMAV, tt.DOCUMENTS, tt.EMAIL, tt.LOGS, tt.IOC, tt.METADATA} <= set(children)
 
 
 def test_phishing_template_chains_attachment_scanners():
@@ -76,7 +76,7 @@ def test_phishing_template_chains_attachment_scanners():
     spec = tt.build_spec(template, BUILT_IN)
     email_step = spec["workflow"]["tasks"][0]
     assert email_step["task_name"] == tt.EMAIL
-    assert [c["task_name"] for c in email_step["tasks"]] == [tt.MALWARE, tt.CLAMAV, tt.DOCUMENTS]
+    assert [c["task_name"] for c in email_step["tasks"]] == [tt.MALWARE, tt.CLAMAV, tt.DOCUMENTS, tt.METADATA]
 
 
 def test_metadata_with_sets_serialises():
@@ -86,3 +86,13 @@ def test_metadata_with_sets_serialises():
     results = {t.name: spec for t, spec, _ in tt.seed(set(), tasks)}
     spec = json.loads(results["TetraTrace: Disk image triage"])
     assert sorted(spec["workflow"]["tasks"][0]["input_types"]) == ["disk", "image"]
+
+
+def test_every_template_includes_metadata():
+    def walk(steps):
+        for s in steps:
+            yield s.task
+            yield from walk(s.then)
+
+    for template in tt.TEMPLATES:
+        assert tt.METADATA in list(walk(template.steps)), template.name

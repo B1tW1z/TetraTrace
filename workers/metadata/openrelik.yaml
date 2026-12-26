@@ -1,0 +1,10 @@
+# Worker metadata (OpenRelik marketplace format).
+publish: false
+
+display_name: TetraTrace Metadata (ExifTool)
+description: File metadata with ExifTool: authors, software, created and modified dates, GPS, camera and device details, and anomalies such as a file type that does not match its extension.
+
+tools:
+  - display_name: ExifTool
+    description: File metadata with ExifTool: authors, software, created and modified dates, GPS, camera and device details, and anomalies such as a file type that does not match its extension.
+    url: https://exiftool.org/
