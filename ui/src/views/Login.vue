@@ -297,6 +297,8 @@ export default {
 }
 
 .login-form {
+  /* Surface colour so the form reads as its own panel next to the graphite brand panel in dark mode. */
+  background: rgb(var(--v-theme-surface));
   display: grid;
   place-items: center;
   padding: clamp(32px, 5vw, 72px) 24px;
