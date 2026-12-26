@@ -1,0 +1,10 @@
+# Worker metadata (OpenRelik marketplace format).
+publish: false
+
+display_name: TetraTrace Document Analysis
+description: Office documents (macros, auto-exec, embedded objects, DDE) with oletools, and PDFs (JavaScript, OpenAction, Launch, embedded files).
+
+tools:
+  - display_name: oletools
+    description: Office documents (macros, auto-exec, embedded objects, DDE) with oletools, and PDFs (JavaScript, OpenAction, Launch, embedded files).
+    url: https://github.com/decalage2/oletools

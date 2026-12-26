@@ -1,0 +1,10 @@
+# Worker metadata (OpenRelik marketplace format).
+publish: false
+
+display_name: TetraTrace Suricata IDS
+description: Run Suricata with the ET Open rules on packet captures and report alerts by severity, plus protocol and flow statistics.
+
+tools:
+  - display_name: Suricata
+    description: Run Suricata with the ET Open rules on packet captures and report alerts by severity, plus protocol and flow statistics.
+    url: https://suricata.io/

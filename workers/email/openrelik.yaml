@@ -1,0 +1,10 @@
+# Worker metadata (OpenRelik marketplace format).
+publish: false
+
+display_name: TetraTrace Email Analysis
+description: Email files (.eml, .msg): sender authentication (SPF, DKIM, DMARC), spoofing, relay path, links and attachments, with attachments extracted for other workers.
+
+tools:
+  - display_name: TetraTrace email checks
+    description: Email files (.eml, .msg): sender authentication (SPF, DKIM, DMARC), spoofing, relay path, links and attachments, with attachments extracted for other workers.
+    url: https://github.com/B1tW1z/TetraTrace
