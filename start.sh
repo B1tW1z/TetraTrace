@@ -1,0 +1,36 @@
+#!/usr/bin/env bash
+# Start all of TetraTrace: server, UI, database, the four TetraTrace workers and the
+# optional upstream workers (Plaso, Extraction, Hayabusa, ...). On first run it also
+# generates secrets, creates the admin user and adds the ready-made workflows.
+#
+# Usage: ./start.sh              Everything.
+#        ./start.sh --minimal    Without the upstream workers (smaller download).
+#        ./start.sh --rebuild    Rebuild images after changing ui/, server/ or workers/.
+#
+# The admin password is printed on first run; set it with TETRATRACE_ADMIN_PASSWORD=...
+# Missing dependencies? ./install.sh checks and installs them.
+set -euo pipefail
+cd "$(dirname "$0")"
+
+args=(--extras)
+for arg in "$@"; do
+  case "$arg" in
+    --minimal) args=() ;;
+    --rebuild) args+=(--rebuild) ;;
+    -h|--help) sed -n '2,12p' "$0" | sed 's/^# \{0,1\}//'; exit 0 ;;
+    *) echo "Unknown option: $arg (see --help)" >&2; exit 2 ;;
+  esac
+done
+
+if ! ./install.sh --check >/dev/null 2>&1; then
+  echo "Some dependencies are missing:"
+  ./install.sh --check || true
+  read -r -p "Run the installer now? [y/N] " answer </dev/tty || answer=n
+  if [[ "$answer" =~ ^[Yy] ]]; then
+    ./install.sh || exit 1
+  else
+    exit 1
+  fi
+fi
+
+exec deployment/Dockerfile/start.sh ${args[@]+"${args[@]}"}
