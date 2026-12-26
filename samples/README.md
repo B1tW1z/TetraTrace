@@ -9,11 +9,12 @@ settings below.
 
 | File | Task settings | Expected result |
 |------|---------------|-----------------|
+| `disk/evidence-mbr-disk.img` | (none: default `auto`) | Partition table, then the Ext4 filesystem in the Linux partition at sector 2048 |
 | `disk/evidence-ext4.img` | Command `fsstat` | Ext4, volume name `EVIDENCE` |
 | `disk/evidence-ext4.img` | Command `fls`, Arguments `-r -p` | Full file tree; `home/alice/Documents/passwords.csv` is marked deleted (`r/r * 23`) |
 | `disk/evidence-ext4.img` | Command `istat`, Arguments `23` | Metadata for the deleted `passwords.csv` |
 | `disk/evidence-mbr-disk.img` | Command `mmls` | DOS partition table, Linux partition starting at sector 2048 |
-| `disk/evidence-mbr-disk.img` | Command `fsstat` (no offset) | **FAILED**: "Cannot determine file system type" (shows the error handling) |
+| `disk/evidence-mbr-disk.img` | Command `fsstat` (no offset) | **FAILED** (the task stamp reads Failed): "Cannot determine file system type" (shows the error handling) |
 | `disk/evidence-mbr-disk.img` | Command `fls`, Arguments `-o 2048 -r` | Same tree as the ext4 image, read from inside the partition |
 
 Story in the image: `var/log/auth.log` shows 30 failed root logins from `10.10.0.66`,
@@ -38,7 +39,7 @@ All addresses are private and the domains use the reserved `.invalid` TLD.
 
 | File | Rules | Expected result |
 |------|-------|-----------------|
-| `malware/eicar-test.txt` | Default (blank) | `EICAR_Test_File` |
+| `malware/eicar-test.txt` (created by `./generate.sh`, not in git) | Default (blank) | `EICAR_Test_File` |
 | `malware/benign-test.exe` | Default | `Windows_PE_Executable`, `Suspicious_Process_Injection_APIs`, plus PE metadata: sections, imports, compile time 2026-11-20 |
 | `malware/suspicious-script.txt` | Default | `Suspicious_Download_And_Execute` |
 | `malware/clean-document.txt` | Default | No matches |
@@ -64,8 +65,8 @@ also a good talking point: PE timestamps are written by the author and can be fa
 
 ## Memory (Volatility 3)
 
-`memory/winxp-sp3.vmem` is a real Windows XP SP3 memory image (512 MB), taken from the
-original project data. It is not synthetic: a usable RAM image can't be fabricated,
+`memory/winxp-sp3.vmem` is a real Windows XP SP3 memory image (512 MB). It is too large
+for git, so it is not in the repository: put your copy in `samples/memory/`. It is not synthetic: a usable RAM image can't be fabricated,
 because Volatility needs the real kernel structures. It appears to be the public
 practice sample `cridex.vmem`, which contains the Cridex banking trojan.
 

@@ -5,8 +5,8 @@ Usage:
     API_KEY=$(docker exec tetratrace-server python admin.py create-api-key admin -n e2e) \
         python3 e2e_test.py SAMPLE_DIR
 
-SAMPLE_DIR must contain: disk.img (ext4 image), capture.pcap, memory image
-(memory.*, optional), and the script creates the YARA sample itself.
+SAMPLE_DIR is the repository's samples/ folder (see samples/README.md). A memory
+image in samples/memory/ is optional. Nothing is written into SAMPLE_DIR.
 Only the Python standard library is used.
 """
 
@@ -60,22 +60,24 @@ def access_token(api_key):
 
 
 def upload(token, folder_id, path):
-    content = open(path, "rb").read()
+    # Read one chunk at a time: memory images are often several GB.
+    size = os.path.getsize(path)
     chunk = 8 * 1024 * 1024
-    total = max(1, -(-len(content) // chunk))
+    total = max(1, -(-size // chunk))
     ident = uuid.uuid4().hex
     result = None
-    for i in range(total):
-        part = content[i * chunk:(i + 1) * chunk]
-        result = request(
-            "POST", "/api/v1/files/upload", token, files=(os.path.basename(path), part),
-            params={
-                "resumableChunkNumber": i + 1, "resumableChunkSize": chunk,
-                "resumableCurrentChunkSize": len(part), "resumableTotalChunks": total,
-                "resumableTotalSize": len(content), "resumableIdentifier": ident,
-                "resumableFilename": os.path.basename(path), "folder_id": folder_id,
-            },
-        )
+    with open(path, "rb") as fh:
+        for i in range(total):
+            part = fh.read(chunk)
+            result = request(
+                "POST", "/api/v1/files/upload", token, files=(os.path.basename(path), part),
+                params={
+                    "resumableChunkNumber": i + 1, "resumableChunkSize": chunk,
+                    "resumableCurrentChunkSize": len(part), "resumableTotalChunks": total,
+                    "resumableTotalSize": size, "resumableIdentifier": ident,
+                    "resumableFilename": os.path.basename(path), "folder_id": folder_id,
+                },
+            )
     return result
 
 
@@ -111,33 +113,42 @@ def main():
     folder = request("POST", "/api/v1/folders/", token, {"display_name": f"e2e {time.ctime()}"})
     fid = folder["id"]
 
-    yara_sample = os.path.join(samples, "yara-sample.txt")
-    with open(yara_sample, "w") as fh:
-        fh.write("harmless test file containing TETRATRACE_TEST_STRING\n")
+    def sample(*parts):
+        return os.path.join(samples, *parts)
 
     cases = [
-        ("disk", "disk.img", {"command": "fsstat"}, "File System Type: Ext4"),
-        ("disk", "disk.img", {"command": "fls", "arguments": "-r"}, "lost+found"),
-        ("network", "capture.pcap", {}, "OVERALL RISK ASSESSMENT"),
-        ("malware", "yara-sample.txt", {"rules": YARA_RULE}, "Rule: TetraTrace_Test"),
+        # Disk: auto mode finds the partition inside the MBR image.
+        ("disk", sample("disk", "evidence-mbr-disk.img"), {}, "File System Type: Ext4"),
+        ("disk", sample("disk", "evidence-ext4.img"), {"command": "fsstat"}, "File System Type: Ext4"),
+        ("disk", sample("disk", "evidence-ext4.img"), {"command": "fls", "arguments": "-r -p"}, "passwords.csv"),
+        ("disk", sample("disk", "evidence-ext4.img"), {"command": "istat", "arguments": "23"}, "inode: 23"),
+        # Refused arguments still give a FAILED report.
+        ("disk", sample("disk", "evidence-ext4.img"), {"command": "fls", "arguments": "/etc/passwd"}, "Status           : FAILED"),
+        ("network", sample("network", "suspicious-traffic.pcap"), {}, "Overall Risk Level: HIGH"),
+        ("network", sample("network", "suspicious-traffic.pcap"), {"filter": "dns"}, "Packets analysed: 24"),
+        ("malware", sample("malware", "yara-test-sample.txt"), {"rules": YARA_RULE}, "Rule: TetraTrace_Test"),
+        ("malware", sample("malware", "benign-test.exe"), {}, "Suspicious_Process_Injection_APIs"),
+        ("malware", sample("malware", "clean-document.txt"), {"rules": "rule broken {"}, "Status           : FAILED"),
     ]
-    mem = [f for f in os.listdir(samples) if f.startswith("memory.")]
+    mem_dir = sample("memory")
+    mem = sorted(os.listdir(mem_dir)) if os.path.isdir(mem_dir) else []
     if mem:
-        cases.append(("memory", mem[0], {"plugin": os.environ.get("MEM_PLUGIN", "windows.info.info")}, "Scan Status      : SUCCESS"))
+        mem_path = os.path.join(mem_dir, mem[0])
+        cases.append(("memory", mem_path, {"plugin": os.environ.get("MEM_PLUGIN", "windows.info.info")}, "Scan Status      : SUCCESS"))
         # Blank plugin field = one-click triage (summary + one report per plugin).
-        cases.append(("memory", mem[0], {}, "TETRATRACE MEMORY TRIAGE SUMMARY"))
+        cases.append(("memory", mem_path, {}, "TETRATRACE MEMORY TRIAGE SUMMARY"))
 
     uploaded, failed = {}, 0
-    for worker, name, config, expect in cases:
-        if name not in uploaded:
-            uploaded[name] = upload(token, fid, os.path.join(samples, name))["id"]
+    for worker, path, config, expect in cases:
+        if path not in uploaded:
+            uploaded[path] = upload(token, fid, path)["id"]
         status, content = run(
-            token, fid, uploaded[name], f"tetratrace-worker-{worker}.tasks.analyze",
+            token, fid, uploaded[path], f"tetratrace-worker-{worker}.tasks.analyze",
             f"TetraTrace {worker.title()} Analysis", config,
         )
         ok = status == "SUCCESS" and expect in content
         failed += not ok
-        print(f"[{'PASS' if ok else 'FAIL'}] {worker:<8} {name:<16} {config}")
+        print(f"[{'PASS' if ok else 'FAIL'}] {worker:<8} {os.path.basename(path):<24} {config}")
         if not ok or os.environ.get("VERBOSE"):
             print(str(content)[:3000])
     sys.exit(1 if failed else 0)

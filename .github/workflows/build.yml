@@ -19,6 +19,23 @@ jobs:
     - name: Run Worker Tests
       run: docker run --rm tetratrace/worker-${{ matrix.worker }}:latest sh -c "uv sync --locked --group test && uv run --group test pytest -q tests"
 
+  test-ui:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: ui
+    steps:
+    - uses: actions/checkout@v4
+    - uses: actions/setup-node@v4
+      with:
+        node-version: 22
+        cache: yarn
+        cache-dependency-path: ui/yarn.lock
+    - name: Install dependencies
+      run: yarn install --frozen-lockfile
+    - name: Unit tests
+      run: yarn test
+
   build-ui:
     runs-on: ubuntu-latest
     steps:
@@ -26,9 +43,17 @@ jobs:
     - name: Build UI Image
       run: docker build -t tetratrace/ui:latest ui
 
-  build-server:
+  # The server and mediator run from the upstream OpenRelik images (see
+  # deployment/Dockerfile/docker-compose_latest.yml), so server/ is not built here.
+  check-deployment:
     runs-on: ubuntu-latest
     steps:
     - uses: actions/checkout@v4
-    - name: Build Server Image
-      run: docker build -t tetratrace/server:latest server
+    - name: Shell syntax
+      run: bash -n deployment/Dockerfile/start.sh
+    - name: Compose file is valid
+      working-directory: deployment/Dockerfile
+      run: POSTGRES_PASSWORD=ci docker compose --env-file config_latest.env -f docker-compose_latest.yml config --quiet
+    - name: No secrets in the settings template
+      run: |
+        ! grep -E '^secret_(session|jwt)_key = "[^_]' deployment/Dockerfile/config/settings.toml.template
