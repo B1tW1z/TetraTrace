@@ -352,7 +352,7 @@ def task_report(results):
     network = totals["url"] + totals["domain"] + totals["ipv4"] + totals["ipv6"]
     report.priority = Priority.LOW if network else Priority.INFO
     if not results:
-        report.summary = "FAILED: no input files"
+        report.summary = "SUCCESS: nothing to analyse (no input files; an earlier step produced none)"
     elif failed:
         report.summary = f"FAILED: {len(failed)} of {len(results)} file(s) could not be scanned"
     else:

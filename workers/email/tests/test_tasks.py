@@ -76,3 +76,11 @@ def test_task_extracts_attachments_and_skips_non_email(tmp_path):
     assert "Assessment       : LIKELY PHISHING" in text and "hxxp://invoice-pay.top" in text
     assert result["task_report"]["priority"] >= 40
     assert "notes.txt" in result["task_report"]["content"]
+
+
+def test_no_input_files_is_not_a_failure():
+    # A chained step whose earlier step produced nothing has nothing to analyse; that is not a failure.
+    report = tasks.task_report([])
+    get = (lambda k: report[k]) if isinstance(report, dict) else (lambda k: getattr(report, k))
+    assert get("summary").startswith("SUCCESS: nothing to analyse")
+    assert get("priority") == tasks.Priority.INFO

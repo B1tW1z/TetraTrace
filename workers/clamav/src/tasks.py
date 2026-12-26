@@ -139,7 +139,7 @@ def task_report(results):
         (signature_priority(sig) for d in hits.values() for sig, _ in d), default=Priority.INFO
     )
     if not results:
-        report.summary = "FAILED: no input files"
+        report.summary = "SUCCESS: nothing to analyse (no input files; an earlier step produced none)"
     elif failed:
         report.summary = f"FAILED: {len(failed)} of {len(results)} file(s) could not be scanned"
     elif hits:

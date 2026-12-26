@@ -513,7 +513,7 @@ def task_report(sk_cmd, results):
     report = Report(f"Disk analysis ({sk_cmd})")
     report.priority = Priority.INFO
     if not results:
-        report.summary = "FAILED: no input files"
+        report.summary = "SUCCESS: nothing to analyse (no input files; an earlier step produced none)"
     elif failed:
         report.summary = f"FAILED: {len(failed)} of {len(results)} image(s) could not be analysed"
     else:

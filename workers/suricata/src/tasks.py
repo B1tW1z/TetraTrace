@@ -153,7 +153,7 @@ def task_report(results):
     skipped = [n for n, s, e in results if s is None and not e]
     report.priority = max((summary_priority(s) for _, s in ok), default=Priority.INFO)
     if not results:
-        report.summary = "FAILED: no input files"
+        report.summary = "SUCCESS: nothing to analyse (no input files; an earlier step produced none)"
     elif failed:
         report.summary = f"FAILED: {len(failed)} of {len(results)} capture(s) could not be analysed"
     elif not ok:

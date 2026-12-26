@@ -237,7 +237,7 @@ def task_report(results):
     skipped = [n for n, p, e in results if p is None and not e]
     report.priority = max((p for _, p in analysed), default=Priority.INFO)
     if not results:
-        report.summary = "FAILED: no input files"
+        report.summary = "SUCCESS: nothing to analyse (no input files; an earlier step produced none)"
     elif failed:
         report.summary = f"FAILED: {len(failed)} of {len(results)} document(s) could not be read"
     elif not analysed:

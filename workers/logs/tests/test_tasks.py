@@ -101,3 +101,11 @@ def test_task_skips_non_logs_and_reports(tmp_path):
     assert "Status           : SUCCESS" in text and "[HIGH] Successful login after brute force" in text
     assert result["task_report"]["priority"] >= 40
     assert "photo.jpg" in result["task_report"]["content"]
+
+
+def test_no_input_files_is_not_a_failure():
+    # A chained step whose earlier step produced nothing has nothing to analyse; that is not a failure.
+    report = tasks.task_report([])
+    get = (lambda k: report[k]) if isinstance(report, dict) else (lambda k: getattr(report, k))
+    assert get("summary").startswith("SUCCESS: nothing to analyse")
+    assert get("priority") == tasks.Priority.INFO

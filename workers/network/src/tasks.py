@@ -385,7 +385,7 @@ def task_report(results):
     report.priority = RISK_PRIORITY.get(worst, Priority.INFO)
     findings = sum(len(a["findings"]) for _, a, _ in results if a)
     if not results:
-        report.summary = "FAILED: no input files"
+        report.summary = "SUCCESS: nothing to analyse (no input files; an earlier step produced none)"
     elif failed:
         report.summary = f"FAILED: {len(failed)} of {len(results)} capture(s) could not be read"
     else:
