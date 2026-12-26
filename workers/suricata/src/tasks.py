@@ -1,3 +1,4 @@
+# TetraTrace — b1tw1z:3
 """TetraTrace Suricata worker: IDS alerts and protocol metadata from PCAPs.
 
 Runs Suricata offline (-r) with the ET Open rules fetched by suricata-update and

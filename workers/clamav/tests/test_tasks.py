@@ -1,3 +1,4 @@
+# TetraTrace — b1tw1z:3
 """Tests for the ClamAV worker (clamscan is mocked)."""
 
 import base64

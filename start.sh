@@ -1,7 +1,8 @@
 #!/usr/bin/env bash
-# Start all of TetraTrace: server, UI, database, the four TetraTrace workers and the
-# optional upstream workers (Plaso, Extraction, Hayabusa, ...). On first run it also
-# generates secrets, creates the admin user and adds the ready-made workflows.
+# TetraTrace — b1tw1z:3
+# Start all of TetraTrace: server, UI, database, the eleven TetraTrace workers, the local
+# AI model and the optional upstream workers (Plaso, Extraction, Hayabusa, ...). On first
+# run it also generates secrets, creates the admin user and adds the ready-made workflows.
 #
 # Usage: ./start.sh              Everything.
 #        ./start.sh --minimal    Without the upstream workers (smaller download).

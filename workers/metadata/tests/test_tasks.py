@@ -1,3 +1,4 @@
+# TetraTrace — b1tw1z:3
 """Tests for the metadata (ExifTool) worker. ExifTool is mocked; fixtures mimic its JSON."""
 
 import base64

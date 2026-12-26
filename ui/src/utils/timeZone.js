@@ -1,3 +1,4 @@
+// TetraTrace — b1tw1z:3
 // Time zone used to show timestamps. Stored in the user settings (TimeZone).
 // The server keeps everything in UTC; only the display changes.
 import dayjs from "dayjs";

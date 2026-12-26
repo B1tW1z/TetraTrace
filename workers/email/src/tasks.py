@@ -1,3 +1,4 @@
+# TetraTrace — b1tw1z:3
 """TetraTrace email analysis: .eml and .msg phishing triage.
 
 Reports sender authentication (SPF, DKIM, DMARC from Authentication-Results),

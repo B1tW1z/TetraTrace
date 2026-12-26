@@ -1,3 +1,4 @@
+# TetraTrace — b1tw1z:3
 """TetraTrace metadata worker: ExifTool on every input file.
 
 Reports who made a file and with what (authors, last editor, company, software),

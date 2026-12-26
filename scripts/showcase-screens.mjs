@@ -1,3 +1,4 @@
+// TetraTrace — b1tw1z:3
 // Dark-mode screenshots of what scripts/showcase.py ran.
 //
 //   ADMIN_PASSWORD=... CHROME=/path/to/chromium node scripts/showcase-screens.mjs showcase-output/manifest.json

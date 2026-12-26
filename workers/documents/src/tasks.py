@@ -1,3 +1,4 @@
+# TetraTrace — b1tw1z:3
 """TetraTrace document analysis: Office macros and PDF actions.
 
 Office files (OLE .doc/.xls/.ppt, OpenXML .docm/.xlsm/..., RTF) are checked with

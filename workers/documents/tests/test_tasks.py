@@ -1,3 +1,4 @@
+# TetraTrace — b1tw1z:3
 """Tests for the document worker (fixtures are generated, no binaries in the repo)."""
 
 import base64

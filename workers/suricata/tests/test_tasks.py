@@ -1,3 +1,4 @@
+# TetraTrace — b1tw1z:3
 """Tests for the Suricata worker (suricata is mocked; eve.json is synthetic)."""
 
 import base64

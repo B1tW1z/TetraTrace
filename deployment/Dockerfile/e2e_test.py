@@ -1,4 +1,5 @@
 #!/usr/bin/env python3
+# TetraTrace — b1tw1z:3
 """End-to-end check: run each TetraTrace worker through the real server API.
 
 Usage:

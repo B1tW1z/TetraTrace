@@ -1,4 +1,5 @@
 #!/usr/bin/env python3
+# TetraTrace — b1tw1z:3
 """Run TetraTrace end to end on the sample sets and capture what it shows.
 
 For each sample set (samples/benign, samples/malicious) this uploads the evidence

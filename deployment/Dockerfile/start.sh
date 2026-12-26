@@ -1,4 +1,5 @@
 #!/usr/bin/env bash
+# TetraTrace — b1tw1z:3
 # Start TetraTrace, run database migrations and ensure an admin user exists.
 #
 # Usage: ./start.sh            Start the stack. Builds images only if they are missing;
@@ -29,7 +30,7 @@ for arg in "$@"; do
     --rebuild) rebuild=true ;;
     --extras) profile_args+=(--profile extra) ;;
     --no-ai) ai=false ;;
-    -h|--help) sed -n '2,20p' "$0" | sed 's/^# \{0,1\}//'; exit 0 ;;
+    -h|--help) sed -n '2,21p' "$0" | sed 's/^# \{0,1\}//'; exit 0 ;;
     *) echo "Unknown option: $arg (see --help)" >&2; exit 2 ;;
   esac
 done

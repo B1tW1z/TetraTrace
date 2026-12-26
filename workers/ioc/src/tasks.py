@@ -1,3 +1,4 @@
+# TetraTrace — b1tw1z:3
 """TetraTrace IOC extractor: indicators of compromise from any file.
 
 Finds IP addresses, domains, URLs, email addresses, file hashes, Bitcoin

@@ -1,3 +1,4 @@
+# TetraTrace — b1tw1z:3
 """TetraTrace log analysis: Linux auth/syslog, Windows EVTX and web access logs.
 
 The format is detected from the content, so the worker can sit behind an

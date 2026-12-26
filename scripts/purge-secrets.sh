@@ -1,4 +1,5 @@
 #!/usr/bin/env bash
+# TetraTrace — b1tw1z:3
 # Remove the session/JWT keys that were committed in early history from every
 # commit, then force-push. Everyone with a clone must re-clone afterwards
 # (commit ids change).

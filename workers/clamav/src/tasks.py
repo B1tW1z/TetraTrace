@@ -1,3 +1,4 @@
+# TetraTrace — b1tw1z:3
 """TetraTrace ClamAV worker: signature-based antivirus verdicts.
 
 All input files are scanned in one clamscan run (loading the signature database

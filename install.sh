@@ -1,4 +1,5 @@
 #!/usr/bin/env bash
+# TetraTrace — b1tw1z:3
 # TetraTrace installer for Linux and macOS.
 #
 # Checks what TetraTrace needs and, for anything missing, asks before installing it:
