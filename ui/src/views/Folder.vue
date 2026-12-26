@@ -438,10 +438,13 @@ limitations under the License.
       <h3 v-bind="props" @dblclick="showRenameFolderDialog = true">
         {{ folder.display_name }}
         <v-icon
-          v-if="isHovering"
           size="x-small"
+          class="rename-pencil"
+          :class="{ hovering: isHovering }"
+          title="Rename folder"
+          aria-label="Rename folder"
           @click="showRenameFolderDialog = !showRenameFolderDialog"
-          >mdi-pencil</v-icon
+          >mdi-pencil-outline</v-icon
         >
       </h3>
     </v-hover>
@@ -578,10 +581,13 @@ limitations under the License.
                       : currentWorkflow.display_name
                 }}
                 <v-icon
-                  v-if="isHovering"
                   @click="showRenameWorkflowDialog = true"
                   size="x-small"
-                  >mdi-pencil</v-icon
+                  class="rename-pencil"
+                  :class="{ hovering: isHovering }"
+                  title="Rename workflow"
+                  aria-label="Rename workflow"
+                  >mdi-pencil-outline</v-icon
                 >
               </span>
             </v-hover>
@@ -672,7 +678,8 @@ limitations under the License.
             class="text-none ml-2 pr-3"
             variant="flat"
             text="Run this workflow"
-            :disabled="readOnly"
+            :loading="isStartingRun"
+            :disabled="readOnly || isStartingRun"
             @click="runWorkflowAndRefresh()"
           ></v-btn>
           <v-btn
@@ -695,6 +702,17 @@ limitations under the License.
           ></v-btn>
           <v-btn
             v-if="currentWorkflow.tasks.length"
+            prepend-icon="mdi-file-pdf-box"
+            variant="flat"
+            class="text-none custom-border-color ml-2"
+            text="Download PDF report"
+            title="Everything this workflow found, with file hashes, as a PDF"
+            :href="pdfReportUrl"
+            target="_blank"
+            rel="noopener"
+          ></v-btn>
+          <v-btn
+            v-if="currentWorkflow.tasks.length"
             prepend-icon="mdi-file-document-outline"
             variant="flat"
             class="text-none custom-border-color ml-2"
@@ -703,6 +721,33 @@ limitations under the License.
             :loading="isGeneratingReport"
             @click="generateReport()"
           ></v-btn>
+          <div
+            v-if="runProgress.total"
+            class="run-progress ml-4"
+            role="status"
+            :aria-label="runProgress.label"
+          >
+            <div class="d-flex align-center ga-2 text-body-2">
+              <v-progress-circular
+                v-if="runProgress.running"
+                indeterminate
+                size="16"
+                width="2"
+                color="warning"
+              ></v-progress-circular>
+              <v-icon v-else size="small" :color="runProgress.failed ? 'error' : 'success'">{{
+                runProgress.failed ? "mdi-alert-circle-outline" : "mdi-check-circle-outline"
+              }}</v-icon>
+              <span>{{ runProgress.label }}</span>
+            </div>
+            <v-progress-linear
+              :model-value="(runProgress.done / runProgress.total) * 100"
+              :color="runProgress.failed ? 'error' : runProgress.running ? 'warning' : 'success'"
+              height="4"
+              rounded
+              class="mt-1"
+            ></v-progress-linear>
+          </div>
           <v-spacer></v-spacer>
 
           <v-icon
@@ -772,6 +817,7 @@ import { useUserStore } from "@/stores/user";
 import { useWorkflowStore } from "@/stores/workflow";
 import { useUserSettings } from "@/composables/useUserSettings";
 import { useThemeInfo } from "@/composables/useThemeInfo";
+import { zoneName } from "@/utils/timeZone";
 
 import Breadcrumbs from "@/components/Breadcrumbs";
 import FolderList from "@/components/FolderList";
@@ -816,6 +862,7 @@ export default {
       showUpload: false,
       showNewFolderDialog: false,
       showRenameFolderDialog: false,
+      isStartingRun: false,
       showSharingDialog: false,
       showWorkflowInfoDialog: false,
       showNewTemplateDialog: false,
@@ -848,6 +895,29 @@ export default {
     };
   },
   computed: {
+    // Tasks of the workflow shown in the canvas (live from the store while polling).
+    liveTasks() {
+      if (!this.currentWorkflow) return [];
+      const live = this.storeWorkflow && this.storeWorkflow.id === this.currentWorkflow.id ? this.storeWorkflow : this.currentWorkflow;
+      return live.tasks || [];
+    },
+    runProgress() {
+      const tasks = this.liveTasks;
+      const done = tasks.filter((t) => ["SUCCESS", "FAILURE"].includes(t.status_short)).length;
+      const failed = tasks.filter(
+        (t) => t.status_short === "FAILURE" || (t.task_report && (t.task_report.summary || "").startsWith("FAILED"))
+      ).length;
+      const running = done < tasks.length;
+      let label = "";
+      if (this.isStartingRun) label = "Starting workflow...";
+      else if (running) label = `Running: ${done} of ${tasks.length} tasks finished`;
+      else if (tasks.length) label = `Finished: ${tasks.length} task(s)` + (failed ? `, ${failed} failed` : "");
+      return { total: tasks.length || (this.isStartingRun ? 1 : 0), done, failed, running: running || this.isStartingRun, label };
+    },
+    pdfReportUrl() {
+      if (!this.currentWorkflow) return "";
+      return RestApiClient.workflowPdfUrl(this.currentWorkflow, this.folder.id, zoneName(this.settings.TimeZone));
+    },
     ...mapState(useWorkflowStore, {
       nodes: "nodes",
       readOnly: "readOnly",
@@ -1129,7 +1199,15 @@ export default {
       });
     },
     async runWorkflowAndRefresh() {
-      await this.runWorkflow();
+      // One run per click: ignore clicks while the request is in flight (double
+      // clicks used to start the workflow twice and duplicate every output file).
+      if (this.isStartingRun) return;
+      this.isStartingRun = true;
+      try {
+        await this.runWorkflow();
+      } finally {
+        this.isStartingRun = false;
+      }
       // Update local workflow state from store without triggering full reload/layout reset
       if (
         this.currentWorkflow &&
@@ -1217,6 +1295,15 @@ export default {
 </script>
 
 <style>
+.rename-pencil {
+  opacity: 0.45;
+  margin-left: 6px;
+  cursor: pointer;
+}
+.rename-pencil.hovering,
+.rename-pencil:focus-visible {
+  opacity: 1;
+}
 .workflow-card {
   background-color: rgb(var(--v-theme-background));
   color: rgb(var(--v-theme-on-background));

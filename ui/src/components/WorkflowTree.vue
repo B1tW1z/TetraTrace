@@ -32,7 +32,8 @@ limitations under the License.
       <div class="pa-4">
         <v-btn
           v-if="!workflow.tasks.length"
-          :disabled="!workflowSpec.workflow.tasks.length"
+          :disabled="!workflowSpec.workflow.tasks.length || isStartingRun"
+          :loading="isStartingRun"
           prepend-icon="mdi-play"
           variant="flat"
           color="info"
@@ -53,6 +54,17 @@ limitations under the License.
           "
           @click="$emit('copy-workflow')"
           >Copy workflow</v-btn
+        >
+        <v-btn
+          v-if="workflow.tasks.length"
+          prepend-icon="mdi-file-pdf-box"
+          variant="outlined"
+          class="text-none ml-2 custom-border-color"
+          :href="pdfReportUrl"
+          target="_blank"
+          rel="noopener"
+          title="Everything this workflow found, with file hashes, as a PDF"
+          >Download PDF report</v-btn
         >
         <v-btn
           v-if="workflow.tasks.length"
@@ -89,6 +101,8 @@ limitations under the License.
 import { v4 as uuidv4 } from "uuid";
 import { useAppStore } from "@/stores/app";
 import RestApiClient from "@/RestApiClient";
+import { useUserSettings } from "@/composables/useUserSettings";
+import { zoneName } from "@/utils/timeZone";
 
 import TreeNode from "@/components/WorkflowTreeNode";
 import WorkflowTaskDropdown from "@/components/WorkflowTaskDropdown";
@@ -116,10 +130,15 @@ export default {
         },
       },
       appStore: useAppStore(),
+      settings: useUserSettings().settings,
       taskInfo: null,
+      isStartingRun: false,
     };
   },
   computed: {
+    pdfReportUrl() {
+      return RestApiClient.workflowPdfUrl(this.workflow, this.workflow.folder.id, zoneName(this.settings.TimeZone));
+    },
     registeredCeleryTasks() {
       return this.appStore.registeredCeleryTasks;
     },
@@ -170,6 +189,9 @@ export default {
         });
     },
     runWorkflow() {
+      // One run per click: double clicks used to start the workflow twice.
+      if (this.isStartingRun) return;
+      this.isStartingRun = true;
       RestApiClient.runWorkflow(this.workflow, this.workflowSpec)
         .then((response) => {
           this.$emit("workflow-started");
@@ -181,6 +203,9 @@ export default {
         })
         .catch((error) => {
           console.error(error);
+        })
+        .finally(() => {
+          this.isStartingRun = false;
         });
     },
   },

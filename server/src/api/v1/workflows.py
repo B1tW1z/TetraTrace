@@ -15,16 +15,18 @@
 import asyncio
 import functools
 import json
+import re
 from typing import List
 
-from fastapi import APIRouter, Depends, HTTPException, status
+from fastapi import APIRouter, Depends, HTTPException, Response, status
+from fastapi.concurrency import run_in_threadpool
 from openrelik_ai_common.providers import manager
 from sqlalchemy.orm import Session
 
 from auth.common import get_current_active_user
 from config import get_active_llm
 from datastores.sql.crud.authz import require_access
-from datastores.sql.crud.folder import create_subfolder_in_db
+from datastores.sql.crud.folder import create_subfolder_in_db, get_folder_from_db
 from datastores.sql.crud.workflow import (
     create_workflow_in_db,
     create_workflow_template_in_db,
@@ -39,6 +41,7 @@ from datastores.sql.crud.workflow import (
 from datastores.sql.database import get_db_connection
 from datastores.sql.models.role import Role
 from lib import workflow_utils
+from lib.pdf_report import build_workflow_pdf
 from lib.reporting_utils import create_workflow_report
 from lib.workflow_utils import TemplateNotFoundError, replace_uuids
 
@@ -162,6 +165,39 @@ async def get_workflow(
         schemas.WorkflowResponse: The workflow.
     """
     return get_workflow_from_db(db, workflow_id)
+
+
+# PDF report (TetraTrace)
+# /folders/{folder_id}/workflows/{workflow_id}/report.pdf?tz=Asia/Kolkata
+@router.get("/{workflow_id}/report.pdf")
+@require_access(allowed_roles=[Role.VIEWER, Role.EDITOR, Role.OWNER])
+async def get_workflow_pdf_report(
+    folder_id: int,
+    workflow_id: int,
+    tz: str = "UTC",
+    db: Session = Depends(get_db_connection),
+    current_user: schemas.User = Depends(get_current_active_user),
+) -> Response:
+    """Download a PDF of what the workflow analysed and found, with file hashes.
+
+    tz is an IANA time zone name (e.g. Asia/Kolkata) for the times in the report.
+    """
+    workflow = get_workflow_from_db(db, workflow_id)
+    if not workflow:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Workflow not found")
+    case_folder = get_folder_from_db(db, folder_id)
+    # Workflows live in their own subfolder; the case is the folder above it.
+    parent = getattr(case_folder, "parent", None) if case_folder else None
+    case_name = (parent or case_folder).display_name if case_folder else None
+    pdf = await run_in_threadpool(
+        build_workflow_pdf, workflow, case_folder, current_user, tz, case_name,
+    )
+    safe = re.sub(r"[^\w.-]+", "-", workflow.display_name or "workflow").strip("-")[:80] or "workflow"
+    return Response(
+        content=pdf,
+        media_type="application/pdf",
+        headers={"Content-Disposition": f'attachment; filename="tetratrace-{safe}.pdf"'},
+    )
 
 
 # Update workflow

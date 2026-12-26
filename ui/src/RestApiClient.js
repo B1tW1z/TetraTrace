@@ -855,4 +855,11 @@ export default {
   async getAuditLog(params = {}) {
     return (await RestApiClient.get("/admin/audit", { params })).data;
   },
+  async renameFile(file, displayName) {
+    return (await RestApiClient.patch(`/files/${file.id}`, { display_name: displayName })).data;
+  },
+  workflowPdfUrl(workflow, folderId, timeZone) {
+    const tz = encodeURIComponent(timeZone || "UTC");
+    return `${settings.apiServerUrl}/api/${settings.apiServerVersion}/folders/${folderId}/workflows/${workflow.id}/report.pdf?tz=${tz}`;
+  },
 };

@@ -128,6 +128,28 @@ limitations under the License.
           </div>
 
           <v-list-subheader class="text-h6 font-weight-bold mb-2">
+            Time
+          </v-list-subheader>
+          <v-list-item>
+            <v-list-item-title class="text-body-2 font-weight-medium">
+              Time zone
+            </v-list-item-title>
+            <v-list-item-subtitle class="text-caption">
+              Timestamps everywhere and in PDF reports. Stored data stays in UTC.
+            </v-list-item-subtitle>
+            <v-radio-group v-model="settings.TimeZone" class="mt-2 ml-n2" inline hide-details>
+              <v-radio
+                v-for="zone in TIME_ZONES"
+                :key="zone.value"
+                :label="zone.title"
+                :value="zone.value"
+                color="primary"
+                class="mr-4"
+              ></v-radio>
+            </v-radio-group>
+          </v-list-item>
+
+          <v-list-subheader class="text-h6 font-weight-bold mb-2">
             Workflow
           </v-list-subheader>
           <v-list-item>
@@ -187,6 +209,7 @@ limitations under the License.
 import { ref, computed } from "vue";
 import { useUserSettings } from "@/composables/useUserSettings";
 import { useAppStore } from "@/stores/app";
+import { TIME_ZONES } from "@/utils/timeZone";
 
 const dialog = ref(false);
 const { settings } = useUserSettings();

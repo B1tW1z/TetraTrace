@@ -141,6 +141,17 @@ limitations under the License.
           icon
           variant="text"
           size="small"
+          :title="`Rename ${item.display_name}`"
+          :aria-label="`Rename ${item.display_name}`"
+          @click="openRename(item)"
+        >
+          <v-icon size="small">mdi-pencil-outline</v-icon>
+        </v-btn>
+        <v-btn
+          v-if="item.user.id === currentUser.id"
+          icon
+          variant="text"
+          size="small"
           title="Delete"
           @click="deleteInventoryItem(item)"
         >
@@ -148,6 +159,40 @@ limitations under the License.
         </v-btn>
       </template>
     </v-data-table>
+
+    <!-- Rename a file or folder -->
+    <v-dialog v-model="rename.show" width="440">
+      <v-card class="pa-2">
+        <v-card-title>Rename {{ rename.isFile ? "file" : "folder" }}</v-card-title>
+        <v-card-text>
+          <v-form @submit.prevent="saveRename()">
+            <v-text-field
+              v-model="rename.name"
+              label="Name"
+              variant="outlined"
+              autofocus
+              :error-messages="rename.error"
+              @focus="$event.target.select()"
+            ></v-text-field>
+          </v-form>
+          <div v-if="rename.isFile" class="text-caption text-medium-emphasis">
+            Only the name shown in TetraTrace changes. The stored evidence and its hashes stay the same.
+          </div>
+        </v-card-text>
+        <v-card-actions>
+          <v-spacer></v-spacer>
+          <v-btn variant="text" @click="rename.show = false">Cancel</v-btn>
+          <v-btn
+            color="primary"
+            variant="flat"
+            :loading="rename.saving"
+            :disabled="!rename.name.trim() || rename.name.trim() === rename.item?.display_name"
+            @click="saveRename()"
+            >Rename</v-btn
+          >
+        </v-card-actions>
+      </v-card>
+    </v-dialog>
   </div>
 </template>
 
@@ -170,6 +215,7 @@ export default {
     return {
       userStore: useUserStore(),
       selectedFiles: [],
+      rename: { show: false, item: null, name: "", isFile: false, saving: false, error: "" },
       headers: [
         { title: "Name", key: "display_name" },
         { title: "", key: "data-table-select" },
@@ -187,6 +233,28 @@ export default {
     },
   },
   methods: {
+    openRename(item) {
+      this.rename = { show: true, item, name: item.display_name, isFile: item.filesize !== undefined, saving: false, error: "" };
+    },
+    async saveRename() {
+      const name = this.rename.name.trim();
+      if (!name || this.rename.saving || name === this.rename.item.display_name) return;
+      this.rename.saving = true;
+      this.rename.error = "";
+      try {
+        if (this.rename.isFile) {
+          await RestApiClient.renameFile(this.rename.item, name);
+        } else {
+          await RestApiClient.updateFolder(this.rename.item, { display_name: name });
+        }
+        this.rename.item.display_name = name;
+        this.rename.show = false;
+      } catch (error) {
+        this.rename.error = error.response?.data?.detail || "Could not rename.";
+      } finally {
+        this.rename.saving = false;
+      }
+    },
     deleteInventoryItem(item_to_delete) {
       if (item_to_delete.filesize) {
         if (confirm("Are you sure you want to delete this file?")) {

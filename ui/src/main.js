@@ -33,6 +33,8 @@ import AppSnackbar from "./components/AppSnackbar.vue";
 import dayjs from "dayjs";
 import utc from "dayjs/plugin/utc";
 dayjs.extend(utc);
+import { formatInZone } from "./utils/timeZone";
+import { useUserSettings } from "./composables/useUserSettings";
 
 import VueApexCharts from "vue3-apexcharts";
 
@@ -63,9 +65,11 @@ app.config.globalProperties.$filters = {
 
     return (neg ? "-" : "") + num + unit;
   },
-  formatTime(datetimeString) {
-    // Forensic timestamps stay in UTC, but readable: 2026-11-23 19:47 UTC
-    return dayjs.utc(datetimeString).format("YYYY-MM-DD HH:mm [UTC]");
+  formatTime(datetimeString, withSeconds = false) {
+    // Shown in the user's chosen zone (IST by default, toggle in the top bar);
+    // reading the reactive setting here re-renders every timestamp when it changes.
+    const { settings } = useUserSettings();
+    return formatInZone(datetimeString, settings.TimeZone, withSeconds);
   },
   pluralize(count, word) {
     if (count > 1 || count == 0) {

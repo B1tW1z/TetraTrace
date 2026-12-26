@@ -24,6 +24,7 @@ const defaultSettings = {
   AIFileChat: true,
   AIWorkflowName: true,
   WorkflowEditor: "new", // node canvas (n8n-style); "old" is the tree view
+  TimeZone: "Asia/Kolkata", // "Asia/Kolkata" (IST), "UTC" or "local"; see utils/timeZone.js
   WorkflowChordCreation: false,
 };
 

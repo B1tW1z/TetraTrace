@@ -32,6 +32,15 @@ limitations under the License.
       />
     </template>
     <template v-slot:append>
+      <v-btn
+        variant="text"
+        size="small"
+        class="text-none mr-1 tz-toggle"
+        prepend-icon="mdi-clock-outline"
+        :title="`Times are shown in ${zoneTitle}. Click to switch (IST, UTC, local).`"
+        @click="settings.TimeZone = nextZone(settings.TimeZone)"
+        >{{ zoneShort }}</v-btn
+      >
       <v-btn icon @click="$refs.userSettings.open()" class="mr-n2">
         <v-icon>mdi-cog-outline</v-icon>
       </v-btn>
@@ -50,6 +59,8 @@ import settings from "@/settings";
 import ProfileMenu from "@/components/ProfileMenu.vue";
 import SystemMenu from "@/components/SystemMenu.vue";
 import UserSettings from "@/components/UserSettings.vue";
+import { useUserSettings } from "@/composables/useUserSettings";
+import { TIME_ZONES, nextZone, shortLabel } from "@/utils/timeZone";
 
 export default {
   components: {
@@ -60,15 +71,23 @@ export default {
   data() {
     return {
       appStore: useAppStore(),
+      settings: useUserSettings().settings,
       appName: settings.appName,
     };
   },
   computed: {
+    zoneShort() {
+      return shortLabel(this.settings.TimeZone);
+    },
+    zoneTitle() {
+      return (TIME_ZONES.find((z) => z.value === this.settings.TimeZone) || TIME_ZONES[0]).title;
+    },
     systemConfig() {
       return this.appStore.systemConfig;
     },
   },
   methods: {
+    nextZone,
     navigate(path) {
       if (
         this.$route.name === "myFolders" ||

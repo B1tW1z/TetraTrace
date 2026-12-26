@@ -35,6 +35,7 @@ from fastapi import (
     status,
 )
 from fastapi.responses import FileResponse, HTMLResponse, StreamingResponse
+from pydantic import BaseModel
 from sqlalchemy.orm import Session
 
 from auth.common import get_current_active_user
@@ -307,6 +308,34 @@ def delete_file(
 ):
     telemetry.add_attribute_to_current_span('file_id', file_id)
     delete_file_from_db(db, file_id)
+
+
+class FileRenameRequest(BaseModel):
+    display_name: str
+
+
+# Rename file (TetraTrace). Only the display name changes; the stored file and its
+# hashes stay the same, so evidence integrity is unaffected.
+@router.patch("/{file_id}")
+@require_access(allowed_roles=[Role.EDITOR, Role.OWNER])
+def rename_file(
+    file_id: int,
+    request_body: FileRenameRequest,
+    db: Session = Depends(get_db_connection),
+    current_user: schemas.User = Depends(get_current_active_user),
+) -> schemas.FileResponseCompact:
+    name = request_body.display_name.strip()
+    if not name or len(name) > 255 or "/" in name or "\\" in name:
+        raise HTTPException(
+            status_code=status.HTTP_422_UNPROCESSABLE_ENTITY,
+            detail="A file name must be 1-255 characters without slashes.",
+        )
+    file = get_file_from_db(db, file_id)
+    file.display_name = name
+    db.add(file)
+    db.commit()
+    db.refresh(file)
+    return file
 
 
 # Upload file

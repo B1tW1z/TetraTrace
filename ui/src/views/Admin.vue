@@ -340,7 +340,7 @@ export default {
       }
     },
     formatTime(value) {
-      return new Date(value).toLocaleString();
+      return this.$filters.formatTime(value, true);
     },
   },
   async mounted() {

@@ -774,3 +774,18 @@ def test_get_file_invalid_id_format(fastapi_test_client):
     """Test get_file with non-integer file ID format (e.g. 'None')."""
     response = fastapi_test_client.get("/files/None")
     assert response.status_code == 400
+
+
+def test_rename_file(fastapi_test_client, mocker, db, file_db_model):
+    mock_get = mocker.patch("api.v1.files.get_file_from_db", return_value=file_db_model)
+    mocker.patch("datastores.sql.crud.authz.check_user_access", return_value=True)
+    response = fastapi_test_client.patch("/files/1", json={"display_name": "  evidence-renamed.img  "})
+    assert response.status_code == 200
+    assert response.json()["display_name"] == "evidence-renamed.img"
+    mock_get.assert_called_once()
+
+
+def test_rename_file_rejects_slashes(fastapi_test_client, mocker, file_db_model):
+    mocker.patch("api.v1.files.get_file_from_db", return_value=file_db_model)
+    mocker.patch("datastores.sql.crud.authz.check_user_access", return_value=True)
+    assert fastapi_test_client.patch("/files/1", json={"display_name": "../x"}).status_code == 422
