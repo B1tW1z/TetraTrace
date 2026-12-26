@@ -44,6 +44,12 @@ Working list from the full review (2026-12-26). `[x]` done, `[ ]` open, `[~]` pa
 - [ ] Grid that pans with the canvas; minimap; keyboard shortcuts
 
 ## UI
+- [x] Rename files, folders and workflows from visible pencils (file rename changes only the display name; hashes untouched)
+- [x] Run buttons guard against double clicks (no duplicate runs or outputs) and show a spinner; live "X of Y tasks finished" progress on the canvas
+- [x] PDF report per workflow (verdict, evidence hashes, tasks, findings, outputs with hashes, full reports appendix) next to Copy workflow
+- [x] Time zone setting: IST default, UTC or local; top-bar toggle and Settings > Time; PDFs follow it
+- [ ] Show the running progress in the folder list too (not only inside the workflow)
+- [ ] Report screenshots: render text reports at full height instead of a fixed frame
 - [x] Case file rebrand: Evidence tag palette, Fira Sans + Fira Code, sharp corners, tetrahedron logo and favicon, two-panel sign-in
 - [x] Verdict stamp on finished workflow tasks (tree view) and stamps on canvas nodes
 - [ ] Self-host Fira fonts so air-gapped labs don't fall back to system fonts
@@ -68,8 +74,8 @@ Working list from the full review (2026-12-26). `[x]` done, `[ ]` open, `[~]` pa
 - [ ] Signed release bundles (images pushed to GHCR) so a start does not need to build
 
 ## Samples and showcase
-- [ ] samples/benign and samples/malicious with rich disk images, PCAPs, emails, documents, logs and files (in progress)
-- [ ] scripts/showcase.py: runs every sample set through the stack and saves reports + dark-mode screenshots
+- [x] samples/benign and samples/malicious with rich disk images, PCAPs, emails, documents, logs and files
+- [x] scripts/showcase.py + showcase-screens.mjs: run every sample set, save reports, PDFs and dark-mode screenshots
 
 ## CI and repo
 - [x] CI: UI unit tests, start.sh syntax, compose validation, no-secrets check; stop building the unused vendored `server/`

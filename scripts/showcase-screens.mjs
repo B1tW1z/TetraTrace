@@ -50,6 +50,28 @@ for (const set of manifest) {
   console.log(`== ${set.set}`);
   await page.goto(`${UI}/folder/${set.folder_id}`, { waitUntil: "networkidle2" });
   await shot(path.join(dir, "01-case-folder.png"), { wait: 4000 });
+  // Rename dialog (pencil on the first row) and the time zone toggle in the top bar.
+  const pencil = await page.$('button[aria-label^="Rename"]');
+  if (pencil) {
+    await pencil.click();
+    await shot(path.join(dir, "01b-rename-dialog.png"), { full: false, wait: 1200 });
+    await page.keyboard.press("Escape");
+    await sleep(500);
+  }
+  if (set === manifest[0]) {
+    const tz = await page.$(".tz-toggle");
+    if (tz) {
+      await tz.hover();
+      await shot(path.join(dir, "01c-time-zone-toggle.png"), { full: false, wait: 800 });
+    }
+    const gear = await page.$('button .mdi-cog-outline');
+    if (gear) {
+      await gear.click();
+      await shot(path.join(dir, "01d-settings-time-zone.png"), { full: false, wait: 1500 });
+      await page.keyboard.press("Escape");
+      await sleep(500);
+    }
+  }
   let n = 2;
   for (const [name, folder] of set.workflows) {
     await page.goto(`${UI}/folder/${folder}`, { waitUntil: "networkidle2" });

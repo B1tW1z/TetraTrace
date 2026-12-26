@@ -168,6 +168,25 @@ Notes:
   task's stamp reads **Flagged** for high-priority findings and **Failed** when the tool
   failed.
 
+## Reports, renaming and time zones
+
+- **PDF report**: every workflow has **Download PDF report** next to **Copy workflow**:
+  overall verdict, case and workflow details, the evidence with MD5/SHA1/SHA256, every
+  task with status, runtime, priority and summary, the findings per task, the files each
+  task produced with their hashes, and the full text reports as an appendix.
+- **Rename**: the pencil on a file or folder row renames it (files keep their stored
+  content and hashes; only the shown name changes). Folder and workflow titles have one too.
+- **Running feedback**: a workflow shows "Running: X of Y tasks finished" while it runs, and
+  the Run button ignores repeat clicks.
+- **Time zone**: times show in IST by default. Switch to UTC or your computer's zone with
+  the clock button in the top bar or under Settings > Time; PDF reports use the same zone.
+
+## Showcase
+
+`scripts/showcase.py` runs every file in `samples/benign` and `samples/malicious` through the
+matching workflows and saves all reports; `scripts/showcase-screens.mjs` then takes dark-mode
+screenshots of the case, each workflow and each report (see the scripts for usage).
+
 ## More workers
 
 `./start.sh --extras` also starts ready-made OpenRelik workers from the upstream project
