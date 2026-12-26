@@ -34,18 +34,12 @@ const reportHtml = computed(() => {
 </script>
 
 <style scoped>
-.workflow-report {
-  --text-primary: #1e293b;
-  --text-secondary: #64748b;
-  --code-bg: #f1f5f9;
-  --border-color: #e2e8f0;
-}
-
+.workflow-report,
 .workflow-report.dark-theme {
-  --text-primary: #f8fafc;
-  --text-secondary: #94a3b8;
-  --code-bg: #1e293b;
-  --border-color: rgba(255, 255, 255, 0.1);
+  --text-primary: rgb(var(--v-theme-on-surface));
+  --text-secondary: rgb(var(--v-theme-muted));
+  --code-bg: rgb(var(--v-theme-surface-light));
+  --border-color: rgb(var(--v-theme-custom-border-color));
 }
 
 .report-content {

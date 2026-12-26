@@ -14,22 +14,39 @@ See the License for the specific language governing permissions and
 limitations under the License.
 -->
 <template>
-  <v-container fluid class="login-page">
+  <div class="login">
     <v-snackbar v-model="showError" color="error" location="top">
       {{ error }}
     </v-snackbar>
-    <div class="mx-auto px-4" style="max-width: 380px">
-      <div class="d-flex align-center ga-3">
-        <img src="/logo.svg" width="36" height="36" alt="" />
-        <h1 class="text-h5 font-weight-bold">TetraTrace</h1>
-      </div>
-      <p class="text-body-2 text-medium-emphasis mt-3">
+
+    <!-- Brand panel: graphite in both themes, evidence-tag yellow mark. -->
+    <section class="login-brand">
+      <svg class="brand-art" viewBox="0 0 400 360" aria-hidden="true">
+        <path d="M200 20 380 340H20Z" />
+        <path d="M200 20V250M20 340l180-90 180 90" />
+        <circle cx="200" cy="250" r="14" />
+      </svg>
+      <img src="/logo.svg" width="56" height="56" alt="" class="brand-logo" />
+      <h1 class="brand-name">TetraTrace</h1>
+      <p class="brand-lede">
         Disk, network, memory and malware forensics in one workflow.
       </p>
-    </div>
-    <v-card flat class="mx-auto mt-2" max-width="380" color="transparent">
-      <template v-slot:text>
-        <v-sheet v-if="authMethods.includes('local')" class="mt-3">
+      <ul class="brand-workers">
+        <li v-for="worker in workers" :key="worker.name">
+          <span class="worker-name">{{ worker.name }}</span>
+          <span class="worker-tool mono">{{ worker.tool }}</span>
+        </li>
+      </ul>
+    </section>
+
+    <!-- Sign-in form -->
+    <section class="login-form">
+      <div class="form-inner">
+        <h2 class="form-title">Sign in</h2>
+        <p class="text-body-2 text-medium-emphasis mb-6">
+          Use your investigator account.
+        </p>
+        <v-sheet v-if="authMethods.includes('local')" color="transparent">
           <v-form @submit.prevent>
             <v-text-field
               v-model="username"
@@ -47,7 +64,7 @@ limitations under the License.
               variant="outlined"
               prepend-inner-icon="mdi-lock-outline"
               type="password"
-              class="mb-3"
+              class="mb-4"
               autocomplete="current-password"
               required
               hide-details
@@ -66,16 +83,14 @@ limitations under the License.
           </v-form>
         </v-sheet>
 
-        <br />
-
         <div
           v-if="
             authMethods.includes('local') &&
             authMethods.filter((item) => item !== 'local').length
           "
+          class="text-center text-medium-emphasis my-6"
         >
-          <div class="text-center mt-5">Or sign in with</div>
-          <br />
+          Or sign in with
         </div>
 
         <v-btn
@@ -90,9 +105,9 @@ limitations under the License.
         >
           {{ $filters.capitalizeFirstLetter(authMethod) }}
         </v-btn>
-      </template>
-    </v-card>
-  </v-container>
+      </div>
+    </section>
+  </div>
 </template>
 
 <script>
@@ -103,6 +118,12 @@ import { useTheme } from "vuetify";
 export default {
   name: "Login",
   data: () => ({
+    workers: [
+      { name: "Disk", tool: "The Sleuth Kit" },
+      { name: "Network", tool: "TShark" },
+      { name: "Memory", tool: "Volatility 3" },
+      { name: "Malware", tool: "YARA + pefile" },
+    ],
     username: "",
     password: "",
     showError: false,
@@ -193,7 +214,113 @@ export default {
 </script>
 
 <style scoped>
-.login-page {
-  margin-top: 14vh;
+.login {
+  min-height: 100vh;
+  display: grid;
+  grid-template-columns: minmax(0, 5fr) minmax(0, 4fr);
+  background: rgb(var(--v-theme-background));
+}
+
+/* Brand panel stays graphite in light and dark themes. */
+.login-brand {
+  position: relative;
+  overflow: hidden;
+  background: #121314;
+  color: #ededeb;
+  padding: clamp(32px, 6vw, 88px);
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  gap: 18px;
+}
+.brand-art {
+  position: absolute;
+  right: -8%;
+  bottom: -10%;
+  width: min(62%, 520px);
+  fill: none;
+  stroke: #ffd400;
+  stroke-width: 3;
+  stroke-linejoin: round;
+  opacity: 0.16;
+  pointer-events: none;
+}
+.brand-art circle {
+  fill: #ff4d5e;
+  stroke: none;
+  opacity: 1;
+}
+.brand-logo {
+  display: block;
+  position: relative;
+}
+.brand-name {
+  position: relative;
+  margin: 0;
+  font-size: clamp(40px, 5.2vw, 64px);
+  font-weight: 700;
+  line-height: 1.02;
+  letter-spacing: -0.02em;
+}
+.brand-lede {
+  position: relative;
+  margin: 0;
+  max-width: 34ch;
+  font-size: 18px;
+  line-height: 1.45;
+  color: #c9c9c4;
+}
+.brand-workers {
+  position: relative;
+  list-style: none;
+  margin: 18px 0 0;
+  padding: 0;
+  max-width: 440px;
+}
+.brand-workers li {
+  display: flex;
+  justify-content: space-between;
+  gap: 16px;
+  padding: 11px 0;
+  border-top: 1px solid #333438;
+}
+.brand-workers li:last-child {
+  border-bottom: 1px solid #333438;
+}
+.worker-name {
+  font-weight: 600;
+}
+.worker-tool {
+  color: #a3a3a0;
+  font-size: 13px;
+  text-align: end;
+}
+
+.login-form {
+  display: grid;
+  place-items: center;
+  padding: clamp(32px, 5vw, 72px) 24px;
+}
+.form-inner {
+  width: 100%;
+  max-width: 380px;
+}
+.form-title {
+  font-size: 28px;
+  font-weight: 700;
+  letter-spacing: -0.01em;
+  margin: 0 0 4px;
+}
+
+@media (max-width: 860px) {
+  .login {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .login-brand {
+    padding-block: 40px 32px;
+  }
+  .brand-workers {
+    display: none;
+  }
 }
 </style>

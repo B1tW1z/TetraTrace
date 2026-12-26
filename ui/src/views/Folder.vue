@@ -1219,12 +1219,12 @@ export default {
 <style>
 .workflow-card {
   background-color: rgb(var(--v-theme-background));
-  color: #e2e8f0;
+  color: rgb(var(--v-theme-on-background));
 }
 
 .light-theme.workflow-card {
-  background-color: #f5f5f5 !important;
-  color: #0f172a !important;
+  background-color: rgb(var(--v-theme-surface-light)) !important;
+  color: rgb(var(--v-theme-on-surface)) !important;
 }
 
 .full-screen-canvas {

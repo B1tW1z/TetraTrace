@@ -18,6 +18,31 @@ html {
   overflow-y: auto !important
 }
 
+// TetraTrace "Case file" type: Fira Sans for the interface, Fira Code for
+// hashes, paths, IDs and tool output.
+:root {
+  --tt-font-sans: "Fira Sans", system-ui, -apple-system, "Segoe UI", sans-serif;
+  --tt-font-mono: "Fira Code", ui-monospace, SFMono-Regular, Menlo, Consolas,
+    "Liberation Mono", monospace;
+}
+
+code,
+kbd,
+pre,
+samp,
+.mono {
+  font-family: var(--tt-font-mono);
+  font-variant-ligatures: none; // hashes and paths must read character by character
+}
+
+// Highlighted text (search hits, IOCs) uses evidence-tag yellow in both themes.
+mark {
+  background: rgb(var(--v-theme-evidence));
+  color: rgb(var(--v-theme-on-evidence));
+  border-radius: 2px;
+  padding: 0 2px;
+}
+
 // TetraTrace: sentence-case controls with normal tracking instead of
 // Vuetify's spaced-out button text.
 .v-btn,
@@ -36,11 +61,10 @@ html {
     border: 1px solid rgb(var(--v-theme-custom-border-color));
 }
 
-.white-background {
-  background-color: white;
-}
+// Both now follow the active theme's card surface.
+.white-background,
 .dark-grey-background {
-  background-color: #181818;
+  background-color: rgb(var(--v-theme-surface));
 }
 
 .markdown-body {
@@ -49,8 +73,7 @@ html {
     margin: 0;
     color: var(--color-fg-default);
     background-color: var(--color-canvas-default);
-    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "Noto Sans",
-      Helvetica, Arial, sans-serif, "Apple Color Emoji", "Segoe UI Emoji";
+    font-family: var(--tt-font-sans);
     font-size: 14px;
     word-wrap: break-word;
   }
@@ -132,7 +155,7 @@ html {
   .markdown-body kbd,
   .markdown-body pre,
   .markdown-body samp {
-    font-family: monospace;
+    font-family: var(--tt-font-mono);
     font-size: 1em;
   }
 
@@ -275,15 +298,14 @@ html {
   .markdown-body kbd {
     display: inline-block;
     padding: 3px 5px;
-    font: 11px ui-monospace, SFMono-Regular, SF Mono, Menlo, Consolas,
-      Liberation Mono, monospace;
+    font: 11px var(--tt-font-mono);
     line-height: 10px;
     color: var(--color-fg-default);
     vertical-align: middle;
     background-color: var(--color-canvas-subtle);
     border: solid 1px var(--color-neutral-muted);
     border-bottom-color: var(--color-neutral-muted);
-    border-radius: 6px;
+    border-radius: 2px;
     box-shadow: inset 0 -1px 0 var(--color-neutral-muted);
   }
 
@@ -362,16 +384,14 @@ html {
   .markdown-body tt,
   .markdown-body code,
   .markdown-body samp {
-    font-family: ui-monospace, SFMono-Regular, SF Mono, Menlo, Consolas,
-      Liberation Mono, monospace;
+    font-family: var(--tt-font-mono);
     font-size: 12px;
   }
 
   .markdown-body pre {
     margin-top: 0;
     margin-bottom: 0;
-    font-family: ui-monospace, SFMono-Regular, SF Mono, Menlo, Consolas,
-      Liberation Mono, monospace;
+    font-family: var(--tt-font-mono);
     font-size: 12px;
     word-wrap: normal;
   }
@@ -687,7 +707,7 @@ html {
     font-size: 85%;
     white-space: break-spaces;
     background-color: var(--color-neutral-muted);
-    border-radius: 6px;
+    border-radius: 2px;
   }
 
   .markdown-body code br,
@@ -732,7 +752,7 @@ html {
     font-size: 85%;
     line-height: 1.45;
     background-color: var(--color-canvas-subtle);
-    border-radius: 6px;
+    border-radius: 2px;
   }
 
   .markdown-body pre code,
@@ -812,7 +832,7 @@ html {
     pointer-events: none;
     content: "";
     border: 2px solid var(--color-accent-emphasis);
-    border-radius: 6px;
+    border-radius: 2px;
   }
 
   .markdown-body .footnotes li:target {

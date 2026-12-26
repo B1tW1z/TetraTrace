@@ -103,7 +103,7 @@ limitations under the License.
               <v-icon
                 size="small"
                 class="file-icon"
-                :style="report.priority >= 40 ? 'color: #ef4444;' : ''"
+                :style="report.priority >= 40 ? 'color: rgb(var(--v-theme-error));' : ''"
               >
                 {{
                   report.priority >= 40
@@ -144,7 +144,7 @@ limitations under the License.
             <v-icon
               v-if="reportPriority >= 40"
               size="small"
-              color="#ef4444"
+              color="error"
               class="mr-1"
               >mdi-alert-circle</v-icon
             >
@@ -412,21 +412,21 @@ const getDownloadUrl = (fileId) => {
 
 /* Theme adaptation */
 .task-status-overview.dark-theme {
-  --popup-bg: #1e293b; /* Opaque as requested */
-  --popup-border: rgba(255, 255, 255, 0.1);
-  --text-primary: #f8fafc;
-  --text-secondary: #94a3b8;
-  --code-bg: rgba(15, 23, 42, 0.5);
+  --popup-bg: rgb(var(--v-theme-surface));
+  --popup-border: rgb(var(--v-theme-custom-border-color));
+  --text-primary: rgb(var(--v-theme-on-surface));
+  --text-secondary: rgb(var(--v-theme-muted));
+  --code-bg: rgb(var(--v-theme-surface-light));
   --hover-bg: rgba(255, 255, 255, 0.05);
 }
 
 .task-status-overview.light-theme {
-  --popup-bg: #ffffff; /* Opaque as requested */
-  --popup-border: #e2e8f0;
-  --text-primary: #1e293b;
-  --text-secondary: #64748b;
-  --code-bg: #f1f5f9;
-  --hover-bg: #f8fafc;
+  --popup-bg: rgb(var(--v-theme-surface));
+  --popup-border: rgb(var(--v-theme-custom-border-color));
+  --text-primary: rgb(var(--v-theme-on-surface));
+  --text-secondary: rgb(var(--v-theme-muted));
+  --code-bg: rgb(var(--v-theme-surface-light));
+  --hover-bg: rgb(var(--v-theme-custom-hover-color));
 }
 
 .header {
@@ -646,18 +646,18 @@ const getDownloadUrl = (fileId) => {
 }
 
 .error-label {
-  color: #ef4444;
+  color: rgb(var(--v-theme-error));
 }
 
 .error-text {
-  color: #f87171;
+  color: rgb(var(--v-theme-error));
   font-weight: 500;
 }
 
 .error-block {
   border-color: rgba(239, 68, 68, 0.2);
   background: rgba(239, 68, 68, 0.05);
-  color: #f87171;
+  color: rgb(var(--v-theme-error));
   max-height: 300px;
 }
 .file-link {
@@ -682,7 +682,7 @@ const getDownloadUrl = (fileId) => {
 }
 
 .report-summary.high-priority {
-  color: #ef4444;
+  color: rgb(var(--v-theme-error));
   font-weight: 500;
 }
 

@@ -21,63 +21,75 @@ import "vuetify/styles";
 // Composables
 import { createVuetify } from "vuetify";
 
-// TetraTrace themes: neutral surfaces, one blue accent, muted status colours.
-const relikDark = {
+// TetraTrace "Case file" themes: graphite and white surfaces, evidence-bag
+// yellow as the signature colour, chain-of-custody red for errors and findings.
+// Access any colour in templates with rgb(var(--v-theme-<name>)).
+const caseFileDark = {
   dark: true,
   colors: {
     // Background colors
-    background: "#0e1116",
-    surface: "#151a21",
-    "surface-light": "#1c232c", // card appbar
-    "surface-bright": "#e6e9ee",
-    "surface-variant": "#3a4452",
+    background: "#121314",
+    surface: "#1a1b1d",
+    "surface-light": "#212225", // card appbar
+    "surface-bright": "#ededeb",
+    "surface-variant": "#ededeb", // tooltips: light chip on graphite
+    "on-surface-variant": "#121314",
 
     // Font colors
-    "on-background": "#e6e9ee",
-    "on-surface": "#e6e9ee",
-    "on-surface-light": "#e6e9ee",
+    "on-background": "#ededeb",
+    "on-surface": "#ededeb",
+    "on-surface-light": "#ededeb",
 
     // Base colors
-    primary: "#8aaef0",
-    secondary: "#7fb8b4",
-    error: "#f28b82",
-    info: "#8aaef0",
-    success: "#6cc490",
-    warning: "#f0b357",
+    primary: "#ffd400",
+    "on-primary": "#121314",
+    secondary: "#a3a3a0",
+    "on-secondary": "#121314",
+    error: "#ff4d5e",
+    info: "#9fb3c8",
+    success: "#5bd08a",
+    warning: "#ffb020",
 
     // Custom colors
-    // Access in templates with rgb(var(--v-theme-workflow-line-color))
-    "custom-hover-color": "#1a2029",
-    "custom-border-color": "#2a323d",
+    evidence: "#ffd400", // highlight / stamp yellow, same in both themes
+    "on-evidence": "#111315",
+    muted: "#a3a3a0",
+    "custom-hover-color": "#212225",
+    "custom-border-color": "#333438",
   },
 };
 
-const relikLight = {
+const caseFileLight = {
   dark: false,
   colors: {
     // Background colors
     background: "#ffffff",
     surface: "#ffffff",
     "surface-bright": "#ffffff",
-    "surface-light": "#f4f6f8",
-    "surface-variant": "#3a4452",
+    "surface-light": "#ededeb",
+    "surface-variant": "#111315", // tooltips: graphite chip
+    "on-surface-variant": "#ededeb",
 
     // Font colors
-    "on-background": "#1b2027",
-    "on-surface": "#1b2027",
+    "on-background": "#111315",
+    "on-surface": "#111315",
 
-    // Base colors
-    primary: "#2b59c3",
-    secondary: "#3d8a85",
-    error: "#c5372c",
-    info: "#2b59c3",
-    success: "#2e8a57",
-    warning: "#b86e00",
+    // Base colors: black buttons with evidence-yellow text
+    primary: "#111315",
+    "on-primary": "#ffd400",
+    secondary: "#55575b",
+    "on-secondary": "#ffffff",
+    error: "#c8102e",
+    info: "#3d5a80",
+    success: "#1f7a4a",
+    warning: "#8a6d00",
 
     // Custom colors
-    // Access in templates with rgb(var(--v-theme-workflow-line-color))
-    "custom-hover-color": "#f6f7f9",
-    "custom-border-color": "#e1e5ea",
+    evidence: "#ffd400",
+    "on-evidence": "#111315",
+    muted: "#55575b",
+    "custom-hover-color": "#f5f5f3",
+    "custom-border-color": "#dadad7",
   },
 };
 
@@ -93,8 +105,8 @@ export default createVuetify({
       customProperties: true,
     },
     themes: {
-      dark: relikDark,
-      light: relikLight,
+      dark: caseFileDark,
+      light: caseFileLight,
     },
   },
 });

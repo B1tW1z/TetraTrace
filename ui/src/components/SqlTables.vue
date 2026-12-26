@@ -17,7 +17,7 @@ limitations under the License.
   <v-row style="overflow: auto; height: 100%" no-gutters>
     <v-col
       cols="3"
-      style="border-right: 1px solid #e0e0e0; height: 100%; overflow-y: auto"
+      style="border-right: 1px solid rgb(var(--v-theme-custom-border-color)); height: 100%; overflow-y: auto"
     >
       <v-list class="pa-0">
         <v-list-item

@@ -149,7 +149,7 @@ path {
 
 .dimmed-edge {
   opacity: 0.4;
-  stroke: #94a3b8; /* Force a neutral grey color */
+  stroke: rgb(var(--v-theme-muted)); /* Force a neutral grey color */
   filter: none;
 }
 

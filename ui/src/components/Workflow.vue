@@ -377,6 +377,6 @@ export default {
 
 <style lang="scss" scoped>
 .light-background {
-  background-color: #f9f9f9;
+  background-color: rgb(var(--v-theme-surface-light));
 }
 </style>

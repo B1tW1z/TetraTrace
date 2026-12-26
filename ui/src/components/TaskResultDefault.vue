@@ -77,7 +77,7 @@ limitations under the License.
                     {{ report.file.display_name }}
                   </router-link>
                 </td>
-                <td :class="report.priority >= 40 ? 'text-red' : ''">
+                <td :class="report.priority >= 40 ? 'text-error' : ''">
                   {{ report.summary }}
                 </td>
               </tr>

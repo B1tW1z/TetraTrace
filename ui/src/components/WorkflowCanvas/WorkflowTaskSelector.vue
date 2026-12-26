@@ -232,7 +232,7 @@ const scrollToSelected = () => {
 }
 
 .search-bar input:focus {
-  border-color: var(--accent-color, #57bde8);
+  border-color: var(--accent-color, rgb(var(--v-theme-primary)));
 }
 
 .task-list {
@@ -265,7 +265,7 @@ const scrollToSelected = () => {
 
 .task-desc {
   font-size: 0.75rem;
-  color: #94a3b8;
+  color: rgb(var(--v-theme-muted));
   display: -webkit-box;
   -webkit-line-clamp: 2;
   line-clamp: 2;
@@ -276,7 +276,7 @@ const scrollToSelected = () => {
 .no-results {
   padding: 20px;
   text-align: center;
-  color: #94a3b8;
+  color: rgb(var(--v-theme-muted));
   font-size: 0.9rem;
 }
 

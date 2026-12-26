@@ -111,6 +111,16 @@ limitations under the License.
           <span v-if="celeryTask.runtime">
             <small class="">({{ celeryTask.runtime.toFixed(1) }}s)</small>
           </span>
+          <verdict-stamp
+            :status="celeryTask.status_short"
+            :flagged="
+              !!(
+                (hasHighPriorityFileReports && hasHighPriorityFileReports.length) ||
+                hasHighPriorityTaskReport
+              )
+            "
+            :has-output-files="hasOutputFiles"
+          ></verdict-stamp>
           <div v-if="celeryTask.file_reports && celeryTask.file_reports.length">
             <small class="ml-1">
               Reports:
@@ -231,6 +241,7 @@ import WorkflowTaskDropdown from "./WorkflowTaskDropdown";
 import TaskStatusIcon from "./TaskStatusIcon";
 import TaskResultDefault from "@/components/TaskResultDefault.vue";
 import TaskConfigForm from "./TaskConfigForm.vue";
+import VerdictStamp from "./VerdictStamp.vue";
 
 export default {
   name: "treeNode",
@@ -246,6 +257,7 @@ export default {
     TaskStatusIcon,
     TaskResultDefault,
     TaskConfigForm: TaskConfigForm,
+    VerdictStamp,
   },
   data() {
     return {
@@ -321,7 +333,7 @@ export default {
 
 <style scoped>
 .red-text {
-  color: red;
+  color: rgb(var(--v-theme-error));
 }
 .file-container {
   display: flex;

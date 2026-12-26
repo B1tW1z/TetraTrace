@@ -544,15 +544,15 @@ onUnmounted(() => {
 
 .workflow-node.light-theme {
   --node-bg: rgba(255, 255, 255, 0.7);
-  --node-border: #afafaf;
-  --input-text-color: #333333;
+  --node-border: rgb(var(--v-theme-custom-border-color));
+  --input-text-color: rgb(var(--v-theme-on-surface));
   --node-shadow: none;
 }
 
 .workflow-node.dark-theme {
-  --node-bg: rgba(148, 163, 184, 0.1);
-  --node-border: rgba(255, 255, 255, 0.1);
-  --input-text-color: #ffffff;
+  --node-bg: rgb(var(--v-theme-surface));
+  --node-border: rgb(var(--v-theme-custom-border-color));
+  --input-text-color: rgb(var(--v-theme-on-surface));
   --node-shadow: none;
 }
 
@@ -585,7 +585,7 @@ onUnmounted(() => {
 
 .subtitle {
   font-size: 0.75rem;
-  color: #94a3b8;
+  color: rgb(var(--v-theme-muted));
   text-transform: uppercase;
   letter-spacing: 0.05em;
 }
@@ -614,11 +614,11 @@ onUnmounted(() => {
 }
 
 .bool-true {
-  color: #4caf50; /* Green */
+  color: rgb(var(--v-theme-success)); /* Green */
 }
 
 .bool-false {
-  color: #f44336; /* Red */
+  color: rgb(var(--v-theme-error)); /* Red */
 }
 
 /* Handles */
@@ -686,7 +686,7 @@ onUnmounted(() => {
   right: -8px;
   width: 20px;
   height: 20px;
-  background: #ef4444;
+  background: rgb(var(--v-theme-error));
   color: white;
   border-radius: 50%;
   display: flex;
@@ -710,7 +710,7 @@ onUnmounted(() => {
 
 .delete-btn:hover {
   transform: scale(1.1);
-  background: #dc2626;
+  background: rgb(var(--v-theme-error));
 }
 
 /* Specific Input behavior */
@@ -766,27 +766,27 @@ onUnmounted(() => {
 }
 
 .workflow-node.status-success {
-  border-color: #22c55e;
+  border-color: rgb(var(--v-theme-success));
   background: rgba(34, 197, 94, 0.1);
 }
 
 .workflow-node.status-failure {
-  border-color: #ef4444;
+  border-color: rgb(var(--v-theme-error));
   background: rgba(239, 68, 68, 0.1);
 }
 
 .workflow-node.status-progress {
-  border-color: #eab308;
+  border-color: rgb(var(--v-theme-warning));
 }
 
 .workflow-node.status-skipped {
-  border-color: #94a3b8;
+  border-color: rgb(var(--v-theme-muted));
   background: rgba(148, 163, 184, 0.05);
   opacity: 0.8;
 }
 
 .workflow-node.light-theme.status-progress {
-  border-color: #ca8a04;
+  border-color: rgb(var(--v-theme-warning));
 }
 
 .runtime-badge-on-node {
@@ -799,7 +799,7 @@ onUnmounted(() => {
   border-radius: 9px;
   padding: 1px 6px;
   font-size: 0.65rem;
-  color: #94a3b8;
+  color: rgb(var(--v-theme-muted));
   font-family: monospace;
   height: 18px;
   line-height: 16px;
@@ -807,12 +807,12 @@ onUnmounted(() => {
 }
 
 .workflow-node.dark-theme .runtime-badge-on-node {
-  background: #1e293b;
-  color: #94a3b8;
+  background: rgb(var(--v-theme-surface-light));
+  color: rgb(var(--v-theme-muted));
 }
 .workflow-node.light-theme .runtime-badge-on-node {
-  background: #ffffff;
-  color: #64748b;
+  background: rgb(var(--v-theme-surface));
+  color: rgb(var(--v-theme-muted));
 }
 
 .runtime-badge-on-node.with-delete {
@@ -820,7 +820,7 @@ onUnmounted(() => {
 }
 
 .alert-badge {
-  background-color: #ef4444;
+  background-color: rgb(var(--v-theme-error));
   color: white;
   font-size: 0.6rem;
   padding: 1px 4px;
@@ -833,7 +833,7 @@ onUnmounted(() => {
 }
 
 .no-output-badge {
-  background-color: #f59e0b;
+  background-color: rgb(var(--v-theme-warning));
   color: white;
   font-size: 0.6rem;
   padding: 1px 4px;
@@ -850,7 +850,7 @@ onUnmounted(() => {
   top: -9px;
   left: 9px;
   height: 18px;
-  background-color: #eab308;
+  background-color: rgb(var(--v-theme-warning));
   color: white;
   font-size: 0.65rem;
   padding: 0 6px;
@@ -860,34 +860,34 @@ onUnmounted(() => {
   align-items: center;
   justify-content: center;
   z-index: 25;
-  border: 1px solid #ca8a04;
+  border: 1px solid rgb(var(--v-theme-warning));
   line-height: 16px;
 }
 
 .running-badge.starting-mode {
-  background-color: #64748b;
-  border-color: #475569;
+  background-color: rgb(var(--v-theme-muted));
+  border-color: rgb(var(--v-theme-muted));
 }
 
 .running-badge.success-mode {
-  background-color: #22c55e;
-  border-color: #16a34a;
+  background-color: rgb(var(--v-theme-success));
+  border-color: rgb(var(--v-theme-success));
 }
 
 .running-badge.failure-mode {
-  background-color: #ef4444;
-  border-color: #dc2626;
+  background-color: rgb(var(--v-theme-error));
+  border-color: rgb(var(--v-theme-error));
 }
 
 .running-badge.skipped-mode,
 .workflow-node.status-skipped .running-badge {
-  background-color: #94a3b8;
-  border-color: #64748b;
+  background-color: rgb(var(--v-theme-muted));
+  border-color: rgb(var(--v-theme-muted));
 }
 
 .running-badge.pending-mode {
-  background-color: #94a3b8;
-  border-color: #64748b;
+  background-color: rgb(var(--v-theme-muted));
+  border-color: rgb(var(--v-theme-muted));
 }
 
 .fade-enter-active,
@@ -925,14 +925,14 @@ onUnmounted(() => {
 }
 
 .workflow-node.dark-theme .config-btn {
-  background: #1e293b;
-  color: #94a3b8;
+  background: rgb(var(--v-theme-surface-light));
+  color: rgb(var(--v-theme-muted));
   border-color: var(--node-border);
 }
 
 .workflow-node.light-theme .config-btn {
-  background: #ffffff;
-  color: #64748b;
+  background: rgb(var(--v-theme-surface));
+  color: rgb(var(--v-theme-muted));
   border-color: var(--node-border);
 }
 

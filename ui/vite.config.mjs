@@ -24,8 +24,12 @@ export default defineConfig({
       google: {
         families: [
           {
-            name: "Roboto",
-            styles: "wght@100;300;400;500;700;900",
+            name: "Fira Sans",
+            styles: "wght@400;500;600;700",
+          },
+          {
+            name: "Fira Code",
+            styles: "wght@400;500",
           },
         ],
       },

@@ -14,12 +14,11 @@ See the License for the specific language governing permissions and
 limitations under the License.
 */
 
-// https://vuetifyjs.com/features/sass-variables/`
-// @use 'vuetify/settings' with (
-//   $color-pack: false
-// );
-
-// @use 'vuetify/settings' with (
-//     // To make everything slightly smaller, you can set this to 14px.
-//     $font-size-root: 14px
-// );
+// https://vuetifyjs.com/features/sass-variables/
+// TetraTrace "Case file" look: Fira Sans for the interface, Fira Code for
+// hashes, paths and tool output, and sharp 2px corners.
+@use 'vuetify/settings' with (
+  $body-font-family: ('Fira Sans', system-ui, -apple-system, 'Segoe UI', sans-serif),
+  $heading-font-family: ('Fira Sans', system-ui, -apple-system, 'Segoe UI', sans-serif),
+  $border-radius-root: 2px
+);
