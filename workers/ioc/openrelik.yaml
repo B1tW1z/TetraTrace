@@ -1,0 +1,10 @@
+# Worker metadata (OpenRelik marketplace format).
+publish: false
+
+display_name: TetraTrace IOC Extractor
+description: Extract IPs, domains, URLs, emails, hashes, Bitcoin addresses, Windows paths and registry keys from any file, defanged, with a CSV.
+
+tools:
+  - display_name: TetraTrace IOC patterns
+    description: Extract IPs, domains, URLs, emails, hashes, Bitcoin addresses, Windows paths and registry keys from any file, defanged, with a CSV.
+    url: https://github.com/B1tW1z/TetraTrace

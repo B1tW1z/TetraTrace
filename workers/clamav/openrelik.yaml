@@ -1,0 +1,10 @@
+# Worker metadata (OpenRelik marketplace format).
+publish: false
+
+display_name: TetraTrace ClamAV Scan
+description: Scan files with the ClamAV antivirus engine and its signature database (updated with freshclam).
+
+tools:
+  - display_name: ClamAV
+    description: Scan files with the ClamAV antivirus engine and its signature database (updated with freshclam).
+    url: https://www.clamav.net/
