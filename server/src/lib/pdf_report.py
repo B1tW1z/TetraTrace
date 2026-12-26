@@ -228,7 +228,8 @@ def build_workflow_pdf(workflow, folder, user, tz_name="UTC", case_name=None):
     story += [verdict, Spacer(1, 8)]
 
     details = [
-        ("Case folder", folder.display_name if folder else "-"),
+        ("Case", case_name or (folder.display_name if folder else "-")),
+        ("Workflow folder", folder.display_name if folder else "-"),
         ("Workflow", workflow.display_name),
         ("Template", workflow.template.display_name if getattr(workflow, "template", None) else "-"),
         ("Created", fmt_time(workflow.created_at, tz)),
