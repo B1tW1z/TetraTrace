@@ -12,9 +12,8 @@
 # See the License for the specific language governing permissions and
 # limitations under the License.
 import os
-import re
 import uuid
-from datetime import datetime, timedelta, timezone
+from datetime import timedelta
 from typing import Optional, Tuple
 
 import typer
@@ -22,7 +21,7 @@ from argon2 import PasswordHasher
 from rich import print
 from rich.prompt import Prompt
 from rich.table import Table
-from sqlalchemy import and_, func, not_, select, update
+from sqlalchemy import not_
 
 from api.v1 import schemas
 from auth.common import create_jwt_token, validate_jwt_token
@@ -50,6 +49,7 @@ from datastores.sql.models.folder import Folder
 # Import models to make the ORM register correctly.
 from datastores.sql.models.role import Role
 from datastores.sql.models.user import UserRole
+from lib import retention as retention_lib
 
 password_hasher = PasswordHasher()
 
@@ -89,43 +89,28 @@ def get_username_and_password(
 
 def parse_retention_time(retention: str) -> timedelta:
     """
-    Parses a retention time string into a timedelta object.
-
-    The retention string format is <number><unit>, where unit can be:
-    - m: minutes
-    - h: hours
-    - D: days
-    - W: weeks
-    - M: months (approximated as 30 days)
-    - Y: years (approximated as 365 days)
-
-    Args:
-        retention: The retention time string (e.g., '10D', '2W', '1M').
-
-    Returns:
-        A timedelta object representing the retention period.
+    Parses a retention time string (<number>[m|h|D|W|M|Y], e.g. '10D') into a timedelta.
 
     Raises:
         typer.BadParameter: If the retention time format or unit is invalid.
     """
-    match = re.match(r"(\d+)([mhDWMY])", retention)
-    if not match:
-        raise typer.BadParameter("Invalid retention time format. Use <number>[m|h|D|W|M|Y].")
-    value = int(match.group(1))
-    unit = match.group(2)
-    if unit == "m":
-        return timedelta(minutes=value)
-    if unit == "h":
-        return timedelta(hours=value)
-    elif unit == "D":
-        return timedelta(days=value)
-    elif unit == "W":
-        return timedelta(weeks=value)
-    elif unit == "M":
-        return timedelta(days=value * 30)  # Approx
-    elif unit == "Y":
-        return timedelta(days=value * 365)  # Approx
-    raise typer.BadParameter(f"Invalid retention time unit: {unit}")
+    try:
+        return retention_lib.parse_retention(retention)
+    except ValueError as e:
+        raise typer.BadParameter(str(e))
+
+
+def _format_size(size_bytes) -> str:
+    """Formats a size in bytes into a human-readable string (e.g. 1.50 MB)."""
+    if not size_bytes:
+        return "0 bytes"
+    units = ["bytes", "KB", "MB", "GB", "TB", "PB"]
+    i = 0
+    size_bytes = float(size_bytes)
+    while size_bytes >= 1024 and i < len(units) - 1:
+        size_bytes /= 1024
+        i += 1
+    return f"{size_bytes:.2f} {units[i]}"
 
 
 @app.command()
@@ -486,222 +471,53 @@ def purge_deleted_files(
 
     Files are processed in batches. The command provides a summary and requires
     confirmation unless '--force' is used. Files can be filtered by retention time.
-
-    Args:
-        force: If True, purges files without asking for confirmation.
-        retention: Purge files older than this duration (e.g., '10D', '2W', '1M', '6h').
-                   Format is <number>[m|h|D|W|M|Y] for minutes, hours, days,
-                   weeks, months, years respectively.
-        batch_size: Number of files to process in each batch during deletion.
+    Files that reference a read-only storage provider are only marked purged; the
+    original evidence is never touched. Same code as POST /api/v1/maintenance/purge-deleted-files.
     """
     db = database.SessionLocal()
-
-    def _format_size(size_bytes):
-        """
-        Formats a size in bytes into a human-readable string (e.g., KB, MB, GB).
-
-        Args:
-            size_bytes: The size in bytes.
-
-        Returns:
-            A string representing the human-readable size, or "0 bytes" if input is None or 0.
-        """
-        if size_bytes is None or size_bytes == 0:
-            return "0 bytes"
-        units = ["bytes", "KB", "MB", "GB", "TB", "PB"]
-        i = 0
-        size_bytes = float(size_bytes)
-        while size_bytes >= 1024 and i < len(units) - 1:
-            size_bytes /= 1024
-            i += 1
-        return f"{size_bytes:.2f} {units[i]}"
-
-    base_storage_path = None
     try:
-        # Load Config for Storage Path
         try:
-            current_config = get_config()
-            base_storage_path = current_config.get("server").get("storage_path")
-            if not base_storage_path:
-                print(
-                    "[bold red]Error: Could not retrieve 'storage_path' from server configuration.[/bold red]"
-                )
-                return  # Exit if path is missing
-        except Exception as config_e:
-            print(f"[bold red]Error loading configuration: {config_e}[/bold red]")
+            summary = retention_lib.purge_deleted_files(db, retention, dry_run=True)
+        except ValueError as e:
+            print(f"[bold red]Error:[/bold red] {e}")
             return
-
-        # 1. Build Base Query Filter based on Retention and Purge Status
-        filters = [File.is_deleted == True, File.is_purged == False]
-        if retention:
-            try:
-                retention_delta = parse_retention_time(retention)
-                cutoff_time = datetime.now(timezone.utc) - retention_delta
-                filters.append(File.deleted_at <= cutoff_time)
-                print(
-                    f"Applying retention filter: Purging files deleted on or before {cutoff_time.strftime('%Y-%m-%d %H:%M:%S %Z')}"
-                )
-            except typer.BadParameter as e:
-                print(f"[bold red]Error:[/bold red] {e}")
-                return
-
-        # 2. Get Summary
-        summary_query = select(func.count(File.id), func.sum(File.filesize)).where(and_(*filters))
-        num_files, total_size = db.execute(summary_query).first()
-        total_size = total_size or 0
-
-        if not num_files or num_files == 0:
+        if summary.cutoff:
+            print(f"Applying retention filter: Purging files deleted on or before {summary.cutoff}")
+        if not summary.matched_files:
             print("[bold green]No files matching criteria are waiting for purging.[/bold green]")
             return
 
         print("[bold blue]Purge request summary:[/bold blue]")
-        print(f"  Number of files to purge: [bold]{num_files}[/bold]")
-        print(f"  Total size: [bold]{_format_size(total_size)}[/bold]")
+        print(f"  Number of files to purge: [bold]{summary.matched_files}[/bold]")
+        print(f"  Total size: [bold]{_format_size(summary.matched_bytes)}[/bold]")
 
-        # 3. Confirmation from the user
         if not force and not typer.confirm(
-            f"Are you sure you want to permanently delete {num_files} files from the filesystem and database?"
+            f"Are you sure you want to permanently delete {summary.matched_files} files from the filesystem and database?"
         ):
             print("[bold red]Purge cancelled.[/bold red]")
             return
 
-        # 4. Process in Batches
         print(f"[bold yellow]Starting purge process in batches of {batch_size}...[/bold yellow]")
-        processed_count = 0
-        all_successfully_purged_ids = []
-
-        # Build query to fetch files to delete
-        files_to_process_query = (
-            select(File.id, File.uuid, File.extension, File.folder_id)
-            .where(and_(*filters))
-            .order_by(File.id)
-            .execution_options(stream_results=True, yield_per=batch_size)
+        result = retention_lib.purge_deleted_files(
+            db, retention, dry_run=False, batch_size=batch_size, progress=lambda m: print(f"  {m}")
         )
-
-        try:
-            folder_paths_cache = {}  # Cache folder paths
-            for batch in db.execute(files_to_process_query).partitions():
-                # IDs successfully handled in filesystem for this specific batch
-                batch_ids_processed_in_fs = []
-
-                # Pre-fetch folder components for this batch
-                folder_ids_in_batch = {
-                    folder_id for _, _, _, folder_id in batch if folder_id is not None
-                }
-                new_folder_ids = folder_ids_in_batch - folder_paths_cache.keys()
-                if new_folder_ids:
-                    folder_components_results = db.execute(
-                        select(Folder.id, Folder.uuid).where(Folder.id.in_(new_folder_ids))
-                    ).all()
-
-                    # Reconstruct path using config and cache it
-                    for f_id, f_uuid in folder_components_results:
-                        if f_uuid:
-                            reconstructed_path = os.path.join(base_storage_path, f_uuid.hex)
-                            folder_paths_cache[f_id] = reconstructed_path
-                        else:
-                            print(f"Warning: Folder ID {f_id} has no UUID. Cannot determine path.")
-                            folder_paths_cache[f_id] = None
-
-                # Delete files from the filesystem in the batch
-                for file_id, file_uuid, file_extension, folder_id in batch:
-                    processed_count += 1
-                    actual_file_path = None
-                    # Reconstruct the file path manually
-                    if file_uuid and folder_id and folder_id in folder_paths_cache:
-                        folder_path = folder_paths_cache[folder_id]
-                        if folder_path:
-                            base_filename = file_uuid.hex
-                            filename = (
-                                f"{base_filename}.{file_extension}"
-                                if file_extension
-                                else base_filename
-                            )
-                            actual_file_path = os.path.join(folder_path, filename)
-
-                    file_removed_successfully = False
-                    if actual_file_path and os.path.exists(actual_file_path):
-                        try:
-                            os.remove(actual_file_path)
-                            file_removed_successfully = True
-                        except OSError as e:
-                            print(
-                                f"[bold red]Error removing file {actual_file_path} (ID: {file_id}): {e}. Skipping DB purge.[/bold red]"
-                            )
-                    elif not actual_file_path:
-                        print(
-                            f"Skipping FS removal for File ID {file_id} due to missing path info."
-                        )
-                    else:  # Path constructed but file doesn't exist
-                        print(
-                            f"Warning: Filesystem file not found: {actual_file_path} (ID: {file_id}). Assuming removed."
-                        )
-                        file_removed_successfully = True
-
-                    if file_removed_successfully:
-                        batch_ids_processed_in_fs.append(file_id)
-
-                # Add successfully deleted IDs from this batch to the main list
-                all_successfully_purged_ids.extend(batch_ids_processed_in_fs)
-                print(f"  Batch processed: {processed_count}/{num_files} files deleted.")
-
-        except Exception as loop_e:
-            # Catch errors during the cursor iteration or FS processing
-            print(f"[bold red]ERROR during file processing loop: {loop_e}[/bold red]")
-            raise loop_e
-
-        # 5. Perform ONE Bulk Update and Commit AFTER the loop
-        if all_successfully_purged_ids:
-            try:
-                update_query = (
-                    update(File)
-                    .where(File.id.in_(all_successfully_purged_ids))
-                    .values(
-                        is_purged=True,
-                        purged_at=func.now(),
-                    )
-                    .execution_options(synchronize_session=False)
-                )
-                # Execute the single bulk update
-                db.execute(update_query)
-
-                # Commit the single transaction
-                db.commit()
-                print("Database updates committed [bold green]successfully[/bold green].")
-
-            except Exception as final_commit_e:
-                print(
-                    f"[bold red]Error during final database update/commit. Rolling back: {final_commit_e}[/bold red]"
-                )
-                db.rollback()
-                # Re-raise the error after rollback
-                raise final_commit_e
-        else:
-            print(
-                "No files required database update (none were successfully processed on filesystem)."
-            )
-
-        # Final Summary
-        total_successfully_purged = len(all_successfully_purged_ids)
-        print(f"[bold green]Successfully[/bold green] purged {total_successfully_purged} files")
-        if processed_count != total_successfully_purged:
-            print(
-                f"[bold yellow]Note: {processed_count - total_successfully_purged} files encountered errors during filesystem removal or had missing info.[/bold yellow]"
-            )
-
-    # --- Outer Exception Handling ---
-    except Exception as outer_e:
-        # Catches errors from setup (config, summary query) or errors re-raised from inner blocks
+        for error in result.errors:
+            print(f"[bold red]{error}[/bold red]")
         print(
-            f"[bold red]An unexpected error occurred during the purge process: {outer_e}[/bold red]"
+            f"[bold green]Successfully[/bold green] purged {result.purged_files} files "
+            f"({_format_size(result.freed_bytes)} freed)"
         )
-        # Rollback any potential transaction state if an error occurred before final commit attempt
+        if result.references_kept:
+            print(f"  {result.references_kept} references to evidence kept in place marked purged; originals untouched.")
+        if result.errors:
+            print(
+                f"[bold yellow]Note: {len(result.errors)} files encountered errors during filesystem removal.[/bold yellow]"
+            )
+    except Exception as outer_e:
+        print(f"[bold red]An unexpected error occurred during the purge process: {outer_e}[/bold red]")
         db.rollback()
     finally:
-        # --- Always close the DB Session ---
-        if db:
-            db.close()
-
+        db.close()
 
 @app.command()
 def delete_workflow_template(
@@ -928,64 +744,25 @@ def soft_delete_empty_folders(
     specified retention time.
 
     An empty folder is defined as a Folder record that has no associated File
-    records and no subfolders.
-
-    Args:
-        force: If True, soft deletes folders without asking for confirmation.
-        retention: Soft delete folders older than this duration (e.g., '10D', '2W', '1M').
-                   Format is <number>[m|h|D|W|M|Y] for minutes, hours, days,
-                   weeks, months, years respectively.
-        dry_run: If True, lists the folders that would be deleted without performing
-                 any changes to the database or filesystem.
+    records, no workflows and no subfolders. Same code as
+    POST /api/v1/maintenance/soft-delete-empty-folders.
     """
     with database.SessionLocal() as db:
         try:
-            current_config = get_config()
-            base_storage_path = current_config.get("server", {}).get("storage_path")
-            if not base_storage_path:
+            try:
+                preview = retention_lib.soft_delete_empty_folders(db, retention, dry_run=True)
+            except ValueError as e:
+                print(f"[bold red]Error:[/bold red] {e}")
+                return
+            if preview["cutoff"]:
                 print(
-                    "[bold red]Error: Could not retrieve 'storage_path' from server configuration.[/bold red]"
+                    f"Applying retention filter: Marking empty folders as deleted created before {preview['cutoff']}"
                 )
+            if not preview["count"]:
+                print("[bold green]No empty folders older than the specified time found.[/bold green]")
                 return
 
-            if retention:
-                try:
-                    retention_delta = parse_retention_time(retention)
-                    cutoff_time = datetime.now(timezone.utc) - retention_delta
-                    print(
-                        f"Applying retention filter: Marking empty folders as deleted created before {cutoff_time.strftime('%Y-%m-%d %H:%M:%S %Z')}"
-                    )
-                except typer.BadParameter as e:
-                    print(f"[bold red]Error:[/bold red] {e}")
-                    return
-
-            # Query for empty folders older than the cutoff time.
-            # Note: If the folder has any deleted files or subfolders, it won't be considered empty.
-            query = select(Folder).where(
-                Folder.is_deleted.is_(False),  # the folder itself must be active
-                ~Folder.files.any(),  # no files
-                ~Folder.workflows.any(),  # no workflows
-                ~Folder.children.any(),  # no subfolders at all (including deleted)
-            )
-
-            # Apply retention filter if specified
-            if retention:
-                query = query.where(Folder.created_at <= cutoff_time)
-
-            # Execute the query
-            folders_to_delete = db.execute(query).scalars().all()
-
-            if not folders_to_delete:
-                print(
-                    "[bold green]No empty folders older than the specified time found.[/bold green]"
-                )
-                return
-
-            num_folders = len(folders_to_delete)
-            print(
-                f"[bold blue]Empty folders to soft delete:[/bold blue] [bold]{num_folders}[/bold]"
-            )
-
+            print(f"[bold blue]Empty folders to soft delete:[/bold blue] [bold]{preview['count']}[/bold]")
             if dry_run:
                 print(
                     "[bold yellow]Dry run mode enabled. The following folders would be removed:[/bold yellow]"
@@ -994,40 +771,24 @@ def soft_delete_empty_folders(
                 table.add_column("Folder ID", style="cyan")
                 table.add_column("Folder Name", style="green")
                 table.add_column("Created At", style="green")
-                for folder in folders_to_delete:
-                    table.add_row(
-                        str(folder.id),
-                        str(folder.display_name),
-                        str(folder.created_at),
-                    )
+                for folder in preview["folders"]:
+                    table.add_row(str(folder["id"]), str(folder["display_name"]), str(folder["created_at"]))
                 print(table)
                 return
 
             if not force and not typer.confirm(
-                f"Are you sure you want to soft delete {num_folders} empty folders?"
+                f"Are you sure you want to soft delete {preview['count']} empty folders?"
             ):
                 print("[bold red]Deletion cancelled.[/bold red]")
                 return
 
-            for folder in folders_to_delete:
-                folder.soft_delete()
-
-            # Commit the changes to the database
-            db.commit()
-
+            result = retention_lib.soft_delete_empty_folders(db, retention, dry_run=False)
             print(
-                f"[bold green]Successfully marked {num_folders} empty folders as deleted.[/bold green]"
+                f"[bold green]Successfully marked {result['count']} empty folders as deleted.[/bold green]"
             )
-
         except Exception as e:
             print(f"[bold red]An unexpected error occurred during folder deletion: {e}[/bold red]")
             db.rollback()
-
-        # Always close the DB Session
-        finally:
-            if db:
-                db.close()
-
 
 @app.command()
 def set_role(

@@ -3,3 +3,4 @@ config/settings.toml
 secrets.env
 data/
 ai-models/
+evidence-ro/

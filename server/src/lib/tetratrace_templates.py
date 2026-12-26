@@ -61,6 +61,12 @@ IMAGE_EXPORT = "openrelik-worker-extraction.tasks.image_export"
 HAYABUSA = "openrelik-worker-hayabusa.tasks.html_report"
 CAPA = "openrelik-worker-capa.tasks.capa"
 PLASO = "openrelik-worker-plaso.tasks.log2timeline"
+APPCOMPATCACHE = "openrelik-worker-eztools.tasks.appcompatcacheparser"
+LECMD = "openrelik-worker-eztools.tasks.lecmd"
+RBCMD = "openrelik-worker-eztools.tasks.rbcmd"
+STRINGS = "openrelik-worker-strings.tasks.strings"
+FLOSS = "openrelik-worker-floss.tasks.floss"
+BULK_EXTRACTOR = "openrelik-worker-bulkextractor.tasks.bulkextractor"
 
 # File types worth pulling out of a disk image for the analysers below.
 INTERESTING_EXTENSIONS = (
@@ -186,6 +192,70 @@ TEMPLATES = [
                 + _file_analysers("Extracted: "),
             ),
             Step(PLASO, {}, "Super-timeline"),
+        ],
+    ),
+    Template(
+        name="TetraTrace: Windows artefacts with EZ Tools (extras)",
+        description=(
+            "Pulls the SYSTEM hive, shortcut (.lnk) files and Recycle Bin metadata out of a "
+            "Windows disk image and parses them with Eric Zimmerman's tools: AppCompatCacheParser "
+            "(Shimcache), LECmd and RBCmd, each to CSV. Needs the upstream workers (default "
+            "./start.sh)."
+        ),
+        steps=[
+            Step(
+                IMAGE_EXPORT,
+                {"filenames": "SYSTEM"},
+                "SYSTEM hive",
+                then=[Step(APPCOMPATCACHE, {"output_format": "csv"}, "Shimcache (AppCompatCache)")],
+            ),
+            Step(
+                IMAGE_EXPORT,
+                {"file_extensions": "lnk"},
+                "Shortcut files",
+                then=[Step(LECMD, {"output_format": "csv"}, "Shortcuts (LECmd)")],
+            ),
+            Step(
+                IMAGE_EXPORT,
+                {"artifacts": ["WindowsRecycleBinMetadata"]},
+                "Recycle Bin metadata",
+                then=[Step(RBCMD, {"output_format": "csv"}, "Deleted files (RBCmd)")],
+            ),
+            Step(METADATA, {}, "Image metadata (ExifTool)"),
+        ],
+    ),
+    Template(
+        name="TetraTrace: Strings and FLOSS (extras)",
+        description=(
+            "For executables and other binaries: plain strings, FLOSS (including stack and "
+            "decoded strings), capa capabilities, YARA and PE checks, and the IOCs in the file. "
+            "Needs the upstream workers (default ./start.sh)."
+        ),
+        steps=[
+            Step(STRINGS, {}, "ASCII and UTF-16 strings"),
+            Step(FLOSS, {}, "Obfuscated strings (FLOSS)"),
+            Step(CAPA, {}, "Capabilities (capa)"),
+            Step(MALWARE, {}, "YARA and PE"),
+            Step(IOC, {}, "IOCs"),
+            Step(METADATA, {}, "File metadata (ExifTool)"),
+        ],
+    ),
+    Template(
+        name="TetraTrace: bulk_extractor (extras)",
+        description=(
+            "Carves e-mail addresses, URLs, domains, credit card numbers, network packets and "
+            "more out of a disk or memory image with bulk_extractor, ignoring the file system, "
+            "then runs the IOC extractor over the feature files. Needs the upstream workers "
+            "(default ./start.sh)."
+        ),
+        steps=[
+            Step(
+                BULK_EXTRACTOR,
+                {},
+                "Feature carving",
+                then=[Step(IOC, {}, "IOCs in the features")],
+            ),
+            Step(METADATA, {}, "Image metadata (ExifTool)"),
         ],
     ),
 ]

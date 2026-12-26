@@ -30,6 +30,8 @@ services:
       # Indicate shared mount for SELinux; :z is ignored on platforms without SELinux.
       - ./data:/usr/share/openrelik/data:z
       - ./config:/etc/openrelik/:z
+      # Evidence analysed in place is mounted read-only by docker-compose.evidence.yml
+      # (./evidence-ro:/mnt/evidence:ro in the server, mediator and every worker).
     ports:
       - 127.0.0.1:8710:8710
     command: uvicorn main:app --proxy-headers --forwarded-allow-ips '*' --workers 1 --host 0.0.0.0 --port 8710
@@ -84,14 +86,19 @@ services:
     command: "python mediator/mediator.py"
 
   # The metrics server exports prometheus metrics for the task queue. It uses Celery
-  # to automatically save task related metrics.
+  # to automatically save task related metrics. It runs server/src/metrics/exporter.py
+  # from the server image (as the mediator does), so nothing is pulled from ghcr.io.
   tetratrace-metrics:
-      container_name: tetratrace-metrics
-      image: ghcr.io/openrelik/openrelik-metrics:${OPENRELIK_METRICS_VERSION}
-      restart: always
-      environment:
-        - REDIS_URL=redis://tetratrace-redis:6379
-      command: "python exporter.py"
+    container_name: tetratrace-metrics
+    image: tetratrace/server:local
+    build:
+      context: ../../server
+      dockerfile: Dockerfile
+    restart: always
+    environment:
+      - REDIS_URL=redis://tetratrace-redis:6379
+      - PYTHONUNBUFFERED=1
+    command: "python metrics/exporter.py"
 
   # PostgreSQL database for storing application data.
   tetratrace-postgres:

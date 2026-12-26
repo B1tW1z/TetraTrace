@@ -454,6 +454,23 @@ class TaskResponse(BaseSchema):
     task_report: Optional[TaskReportResponseCompact]
 
 
+class TaskControlTask(BaseModel):
+    """A task touched by a cancel or retry (TetraTrace)."""
+
+    model_config = ConfigDict(from_attributes=True)
+
+    id: int
+    uuid: Optional[UUID] = None
+    display_name: Optional[str] = None
+    status_short: Optional[str] = None
+    status_detail: Optional[str] = None
+
+
+class TaskControlResponse(BaseModel):
+    workflow_id: int
+    tasks: List[TaskControlTask]
+
+
 class TaskResponseCompact(BaseSchema):
     display_name: Optional[str]
     description: Optional[str]

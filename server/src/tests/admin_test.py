@@ -330,51 +330,46 @@ def test_list_workflow_templates(mocker):
 
 
 def test_purge_deleted_files_success(mocker):
-    """Test purge_deleted_files command success."""
+    """Test purge_deleted_files command success (the purge itself: tests/lib/retention_test.py)."""
+    from lib.retention import PurgeResult
+
     mock_session_local = mocker.patch("admin.database.SessionLocal")
     mock_db = mocker.MagicMock()
     mock_session_local.return_value = mock_db
-
-    mocker.patch(
-        "admin.get_config", return_value={"server": {"storage_path": "/tmp/storage"}}
+    purge = mocker.patch(
+        "admin.retention_lib.purge_deleted_files",
+        side_effect=[
+            PurgeResult(dry_run=True, cutoff=None, matched_files=1, matched_bytes=1024),
+            PurgeResult(dry_run=False, cutoff=None, matched_files=1, matched_bytes=1024,
+                        purged_files=1, freed_bytes=1024),
+        ],
     )
-
-    # Mock summary query result
-    mock_summary_res = mocker.MagicMock()
-    mock_summary_res.first.return_value = (1, 1024)  # 1 file, 1024 bytes
-
-    # Mock streaming query result
-    mock_partition = [
-        (1, mocker.MagicMock(hex="file_uuid"), "txt", 10)
-    ]  # file_id, uuid, ext, folder_id
-
-    mock_execute = mocker.MagicMock()
-    mock_db.execute = mock_execute
-    mock_execute.side_effect = [
-        mock_summary_res,  # 1. Summary
-        mocker.MagicMock(
-            partitions=mocker.MagicMock(return_value=[mock_partition])
-        ),  # 2. Streaming files
-        mocker.MagicMock(
-            all=mocker.MagicMock(
-                return_value=[(10, mocker.MagicMock(hex="folder_uuid"))]
-            )
-        ),  # 3. Folder components
-        mocker.MagicMock(),  # 4. Update query
-    ]
-
-    # Mock confirm
     mocker.patch("typer.confirm", return_value=True)
 
-    mocker.patch("os.path.exists", return_value=True)
-    mock_remove = mocker.patch("os.remove")
-
-    result = runner.invoke(app, ["purge-deleted-files"])
+    result = runner.invoke(app, ["purge-deleted-files", "--older-than", "30D"])
 
     assert result.exit_code == 0
+    assert "Number of files to purge: 1" in result.stdout
     assert "Successfully purged 1 files" in result.stdout
-    mock_remove.assert_called_once()
-    mock_db.commit.assert_called_once()
+    assert purge.call_args_list[0].kwargs["dry_run"] is True
+    assert purge.call_args_list[1].args[1] == "30D"
+    assert purge.call_args_list[1].kwargs["dry_run"] is False
+    mock_db.close.assert_called_once()
+
+
+def test_purge_deleted_files_cancelled(mocker):
+    """Nothing is purged when the confirmation is declined."""
+    from lib.retention import PurgeResult
+
+    mocker.patch("admin.database.SessionLocal")
+    purge = mocker.patch(
+        "admin.retention_lib.purge_deleted_files",
+        return_value=PurgeResult(dry_run=True, cutoff=None, matched_files=3, matched_bytes=10),
+    )
+    mocker.patch("typer.confirm", return_value=False)
+    result = runner.invoke(app, ["purge-deleted-files"])
+    assert "Purge cancelled." in result.stdout
+    assert purge.call_count == 1
 
 
 def test_purge_deleted_files_no_files(mocker):

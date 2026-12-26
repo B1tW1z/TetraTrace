@@ -33,8 +33,10 @@ from api.v1 import configs as configs_v1
 from api.v1 import files as files_v1
 from api.v1 import folders as folders_v1
 from api.v1 import groups as groups_v1
+from api.v1 import maintenance as maintenance_v1
 from api.v1 import metrics as metrics_v1
 from api.v1 import schemas
+from api.v1 import storage as storage_v1
 from api.v1 import taskqueue as taskqueue_v1
 from api.v1 import users as users_v1
 from api.v1 import workflows as workflows_v1
@@ -149,7 +151,7 @@ def _audit_action(method: str, path: str) -> str | None:
         return "case.export"
     if method == "GET" and path.endswith("/report.pdf"):
         return "report.download"
-    if path.startswith("/api/v1/admin/") and method != "GET":
+    if path.startswith(("/api/v1/admin/", "/api/v1/maintenance/")) and method != "GET":
         return "admin.change"
     if platform_roles.is_write_request(method, path):
         return "api.write"
@@ -291,6 +293,28 @@ api_v1.include_router(
     dependencies=[
         Depends(common_auth.get_current_active_user),
         Depends(common_auth.verify_csrf),
+    ],
+)
+# Retention clean-up (admins only; the routes also depend on authenticated_as_admin).
+api_v1.include_router(
+    maintenance_v1.router,
+    prefix="/maintenance",
+    tags=["maintenance"],
+    dependencies=[
+        Depends(common_auth.get_current_active_user),
+        Depends(common_auth.verify_csrf),
+        Depends(common_auth.authenticated_as_admin),
+    ],
+)
+# Evidence analysed in place from extra storage providers (e.g. a read-only share).
+api_v1.include_router(
+    storage_v1.router,
+    prefix="/storage",
+    tags=["storage"],
+    dependencies=[
+        Depends(common_auth.get_current_active_user),
+        Depends(common_auth.verify_csrf),
+        Depends(common_auth.enforce_platform_role),
     ],
 )
 api_v1.include_router(assistant_v1.public_router, prefix="/assistant", tags=["assistant"])

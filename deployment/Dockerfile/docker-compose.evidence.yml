@@ -1,0 +1,63 @@
+# TetraTrace — b1tw1z:3
+# Optional: analyse evidence in place from a read-only share (see README, "Analyse
+# evidence in place"). Mounts TETRATRACE_EVIDENCE_DIR (default ./evidence-ro) read-only
+# at /mnt/evidence in the server, the mediator and every worker, so a file added from the
+# share is read where it is and never copied or changed.
+#
+# start.sh adds this file automatically when TETRATRACE_EVIDENCE_DIR is set or
+# ./evidence-ro exists. By hand:
+#   podman-compose --env-file config_latest.env -f docker-compose_latest.yml \
+#     -f docker-compose.evidence.yml up -d
+#
+# The mount has no :z on purpose: relabelling would write SELinux labels onto the
+# evidence. On SELinux hosts label the share yourself (chcon -R -t container_file_t DIR)
+# or mount it from a filesystem that carries a context= option.
+x-evidence: &evidence
+  volumes:
+    - ${TETRATRACE_EVIDENCE_DIR:-./evidence-ro}:/mnt/evidence:ro
+
+services:
+  tetratrace-server:
+    <<: *evidence
+  tetratrace-mediator:
+    <<: *evidence
+  tetratrace-worker-memory:
+    <<: *evidence
+  tetratrace-worker-disk:
+    <<: *evidence
+  tetratrace-worker-network:
+    <<: *evidence
+  tetratrace-worker-malware:
+    <<: *evidence
+  tetratrace-worker-ioc:
+    <<: *evidence
+  tetratrace-worker-logs:
+    <<: *evidence
+  tetratrace-worker-email:
+    <<: *evidence
+  tetratrace-worker-documents:
+    <<: *evidence
+  tetratrace-worker-clamav:
+    <<: *evidence
+  tetratrace-worker-suricata:
+    <<: *evidence
+  tetratrace-worker-metadata:
+    <<: *evidence
+  openrelik-worker-plaso:
+    <<: *evidence
+  openrelik-worker-extraction:
+    <<: *evidence
+  openrelik-worker-hayabusa:
+    <<: *evidence
+  openrelik-worker-eztools:
+    <<: *evidence
+  openrelik-worker-capa:
+    <<: *evidence
+  openrelik-worker-floss:
+    <<: *evidence
+  openrelik-worker-bulkextractor:
+    <<: *evidence
+  openrelik-worker-strings:
+    <<: *evidence
+  openrelik-worker-grep:
+    <<: *evidence

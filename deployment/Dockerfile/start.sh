@@ -55,7 +55,18 @@ else
   export TETRATRACE_OLLAMA_URL="" TETRATRACE_AI_MODEL=""
 fi
 
-COMPOSE=("${COMPOSE_BIN[@]}" --env-file config_latest.env -f docker-compose_latest.yml ${profile_args[@]+"${profile_args[@]}"})
+# Evidence analysed in place (README: "Analyse evidence in place"): mount the share
+# read-only into the server and workers when TETRATRACE_EVIDENCE_DIR is set or
+# ./evidence-ro exists.
+compose_files=(-f docker-compose_latest.yml)
+evidence=false
+if [[ -n "${TETRATRACE_EVIDENCE_DIR:-}" || -d evidence-ro ]]; then
+  evidence=true
+  export TETRATRACE_EVIDENCE_DIR="${TETRATRACE_EVIDENCE_DIR:-./evidence-ro}"
+  compose_files+=(-f docker-compose.evidence.yml)
+fi
+
+COMPOSE=("${COMPOSE_BIN[@]}" --env-file config_latest.env "${compose_files[@]}" ${profile_args[@]+"${profile_args[@]}"})
 
 # Read a fixed number of bytes first: tr | head would die of SIGPIPE under pipefail.
 random() { local s; s=$(head -c 1024 /dev/urandom | LC_ALL=C tr -dc "A-Za-z0-9"); printf "%s" "${s:0:$1}"; }
@@ -109,6 +120,26 @@ fi
 if ! grep -q '^\[auth\.registration\]' config/settings.toml; then
   printf '\n[auth.registration]\nenabled = true\nrequire_approval = true\ndefault_role = "viewer"\n' >> config/settings.toml
   echo "Enabled self-registration (new accounts need admin approval) in config/settings.toml"
+fi
+# The evidence share needs a storage provider whose path is the mount point.
+if $evidence && ! grep -q '^\[server\.storage\.providers\.evidence\]' config/settings.toml; then
+  # Insert after the default provider so it stays inside [server.storage.providers].
+  sed -i '/^\[server\.storage\.providers\.server_default\]/,/^mode = /{
+/^mode = /a\
+\
+[server.storage.providers.evidence]\
+display_name = "Evidence share (read-only)"\
+description = "Files analysed in place; never copied or changed"\
+path = "/mnt/evidence"\
+mode = "ro"
+}' config/settings.toml
+  echo "Added the read-only evidence storage provider to config/settings.toml"
+fi
+# The Hayabusa HTML report's data type is "openrelik:hayabusa:html"; older configs named a
+# type no worker writes, so the report was never previewed.
+if grep -q '"openrelik:hayabusa:html_report"' config/settings.toml; then
+  sed -i 's/"openrelik:hayabusa:html_report"/"openrelik:hayabusa:html"/' config/settings.toml
+  echo "Enabled the Hayabusa HTML report preview in config/settings.toml"
 fi
 
 # --- Containers ----------------------------------------------------------------

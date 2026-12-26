@@ -492,5 +492,9 @@ class FileChatMessageFeedback(BaseModel, FeedbackMixin):
 # Delete file from the filesystem when the database row is deleted.
 @event.listens_for(File, "after_delete")
 def delete_file_after_row_delete(mapper, connection, file_to_delete):
+    # TetraTrace: a file that references another storage provider (e.g. evidence on a
+    # read-only share, see storage_key) is not ours to delete.
+    if file_to_delete.storage_provider and file_to_delete.storage_key:
+        return
     if os.path.exists(file_to_delete.path):
         os.remove(file_to_delete.path)

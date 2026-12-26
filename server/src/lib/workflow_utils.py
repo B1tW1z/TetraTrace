@@ -192,11 +192,17 @@ def create_workflow_signature(
     """
     if task_data["type"] == "chain":
         if len(task_data["tasks"]) > 1:
+            # A list, not a generator: celery's group() evaluates a generator lazily
+            # (at apply_async), which would create the Task rows and assign the uuids
+            # only after run_workflow() has saved spec_json, so the spec's uuids would
+            # not match the tasks.
             return celery_group(
-                create_workflow_signature(
-                    db, current_user, task, input_files, output_path, workflow
-                )
-                for task in task_data["tasks"]
+                [
+                    create_workflow_signature(
+                        db, current_user, task, input_files, output_path, workflow
+                    )
+                    for task in task_data["tasks"]
+                ]
             )
         else:
             return celery_chain(
@@ -237,10 +243,12 @@ def create_workflow_signature(
                 return celery_chain(
                     task_signature,
                     celery_group(
-                        create_workflow_signature(
-                            db, current_user, t, input_files, output_path, workflow
-                        )
-                        for t in task_data["tasks"]
+                        [
+                            create_workflow_signature(
+                                db, current_user, t, input_files, output_path, workflow
+                            )
+                            for t in task_data["tasks"]
+                        ]
                     ),
                 )
             else:
@@ -370,6 +378,22 @@ def create_workflow(
     return create_workflow_in_db(db, new_workflow_db)
 
 
+def workflow_input_files(workflow: Workflow) -> list[dict]:
+    """The input-file dicts the workers receive for the workflow's own files."""
+    return [
+        {
+            "id": file.id,
+            "uuid": file.uuid.hex,
+            "display_name": file.display_name,
+            "extension": file.extension,
+            "data_type": file.data_type,
+            "mime_type": file.magic_mime,
+            "path": file.path,
+        }
+        for file in workflow.files
+    ]
+
+
 def run_workflow(
     db: Session,
     *,
@@ -386,18 +410,7 @@ def run_workflow(
     Returns:
         A Workflow instance representing the workflow that was run.
     """
-    input_files = [
-        {
-            "id": file.id,
-            "uuid": file.uuid.hex,
-            "display_name": file.display_name,
-            "extension": file.extension,
-            "data_type": file.data_type,
-            "mime_type": file.magic_mime,
-            "path": file.path,
-        }
-        for file in workflow.files
-    ]
+    input_files = workflow_input_files(workflow)
 
     output_path = workflow.folder.path
     if not os.path.exists(output_path):

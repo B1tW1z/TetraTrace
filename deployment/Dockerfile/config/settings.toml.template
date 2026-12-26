@@ -43,6 +43,9 @@ mode = "rw"
 # This can be used to mount data that should not be modified by OpenRelik but that has
 # files that can be mapped to OpenRelik files and read by the server and workers.
 # Example: A directory with disk images on a read-only remote filesystem.
+# TetraTrace: start.sh adds a ready-made [server.storage.providers.evidence] (path
+# /mnt/evidence, mode "ro") when the evidence share is enabled; see the README section
+# "Analyse evidence in place (read-only share)" and docker-compose.evidence.yml.
 # [server.storage.providers.read_only_storage]
 # display_name = "Read Only Storage"
 # description = "Read Only storage provider example"
@@ -83,6 +86,18 @@ jwt_header_default_access_expire_minutes = 5      # 5 minutes
 enabled = true
 require_approval = true
 default_role = "viewer"
+
+[auth.lockout]
+# Local sign-in lockout: after max_failures failed sign-ins for one username within
+# window_minutes, that username cannot sign in for lock_minutes (the password is not even
+# checked). Unknown usernames are treated the same. A successful sign-in resets the count;
+# admins can unlock early under Admin > Users (resetting the password also unlocks).
+# Lock events are in the audit log as login.locked / login.unlock. If this section is
+# missing, these values apply.
+enabled = true
+max_failures = 5
+window_minutes = 15
+lock_minutes = 15
 
 [auth.google]
 # Google OAuth authentication. You need to create credentials in a Google Cloud project:
@@ -153,9 +168,13 @@ public_access = false
 # certs_url = ""
 
 [ui]
-# data_types that will be rendered using unescaped HTML in a sandboxed iframe in the
-# frontend UI.
-allowed_data_types_preview = ["openrelik:hayabusa:html_report"]
+# data_types that will be rendered as HTML in a sandboxed iframe in the frontend UI.
+# The server still runs the HTML through an allowlist sanitiser (no scripts, styles,
+# forms or event handlers) and the iframe has no permissions, so this is a display
+# option, not a trust decision. The Hayabusa HTML report is the only worker output
+# that is HTML (data_type "openrelik:hayabusa:html"); the TetraTrace workers write
+# plain-text and Markdown reports, which are always shown escaped or rendered.
+allowed_data_types_preview = ["openrelik:hayabusa:html"]
 
 [experiments.agents]
 # Enable the Agent Development Kit (ADK) server.

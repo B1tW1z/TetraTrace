@@ -40,7 +40,7 @@ from datastores.sql.crud.workflow import (
 )
 from datastores.sql.database import get_db_connection
 from datastores.sql.models.role import Role
-from lib import workflow_utils
+from lib import task_control, workflow_utils
 from lib.pdf_report import build_workflow_pdf
 from lib.reporting_utils import create_workflow_report
 from lib.workflow_utils import TemplateNotFoundError, replace_uuids
@@ -368,7 +368,8 @@ async def get_workflow_status(
     has_failed_tasks = False
     has_non_terminal_tasks = False
 
-    for task in workflow.tasks:
+    # Tasks replaced by a retry are kept for the record but no longer count.
+    for task in task_control.current_tasks(workflow):
         has_any_tasks = True
         if task.status_short in FAILED_TASK_STATES:
             has_failed_tasks = True
@@ -389,6 +390,74 @@ async def get_workflow_status(
         "status": workflow_status,
         "tasks": workflow.tasks,
     }
+
+
+def _workflow_task_or_404(db: Session, folder_id: int, workflow_id: int, task_id: int):
+    """The workflow and task, checking that both belong to the folder in the path."""
+    workflow = get_workflow_from_db(db, workflow_id)
+    if not workflow:
+        raise HTTPException(status_code=404, detail="Workflow not found.")
+    folder = workflow.folder
+    if folder_id not in {workflow.folder_id, getattr(folder, "parent_id", None)}:
+        raise HTTPException(status_code=404, detail="Workflow not found in this folder.")
+    task = next((t for t in workflow.tasks if t.id == task_id), None)
+    if task is None:
+        raise HTTPException(status_code=404, detail="Task not found in this workflow.")
+    return workflow, task
+
+
+# Cancel a task that has not finished (TetraTrace).
+# /folders/{folder_id}/workflows/{workflow_id}/tasks/{task_id}/cancel
+@router.post("/{workflow_id}/tasks/{task_id}/cancel")
+@require_access(allowed_roles=[Role.EDITOR, Role.OWNER])
+async def cancel_task(
+    folder_id: int,
+    workflow_id: int,
+    task_id: int,
+    db: Session = Depends(get_db_connection),
+    current_user: schemas.User = Depends(get_current_active_user),
+) -> schemas.TaskControlResponse:
+    """Stop a pending or running task and the tasks waiting on its output.
+
+    The Celery task is revoked with terminate=True; the task and its unfinished
+    descendants are marked REVOKED with "Cancelled by <user>." in status_detail.
+    Returns 409 if the task has already finished.
+    """
+    workflow, task = _workflow_task_or_404(db, folder_id, workflow_id, task_id)
+    try:
+        cancelled = task_control.cancel_task(
+            db, workflow, task, current_user.username, workflow_utils.celery_app
+        )
+    except task_control.TaskControlError as error:
+        raise HTTPException(status_code=status.HTTP_409_CONFLICT, detail=str(error))
+    return {"workflow_id": workflow.id, "tasks": cancelled}
+
+
+# Retry a failed or cancelled task (TetraTrace).
+# /folders/{folder_id}/workflows/{workflow_id}/tasks/{task_id}/retry
+@router.post("/{workflow_id}/tasks/{task_id}/retry")
+@require_access(allowed_roles=[Role.EDITOR, Role.OWNER])
+async def retry_task(
+    folder_id: int,
+    workflow_id: int,
+    task_id: int,
+    db: Session = Depends(get_db_connection),
+    current_user: schemas.User = Depends(get_current_active_user),
+) -> schemas.TaskControlResponse:
+    """Run a failed or cancelled task again, with its children, on the same input.
+
+    Returns the new tasks. The workflow's spec_json now points at them, so reload the
+    workflow to refresh the task tree. Returns 409 if the task cannot be retried
+    (still running, parent did not finish, worker not running, inside a chord).
+    """
+    workflow, task = _workflow_task_or_404(db, folder_id, workflow_id, task_id)
+    try:
+        new_tasks = task_control.retry_task(
+            db, workflow, task, current_user, workflow_utils.celery_app
+        )
+    except task_control.TaskControlError as error:
+        raise HTTPException(status_code=status.HTTP_409_CONFLICT, detail=str(error))
+    return {"workflow_id": workflow.id, "tasks": new_tasks}
 
 
 # Get all workflow templates

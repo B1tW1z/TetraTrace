@@ -166,9 +166,16 @@ output of one step is the input of the next.
 | Suspicious document | Office/PDF active content + YARA + ClamAV + IOCs |
 | Log review | Log rules (Linux, Windows EVTX, web) + IOCs |
 | Disk deep dive (extras) | Partitions; Extraction (logs, executables, documents, email), then Hayabusa, capa and every TetraTrace analyser on them; Plaso super-timeline |
+| Windows artefacts with EZ Tools (extras) | Extraction pulls the SYSTEM hive, `.lnk` files and Recycle Bin `$I` files out of a Windows image; AppCompatCacheParser (Shimcache), LECmd and RBCmd parse them to CSV |
+| Strings and FLOSS (extras) | For executables: strings (ASCII and UTF-16), FLOSS (stack and decoded strings), capa, YARA and PE checks, IOCs |
+| bulk_extractor (extras) | bulk_extractor carves e-mail addresses, URLs, domains, card numbers, packets and more from a disk or memory image; the IOC extractor then runs on its feature files |
 
-The deep dive needs the upstream workers (the default `start.sh`, or `--extras`). If they
-were not running, run `start.sh` again later and the template is added then.
+Every template also runs the metadata worker (ExifTool) on the evidence. The `(extras)`
+templates need the upstream workers (the default `start.sh`, or `--extras`). If they
+were not running, run `start.sh` again later and the templates are added then (or
+`docker exec tetratrace-server python admin.py seed-templates`). An EZ Tools step that
+finds nothing to parse (e.g. a Linux image, or no Recycle Bin files) ends as failed with
+"No input files provided"; the other steps are unaffected.
 
 ## Running an analysis
 
@@ -204,6 +211,13 @@ Notes:
 - Each task also returns a summary with a priority. The workflow view shows it, and the
   task's stamp reads **Flagged** for high-priority findings and **Failed** when the tool
   failed.
+- **Cancel and retry** (API; Editor or Owner on the folder):
+  `POST /api/v1/folders/{folder}/workflows/{workflow}/tasks/{task}/cancel` stops a pending
+  or running task (the worker process is terminated) together with the tasks waiting for
+  its output, and marks them REVOKED ("Cancelled by ..."). `.../tasks/{task}/retry` runs a
+  failed or cancelled task and the steps below it again with the same settings and the
+  same input; the earlier attempt stays in the workflow for the record. Retry needs the
+  parent step to have succeeded and works for workflows run with this version or later.
 
 ## Reports, renaming and time zones
 
@@ -270,14 +284,95 @@ screenshots of the case, each workflow and each report (see the scripts for usag
 | Plaso | Super-timeline of everything with a timestamp (log2timeline / psort) |
 | Extraction | Pulls artifacts out of disk images and archives, to feed the other workers |
 | Hayabusa | Sigma-based detections and timeline from Windows event logs (EVTX) |
-| EZ Tools | Eric Zimmerman's parsers: registry, prefetch, LNK, jump lists, MFT |
+| EZ Tools | Eric Zimmerman's AppCompatCacheParser (Shimcache), LECmd (LNK) and RBCmd (Recycle Bin) |
 | capa | What a binary can do, mapped to MITRE ATT&CK |
 | FLOSS | Strings, including deobfuscated and stack strings, from binaries |
 | bulk_extractor | Emails, URLs, credit card numbers and more from any data |
 | strings, grep | Plain strings and pattern search |
 
 Chain them in one workflow, for example: disk image, then Extraction, then Hayabusa on
-the event logs and the TetraTrace malware worker on the extracted executables.
+the event logs and the TetraTrace malware worker on the extracted executables. The
+`(extras)` templates above do this for common cases. Hayabusa's HTML report opens as a
+rendered page in the file view (sanitised, no scripts, in a sandboxed frame), set by
+`allowed_data_types_preview` in `config/settings.toml`.
+
+### Workers and queues
+
+The API already reports on the Celery workers (any signed-in user; an Admin tab in the UI
+is planned):
+
+| Endpoint (`/api/v1/taskqueue/...`) | Returns |
+|-------------------------------------|---------|
+| `GET tasks/registered` | Every task the running workers offer, with its config form |
+| `GET workers/ping/` | Which workers answer right now |
+| `GET workers/stats/` | Per-worker pool size, processed tasks, uptime |
+| `GET tasks/active/`, `tasks/scheduled/`, `tasks/reserved/`, `tasks/revoked/` | What each worker is running, waiting on or refusing |
+| `GET workers/configurations/`, `workers/reports/`, `queues/active/` | Worker settings, versions and the queues they listen on |
+
+Files that are SQLite or DuckDB databases (Plaso's `.plaso` storage files, uploaded browser
+history such as Chrome `History` or Firefox `places.sqlite`, Windows app databases) get a
+**SQL** tab in the file view: run read-only queries, see the schema, or let the local
+model draft a query (`POST /api/v1/files/{id}/sql/query`, `GET .../sql/schemas`).
+
+## Analyse evidence in place (read-only share)
+
+Large images do not have to be uploaded: TetraTrace can read them from a directory you
+mount read-only, and nothing is copied into `data/` or written to the share.
+
+1. Put the evidence in `deployment/Dockerfile/evidence-ro/` (git-ignored), or point
+   `TETRATRACE_EVIDENCE_DIR` at an existing directory or network mount:
+   `TETRATRACE_EVIDENCE_DIR=/mnt/cases ./start.sh --rebuild`.
+2. When that variable is set or `evidence-ro/` exists, `start.sh` adds
+   `docker-compose.evidence.yml`, which mounts the directory at `/mnt/evidence:ro` in the
+   server, the mediator and every worker, and adds this storage provider to
+   `config/settings.toml` (the commented `read_only_storage` example there is the same idea):
+
+   ```toml
+   [server.storage.providers.evidence]
+   display_name = "Evidence share (read-only)"
+   path = "/mnt/evidence"
+   mode = "ro"
+   ```
+
+   Use `--rebuild` (or restart the stack) the first time so every container gets the mount.
+   The mount has no SELinux relabel (`:z`), so the share is not touched; on SELinux hosts
+   label it yourself (`chcon -R -t container_file_t DIR`).
+3. Add files from it to a case folder (Editor or Owner on the folder; a UI picker is
+   planned):
+
+   ```bash
+   H="x-openrelik-access-token: $TOKEN"   # access token from your API key, see docs/API.md
+   curl -s -H "$H" localhost:8710/api/v1/storage/providers
+   curl -s -H "$H" "localhost:8710/api/v1/storage/providers/evidence/files?path=case-42"
+   curl -s -H "$H" -H 'content-type: application/json' \
+     -d '{"folder_id": 12, "paths": ["case-42/disk.E01"]}' \
+     localhost:8710/api/v1/storage/providers/evidence/import
+   ```
+
+   Each file becomes a normal file in the folder (size, type and hashes are recorded) whose
+   `storage_provider`/`storage_key` point at the original. Workflows, the file view and
+   downloads read it from the share. Deleting it, or purging deleted files, only removes the
+   reference, never the original. Paths outside the share (`..`, symlinks out) are refused.
+   Do not pick the evidence provider as a folder's storage: uploads cannot be written there.
+
+## Maintenance (retention)
+
+Deleted files keep their content on disk until they are purged. Admins can do that from the
+API (each call is in the audit log as `admin.change`) or the CLI; both use the same code
+and both default to a dry run in the API:
+
+```bash
+curl -s -H "$H" -H 'content-type: application/json' -d '{"retention": "30D", "dry_run": true}' \
+  localhost:8710/api/v1/maintenance/purge-deleted-files
+# {"dry_run": true, "matched_files": 12, "matched_bytes": 734003200, "purged_files": 0, "freed_bytes": 0, ...}
+curl -s -H "$H" -H 'content-type: application/json' -d '{"dry_run": true}' \
+  localhost:8710/api/v1/maintenance/soft-delete-empty-folders
+docker exec -it tetratrace-server python admin.py purge-deleted-files --older-than 30D
+docker exec -it tetratrace-server python admin.py soft-delete-empty-folders --dry-run
+```
+
+`retention` is `<number><unit>` with m (minutes), h, D/d, W/w, M (30 days) or Y; leave it
+out for no age limit. Send `"dry_run": false` to act.
 
 ## Troubleshooting
 

@@ -16,6 +16,9 @@ def registered(*names):
                 {"name": "filter", "type": "text"},
                 {"name": "plugin", "type": "text"},
                 {"name": "file_extensions", "type": "text"},
+                {"name": "filenames", "type": "text"},
+                {"name": "artifacts", "type": "artifacts"},
+                {"name": "output_format", "type": "select", "items": ["stdout", "csv"]},
             ],
         }
         for name in names
@@ -96,3 +99,73 @@ def test_every_template_includes_metadata():
 
     for template in tt.TEMPLATES:
         assert tt.METADATA in list(walk(template.steps)), template.name
+
+
+EXTRAS = BUILT_IN + registered(
+    "openrelik-worker-extraction.tasks.extract_archive",
+    tt.IMAGE_EXPORT,
+    tt.HAYABUSA,
+    tt.CAPA,
+    tt.PLASO,
+    tt.APPCOMPATCACHE,
+    tt.LECMD,
+    tt.RBCMD,
+    tt.STRINGS,
+    tt.FLOSS,
+    tt.BULK_EXTRACTOR,
+)
+NEW_EXTRAS = (
+    "TetraTrace: Windows artefacts with EZ Tools (extras)",
+    "TetraTrace: Strings and FLOSS (extras)",
+    "TetraTrace: bulk_extractor (extras)",
+)
+
+
+def _template(name):
+    return [t for t in tt.TEMPLATES if t.name == name][0]
+
+
+def test_new_extras_templates_need_the_upstream_workers():
+    results = {t.name: reason for t, _, reason in tt.seed(set(), BUILT_IN)}
+    for name in NEW_EXTRAS:
+        assert results[name].startswith("skipped: worker openrelik-worker-")
+    with_extras = {t.name: reason for t, _, reason in tt.seed(set(), EXTRAS)}
+    assert all(reason == "created" for reason in with_extras.values())
+
+
+def test_every_template_runs_the_metadata_step():
+    for template in tt.TEMPLATES:
+        names = []
+
+        def walk(steps):
+            for step in steps:
+                names.append(step.task)
+                walk(step.then)
+
+        walk(template.steps)
+        assert tt.METADATA in names, template.name
+
+
+def test_eztools_template_feeds_each_parser_its_own_artefacts():
+    spec = tt.build_spec(_template(NEW_EXTRAS[0]), EXTRAS)
+    tasks = spec["workflow"]["tasks"]
+    extracts = [t for t in tasks if t["task_name"] == tt.IMAGE_EXPORT]
+    assert [c["tasks"][0]["task_name"] for c in extracts] == [tt.APPCOMPATCACHE, tt.LECMD, tt.RBCMD]
+    filters = [{o["name"]: o.get("value") for o in t["task_config"] if o.get("value")} for t in extracts]
+    assert filters[0] == {"filenames": "SYSTEM"}
+    assert filters[1] == {"file_extensions": "lnk"}
+    assert filters[2] == {"artifacts": ["WindowsRecycleBinMetadata"]}
+    lecmd = extracts[1]["tasks"][0]
+    assert {o["name"]: o.get("value") for o in lecmd["task_config"]}["output_format"] == "csv"
+    assert tasks[-1]["task_name"] == tt.METADATA
+
+
+def test_strings_and_bulk_extractor_templates():
+    strings = tt.build_spec(_template(NEW_EXTRAS[1]), EXTRAS)["workflow"]["tasks"]
+    assert [t["task_name"] for t in strings] == [
+        tt.STRINGS, tt.FLOSS, tt.CAPA, tt.MALWARE, tt.IOC, tt.METADATA
+    ]
+    bulk = tt.build_spec(_template(NEW_EXTRAS[2]), EXTRAS)["workflow"]["tasks"]
+    assert bulk[0]["task_name"] == tt.BULK_EXTRACTOR
+    assert [c["task_name"] for c in bulk[0]["tasks"]] == [tt.IOC]
+    assert bulk[1]["task_name"] == tt.METADATA
