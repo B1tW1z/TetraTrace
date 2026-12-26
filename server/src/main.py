@@ -27,6 +27,7 @@ from starlette.middleware.sessions import SessionMiddleware
 
 from api.v1 import admin_users as admin_users_v1
 from api.v1 import assistant as assistant_v1
+from api.v1 import endpoints as endpoints_v1
 from api.v1 import cases as cases_v1
 from api.v1 import configs as configs_v1
 from api.v1 import files as files_v1
@@ -293,6 +294,7 @@ api_v1.include_router(
     ],
 )
 api_v1.include_router(assistant_v1.public_router, prefix="/assistant", tags=["assistant"])
+api_v1.include_router(endpoints_v1.router, prefix="/endpoints", tags=["reference"])
 api_v1.include_router(
     assistant_v1.router,
     prefix="/assistant",
