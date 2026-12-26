@@ -98,6 +98,26 @@ Notes:
   task's stamp reads **Flagged** for high-priority findings and **Failed** when the tool
   failed.
 
+## More workers
+
+`./start.sh --extras` also starts ready-made OpenRelik workers from the upstream project
+(images are pulled on first use, several GB in total):
+
+| Worker | What it adds |
+|--------|--------------|
+| Plaso | Super-timeline of everything with a timestamp (log2timeline / psort) |
+| Extraction | Pulls artifacts out of disk images and archives, to feed the other workers |
+| Hayabusa | Sigma-based detections and timeline from Windows event logs (EVTX) |
+| EZ Tools | Eric Zimmerman's parsers: registry, prefetch, LNK, jump lists, MFT |
+| capa | What a binary can do, mapped to MITRE ATT&CK |
+| FLOSS | Strings, including deobfuscated and stack strings, from binaries |
+| bulk_extractor | Emails, URLs, credit card numbers and more from any data |
+| ExifTool | File metadata |
+| strings, grep | Plain strings and pattern search |
+
+Chain them in one workflow, for example: disk image, then Extraction, then Hayabusa on
+the event logs and the TetraTrace malware worker on the extracted executables.
+
 ## Troubleshooting
 
 ```bash

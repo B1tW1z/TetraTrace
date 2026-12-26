@@ -1,3 +1,12 @@
+# Shared settings for the optional upstream workers (see the end of services).
+x-extra-worker: &extra-worker
+  profiles: ["extra"]
+  restart: always
+  environment:
+    - REDIS_URL=redis://tetratrace-redis:6379
+  volumes:
+    - ./data:/usr/share/openrelik/data:z
+
 services:
   # -- Core services -----------------------------------------------------------------------
   tetratrace-server:
@@ -144,6 +153,70 @@ services:
     volumes:
       - ./data:/usr/share/openrelik/data:z
     command: "celery --app=src.app worker --task-events --concurrency=2 --loglevel=INFO -Q tetratrace-worker-malware"
+
+  # -- Extra upstream OpenRelik workers (optional) ---------------------------
+  # Started only with the "extra" profile: ./start.sh --extras
+  # (or COMPOSE_PROFILES=extra). Images come from the OpenRelik project; each
+  # listens on the queue named after its task prefix.
+  openrelik-worker-plaso:
+    <<: *extra-worker
+    container_name: openrelik-worker-plaso
+    image: ghcr.io/openrelik/openrelik-worker-plaso:${OPENRELIK_WORKER_PLASO_VERSION}
+    command: "celery --app=src.app worker --task-events --concurrency=1 --loglevel=INFO -Q openrelik-worker-plaso"
+
+  openrelik-worker-extraction:
+    <<: *extra-worker
+    container_name: openrelik-worker-extraction
+    image: ghcr.io/openrelik/openrelik-worker-extraction:${OPENRELIK_WORKER_EXTRACTION_VERSION}
+    command: "celery --app=src.tasks worker --task-events --concurrency=1 --loglevel=INFO -Q openrelik-worker-extraction"
+
+  openrelik-worker-hayabusa:
+    <<: *extra-worker
+    container_name: openrelik-worker-hayabusa
+    image: ghcr.io/openrelik-contrib/openrelik-worker-hayabusa:${OPENRELIK_WORKER_HAYABUSA_VERSION}
+    command: "celery --app=openrelik_worker_hayabusa.tasks worker --task-events --concurrency=1 --loglevel=INFO -Q openrelik-worker-hayabusa"
+
+  openrelik-worker-eztools:
+    <<: *extra-worker
+    container_name: openrelik-worker-eztools
+    image: ghcr.io/openrelik-contrib/openrelik-worker-eztools:${OPENRELIK_WORKER_EZTOOLS_VERSION}
+    command: "celery --app=src.tasks worker --task-events --concurrency=1 --loglevel=INFO -Q openrelik-worker-eztools"
+
+  openrelik-worker-capa:
+    <<: *extra-worker
+    container_name: openrelik-worker-capa
+    image: ghcr.io/openrelik/openrelik-worker-capa:${OPENRELIK_WORKER_CAPA_VERSION}
+    command: "celery --app=openrelik_worker_capa.tasks worker --task-events --concurrency=1 --loglevel=INFO -Q openrelik-worker-capa"
+
+  openrelik-worker-floss:
+    <<: *extra-worker
+    container_name: openrelik-worker-floss
+    image: ghcr.io/openrelik/openrelik-worker-floss:${OPENRELIK_WORKER_FLOSS_VERSION}
+    command: "celery --app=src.tasks worker --task-events --concurrency=1 --loglevel=INFO -Q openrelik-worker-floss"
+
+  openrelik-worker-bulkextractor:
+    <<: *extra-worker
+    container_name: openrelik-worker-bulkextractor
+    image: ghcr.io/openrelik/openrelik-worker-bulkextractor:${OPENRELIK_WORKER_BULKEXTRACTOR_VERSION}
+    command: "celery --app=src.tasks worker --task-events --concurrency=1 --loglevel=INFO -Q openrelik-worker-bulkextractor"
+
+  openrelik-worker-exif:
+    <<: *extra-worker
+    container_name: openrelik-worker-exif
+    image: ghcr.io/openrelik/openrelik-worker-exif:${OPENRELIK_WORKER_EXIF_VERSION}
+    command: "celery --app=src.tasks worker --task-events --concurrency=1 --loglevel=INFO -Q openrelik-worker-exif"
+
+  openrelik-worker-strings:
+    <<: *extra-worker
+    container_name: openrelik-worker-strings
+    image: ghcr.io/openrelik/openrelik-worker-strings:${OPENRELIK_WORKER_STRINGS_VERSION}
+    command: "celery --app=src.tasks worker --task-events --concurrency=1 --loglevel=INFO -Q openrelik-worker-strings"
+
+  openrelik-worker-grep:
+    <<: *extra-worker
+    container_name: openrelik-worker-grep
+    image: ghcr.io/openrelik/openrelik-worker-grep:${OPENRELIK_WORKER_GREP_VERSION}
+    command: "celery --app=src.tasks worker --task-events --concurrency=1 --loglevel=INFO -Q openrelik-worker-grep"
 
 # -- Volumes -----------------------------------------------------------------------
 volumes:

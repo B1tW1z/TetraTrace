@@ -5,6 +5,9 @@
 #                              running containers are left alone, stopped ones are started.
 #        ./start.sh --rebuild  Rebuild the UI and worker images and recreate all
 #                              containers. Use this after changing ui/ or workers/ code.
+#        ./start.sh --extras   Also start the optional upstream OpenRelik workers (Plaso,
+#                              Extraction, Hayabusa, EZ Tools, capa, FLOSS, bulk_extractor,
+#                              ExifTool, strings, grep). Combine with --rebuild if needed.
 #
 # The admin password is generated and printed on first run, or set it with:
 #        TETRATRACE_ADMIN_PASSWORD=... ./start.sh
@@ -16,12 +19,15 @@ set -euo pipefail
 cd "$(dirname "$0")"
 
 rebuild=false
-case "${1:-}" in
-  "") ;;
-  --rebuild) rebuild=true ;;
-  -h|--help) sed -n '2,14p' "$0" | sed 's/^# \{0,1\}//'; exit 0 ;;
-  *) echo "Unknown option: $1 (see --help)" >&2; exit 2 ;;
-esac
+profile_args=()
+for arg in "$@"; do
+  case "$arg" in
+    --rebuild) rebuild=true ;;
+    --extras) profile_args=(--profile extra) ;;
+    -h|--help) sed -n '2,17p' "$0" | sed 's/^# \{0,1\}//'; exit 0 ;;
+    *) echo "Unknown option: $arg (see --help)" >&2; exit 2 ;;
+  esac
+done
 
 # Docker Compose v2, else podman-compose, else legacy docker-compose.
 if docker compose version >/dev/null 2>&1; then
@@ -34,7 +40,7 @@ else
   echo "Need Docker with Compose v2, or Podman with podman-compose." >&2
   exit 1
 fi
-COMPOSE=("${COMPOSE_BIN[@]}" --env-file config_latest.env -f docker-compose_latest.yml)
+COMPOSE=("${COMPOSE_BIN[@]}" --env-file config_latest.env -f docker-compose_latest.yml ${profile_args[@]+"${profile_args[@]}"})
 
 # Read a fixed number of bytes first: tr | head would die of SIGPIPE under pipefail.
 random() { local s; s=$(head -c 1024 /dev/urandom | LC_ALL=C tr -dc "A-Za-z0-9"); printf "%s" "${s:0:$1}"; }
