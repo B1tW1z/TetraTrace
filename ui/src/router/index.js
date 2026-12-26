@@ -31,7 +31,7 @@ import Metrics from "@/views/Metrics.vue";
 import { useUserStore } from "@/stores/user";
 
 // Public pages (no sign-in): TetraTrace — b1tw1z:3
-export const PUBLIC_ROUTES = ["login", "welcome", "faq", "terms", "notFound", "serverError"];
+export const PUBLIC_ROUTES = ["login", "welcome", "faq", "terms", "apiDocs", "notFound", "serverError"];
 
 // Routes
 const routes = [
@@ -54,6 +54,11 @@ const routes = [
     path: "/terms",
     name: "terms",
     component: () => import("@/views/Terms.vue"),
+  },
+  {
+    path: "/api",
+    name: "apiDocs",
+    component: () => import("@/views/ApiDocs.vue"),
   },
   {
     path: "/error",

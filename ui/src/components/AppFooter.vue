@@ -1,11 +1,12 @@
 <!-- TetraTrace — b1tw1z:3 -->
-<!-- Slim footer on every signed-in page: the signature and links to the FAQ and terms. -->
+<!-- Slim footer on every signed-in page: the signature and links to the FAQ, terms and API docs. -->
 <template>
   <footer class="tt-footer">
     <span class="sig">TetraTrace · made by <b>b1tw1z:3</b></span>
     <nav aria-label="Help">
       <router-link :to="{ name: 'faq' }">FAQ</router-link>
       <router-link :to="{ name: 'terms' }">Terms</router-link>
+      <router-link :to="{ name: 'apiDocs' }">API</router-link>
       <a href="#" @click.prevent="$emit('open-assistant')">Assistant <kbd>?</kbd></a>
     </nav>
   </footer>

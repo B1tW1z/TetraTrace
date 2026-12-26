@@ -35,6 +35,15 @@ limitations under the License.
           @click="showApiKeysForm = true"
           >Create API key</v-btn
         >
+        <!-- TetraTrace — b1tw1z:3: how to use a key, with curl recipes -->
+        <v-btn
+          variant="text"
+          class="text-none mt-5 ml-2"
+          prepend-icon="mdi-book-open-variant"
+          :to="{ name: 'apiDocs' }"
+          @click="showApiKeysDialog = false"
+          >API docs</v-btn
+        >
       </v-card-text>
 
       <div v-if="showApiKeysForm" class="pa-4">

@@ -27,6 +27,20 @@ const DASH = {
   ],
 };
 
+// The API card loads the endpoint list with plain axios.
+vi.mock("axios", () => ({
+  default: {
+    get: vi.fn(() =>
+      Promise.resolve({
+        data: [
+          { tag: "files", name: "Evidence and files", description: "", endpoints: [{ method: "GET", path: "/api/v1/files/1", summary: "", access: "signed in" }] },
+          { tag: "cases", name: "Case tools", description: "", endpoints: [{ method: "GET", path: "/api/v1/cases/1/timeline", summary: "", access: "signed in" }, { method: "GET", path: "/api/v1/cases/1/custody", summary: "", access: "signed in" }] },
+        ],
+      }),
+    ),
+  },
+}));
+
 vi.mock("@/RestApiClient", () => ({
   default: {
     getDashboard: vi.fn(() => Promise.resolve(DASH)),
@@ -92,5 +106,14 @@ describe("HomeDashboard", () => {
     const btn = wrapper.findAll("button").find((b) => b.text() === "New case");
     await btn.trigger("click");
     expect(wrapper.emitted("new-case")).toHaveLength(1);
+  });
+
+  it("shows the API card with the endpoint total and categories", async () => {
+    const wrapper = await mountDash();
+    const card = wrapper.find(".tt-apicard");
+    expect(card.find(".total").text()).toContain("3");
+    expect(card.findAll(".cat .name").map((n) => n.text())).toEqual(["Case tools", "Evidence and files"]);
+    expect(card.text()).toContain("Endpoints by category");
+    expect(card.text()).toContain("Your API keys");
   });
 });

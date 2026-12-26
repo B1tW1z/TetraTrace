@@ -10,6 +10,7 @@
     <span class="sp"></span>
     <nav aria-label="Footer">
       <router-link :to="{ name: 'faq' }">FAQ</router-link>
+      <router-link :to="{ name: 'apiDocs' }">API</router-link>
       <router-link :to="{ name: 'terms' }">Terms</router-link>
       <a :href="githubUrl" target="_blank" rel="noopener">GitHub</a>
     </nav>

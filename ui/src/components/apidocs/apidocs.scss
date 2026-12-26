@@ -1,0 +1,357 @@
+// TetraTrace — b1tw1z:3
+// Layout for the API page (/api): hero band, sticky side nav, guide sections
+// and the endpoint reference. Tokens come from public.scss (.tt-public).
+
+.tt-apidocs {
+  .band {
+    background: var(--hover);
+    padding: 52px var(--pad) 30px;
+    border-bottom: 1px solid var(--line);
+  }
+
+  .hero {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) 420px;
+    gap: 48px;
+    align-items: end;
+  }
+
+  h1 {
+    font-size: clamp(56px, 7vw, 96px);
+    font-weight: 800;
+    letter-spacing: -0.04em;
+    line-height: 0.95;
+    margin-top: 18px;
+  }
+
+  .lead {
+    font-size: 18px;
+    line-height: 1.55;
+    max-width: 60ch;
+    margin-top: 16px;
+    color: var(--ink);
+  }
+
+  .base {
+    display: flex;
+    align-items: stretch;
+    margin-top: 22px;
+    max-width: 640px;
+    border: 2px solid var(--ink);
+    background: var(--surface);
+
+    .lbl {
+      display: flex;
+      align-items: center;
+      padding: 0 12px;
+      font: 600 11px var(--tt-font-mono);
+      letter-spacing: 0.1em;
+      text-transform: uppercase;
+      background: var(--ink);
+      color: var(--bg);
+    }
+
+    code {
+      flex: 1;
+      min-width: 0;
+      padding: 12px 14px;
+      font: 500 15px var(--tt-font-mono);
+      background: none;
+      overflow-x: auto;
+      white-space: nowrap;
+    }
+
+    button {
+      border: 0;
+      border-left: 1px solid var(--line);
+      background: none;
+      color: var(--ink);
+      padding: 0 14px;
+      font: 500 12.5px var(--tt-font-mono);
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+
+      &:hover {
+        background: var(--hover);
+      }
+    }
+  }
+
+  .cta {
+    display: flex;
+    gap: 10px;
+    flex-wrap: wrap;
+    margin-top: 18px;
+  }
+
+  .facts {
+    border: 1px solid var(--ink);
+    background: var(--surface);
+
+    dl {
+      margin: 0;
+    }
+
+    dl > div {
+      display: flex;
+      justify-content: space-between;
+      gap: 12px;
+      padding: 11px 16px;
+      border-bottom: 1px solid var(--line);
+      font-size: 14.5px;
+
+      &:last-child {
+        border-bottom: 0;
+      }
+    }
+
+    dt {
+      color: var(--muted);
+    }
+
+    dd {
+      margin: 0;
+      font: 500 13.5px var(--tt-font-mono);
+      text-align: right;
+    }
+  }
+
+  .facts-h {
+    font: 600 11.5px var(--tt-font-mono);
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    padding: 10px 16px;
+    background: var(--ev);
+    color: var(--onev);
+  }
+
+  .finder {
+    display: flex;
+    align-items: flex-end;
+    gap: 20px;
+    flex-wrap: wrap;
+    margin-top: 10px;
+
+    .tt-search {
+      flex: 1 1 420px;
+    }
+  }
+
+  .res {
+    font: 500 13px var(--tt-font-mono);
+    color: var(--muted);
+    margin-top: 12px;
+    min-height: 20px;
+  }
+
+  .cats {
+    display: flex;
+    gap: 8px;
+    flex-wrap: wrap;
+    padding-bottom: 8px;
+  }
+
+  // Two columns: sticky nav and content.
+  .layout {
+    display: grid;
+    grid-template-columns: 236px minmax(0, 1fr);
+    gap: 56px;
+    padding: 40px var(--pad) 88px;
+    align-items: start;
+  }
+
+  .side {
+    position: sticky;
+    top: 92px;
+    max-height: calc(100vh - 110px);
+    overflow-y: auto;
+    padding-right: 6px;
+    font-size: 14.5px;
+
+    .grp {
+      font: 600 11.5px var(--tt-font-mono);
+      letter-spacing: 0.1em;
+      text-transform: uppercase;
+      color: var(--muted);
+      margin: 0 0 8px;
+    }
+
+    .grp + ul,
+    ul + .grp {
+      margin-top: 0;
+    }
+
+    ul {
+      list-style: none;
+      padding: 0;
+      margin: 0 0 26px;
+      border-top: 2px solid var(--ink);
+    }
+
+    a {
+      display: flex;
+      justify-content: space-between;
+      gap: 8px;
+      padding: 7px 8px;
+      border-bottom: 1px solid var(--line);
+      text-decoration: none;
+      color: var(--ink);
+
+      &:hover {
+        background: var(--hover);
+      }
+
+      &.on {
+        box-shadow: inset 3px 0 0 var(--ev);
+        background: var(--hover);
+        font-weight: 600;
+      }
+
+      &.dim {
+        color: var(--muted);
+      }
+    }
+
+    .n {
+      font: 500 12px var(--tt-font-mono);
+      color: var(--muted);
+    }
+  }
+
+  section.sec {
+    scroll-margin-top: 92px;
+
+    & + section.sec {
+      margin-top: 72px;
+    }
+  }
+
+  .sec-h {
+    display: flex;
+    align-items: baseline;
+    gap: 14px;
+    flex-wrap: wrap;
+    margin: 10px 0 20px;
+
+    h2 {
+      font-size: 34px;
+      font-weight: 800;
+      letter-spacing: -0.02em;
+    }
+
+    p {
+      color: var(--muted);
+      font-size: 15px;
+    }
+  }
+
+  .tag-group {
+    scroll-margin-top: 92px;
+
+    & + .tag-group {
+      margin-top: 40px;
+    }
+
+    h3 {
+      display: flex;
+      align-items: baseline;
+      gap: 10px;
+      font-size: 20px;
+      padding-bottom: 8px;
+      border-bottom: 2px solid var(--ink);
+
+      .n {
+        font: 500 13px var(--tt-font-mono);
+        color: var(--muted);
+      }
+    }
+  }
+
+  .state {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    color: var(--muted);
+    font: 500 13px var(--tt-font-mono);
+  }
+
+  .empty {
+    border: 1px dashed var(--line);
+    padding: 28px;
+    color: var(--muted);
+  }
+
+  .filtered-note {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    flex-wrap: wrap;
+    border-left: 3px solid var(--ev);
+    padding: 6px 0 6px 14px;
+    margin-bottom: 28px;
+    font-size: 14.5px;
+    color: var(--muted);
+
+    button {
+      background: none;
+      border: 1px solid var(--line);
+      color: var(--ink);
+      padding: 4px 10px;
+      font: inherit;
+      font-size: 13px;
+      cursor: pointer;
+    }
+  }
+
+  @media (max-width: 1200px) {
+    .hero {
+      grid-template-columns: minmax(0, 1fr);
+      gap: 28px;
+    }
+    .facts {
+      max-width: 640px;
+    }
+  }
+
+  @media (max-width: 1000px) {
+    .layout {
+      grid-template-columns: minmax(0, 1fr);
+      gap: 24px;
+    }
+    .side {
+      position: static;
+      max-height: none;
+    }
+  }
+}
+
+// Plain data table for the API page.
+.tt-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 14px;
+
+  th {
+    text-align: left;
+    font: 600 11px var(--tt-font-mono);
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    color: var(--muted);
+    padding: 8px 10px 8px 0;
+    border-bottom: 2px solid var(--ink);
+  }
+
+  td {
+    padding: 9px 10px 9px 0;
+    border-bottom: 1px solid var(--line);
+    vertical-align: top;
+  }
+
+  td code {
+    background: var(--sl);
+    padding: 1px 5px;
+    font-size: 12.5px;
+  }
+}

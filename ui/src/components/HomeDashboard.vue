@@ -186,6 +186,9 @@
         </ul>
       </section>
     </div>
+
+    <!-- The API: size, largest categories, links to the list and to keys -->
+    <api-dashboard-card class="mt-5" />
   </div>
 </template>
 
@@ -195,13 +198,14 @@ import { useUserSettings } from "@/composables/useUserSettings";
 import { useUserStore } from "@/stores/user";
 import { formatInZone, zoneName } from "@/utils/timeZone";
 import VerdictStamp from "@/components/VerdictStamp.vue";
+import ApiDashboardCard from "@/components/apidocs/ApiDashboardCard.vue";
 import SeverityTag from "@/components/case/SeverityTag.vue";
 import { caseVerdict, downloadUrl, priorityLevel, shortTask, shortWhen } from "@/components/case/caseUtils";
 import dayjs from "dayjs";
 
 export default {
   name: "HomeDashboard",
-  components: { VerdictStamp, SeverityTag },
+  components: { VerdictStamp, SeverityTag, ApiDashboardCard },
   emits: ["new-case"],
   setup() {
     const { settings } = useUserSettings();

@@ -9,7 +9,7 @@ import { createRouter, createMemoryHistory } from "vue-router";
 
 const Stub = { template: "<div></div>" };
 
-export async function mountPublic(component, { path = "/", props = {} } = {}) {
+export async function mountPublic(component, { path = "/", props = {}, plugins = [] } = {}) {
   const vuetify = createVuetify({ components, directives });
   const router = createRouter({
     history: createMemoryHistory(),
@@ -19,13 +19,14 @@ export async function mountPublic(component, { path = "/", props = {} } = {}) {
       { path: "/login", name: "login", component: Stub },
       { path: "/faq", name: "faq", component: Stub },
       { path: "/terms", name: "terms", component: Stub },
+      { path: "/api", name: "apiDocs", component: Stub },
       { path: "/error", name: "serverError", component: Stub },
       { path: "/:pathMatch(.*)*", name: "notFound", component: Stub },
     ],
   });
   router.push(path);
   await router.isReady();
-  const wrapper = mount(component, { props, global: { plugins: [vuetify, router] } });
+  const wrapper = mount(component, { props, global: { plugins: [vuetify, router, ...plugins] } });
   await flushPromises();
   return { wrapper, router };
 }

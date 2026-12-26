@@ -665,9 +665,10 @@ export default {
         });
     });
   },
-  async createUserApiKey(displayName, expireMinutes) {
+  async createUserApiKey(displayName, expireMinutes, description = "") {
     const requestBody = {
       display_name: displayName,
+      description: description,
       expire_minutes: expireMinutes,
     };
     return new Promise((resolve, reject) => {

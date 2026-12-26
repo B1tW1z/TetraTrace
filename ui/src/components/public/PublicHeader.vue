@@ -25,8 +25,11 @@
         <v-btn variant="text" :href="githubUrl" target="_blank" rel="noopener" prepend-icon="mdi-github"
           >GitHub</v-btn
         >
-        <v-btn variant="outlined" class="tt-outline" :to="requestAccess">Request access</v-btn>
-        <v-btn variant="flat" color="primary" :to="{ name: 'login' }">Sign in</v-btn>
+        <v-btn v-if="signedIn" variant="flat" color="primary" :to="{ name: 'home' }">Open the app</v-btn>
+        <template v-else>
+          <v-btn variant="outlined" class="tt-outline" :to="requestAccess">Request access</v-btn>
+          <v-btn variant="flat" color="primary" :to="{ name: 'login' }">Sign in</v-btn>
+        </template>
       </div>
       <v-btn
         class="menu-btn"
@@ -46,8 +49,13 @@
         <a :href="githubUrl" target="_blank" rel="noopener">GitHub</a>
       </nav>
       <div class="menu-acts">
-        <v-btn variant="flat" color="primary" size="large" block :to="{ name: 'login' }">Sign in</v-btn>
-        <v-btn variant="outlined" class="tt-outline" size="large" block :to="requestAccess">Request access</v-btn>
+        <v-btn v-if="signedIn" variant="flat" color="primary" size="large" block :to="{ name: 'home' }"
+          >Open the app</v-btn
+        >
+        <template v-else>
+          <v-btn variant="flat" color="primary" size="large" block :to="{ name: 'login' }">Sign in</v-btn>
+          <v-btn variant="outlined" class="tt-outline" size="large" block :to="requestAccess">Request access</v-btn>
+        </template>
       </div>
     </div>
   </header>
@@ -61,6 +69,8 @@ export default {
   props: {
     // Which link to mark as current: "faq", or a landing section id.
     active: { type: String, default: "" },
+    // Pages that know the visitor is signed in swap Sign in for Open the app.
+    signedIn: { type: Boolean, default: false },
   },
   data: () => ({
     menuOpen: false,
@@ -72,6 +82,7 @@ export default {
       { label: "Templates", key: "templates", to: { name: "welcome", hash: "#templates" } },
       { label: "Privacy", key: "privacy", to: { name: "welcome", hash: "#privacy" } },
       { label: "FAQ", key: "faq", to: { name: "faq" } },
+      { label: "API", key: "api", to: { name: "apiDocs" } },
     ],
   }),
   watch: {
