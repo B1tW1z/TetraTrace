@@ -5,7 +5,7 @@ Working list from the full review (2026-12-26). `[x]` done, `[ ]` open, `[~]` pa
 ## Security and broken behaviour
 - [x] Remove committed session/JWT secrets from `deployment/Dockerfile/config/settings.toml`; `start.sh` generates them on first run (and rotates the leaked ones)
 - [x] Postgres password generated on first run instead of the fixed `openrelik`
-- [ ] The old secrets are still in git history: rotate them on every running install (start.sh does this) and consider rewriting history
+- [ ] The old secrets are still in git history: start.sh rotates them on running installs; history rewrite pending
 - [x] Remove the stale `deployment/docker/` copy (its workers listened on `openrelik-worker-*` queues, so tasks never ran)
 - [x] `start.sh`: changing `TETRATRACE_ADMIN_PASSWORD` on re-run updates the admin password
 - [x] `start.sh`: use podman-compose when Docker Compose v2 is missing
@@ -37,7 +37,7 @@ Working list from the full review (2026-12-26). `[x]` done, `[ ]` open, `[~]` pa
 
 ## Workflows (n8n-style, end to end)
 - [x] Node canvas is the default editor; n8n-style cards, icon tile per worker kind, dotted grid, status edges, stamps
-- [ ] Seed ready-made end-to-end templates: disk image -> Extraction -> Hayabusa + malware -> Plaso timeline; memory triage; PCAP triage
+- [x] Ready-made templates seeded by start.sh: disk triage, memory triage, network triage, disk deep dive (extraction -> Hayabusa + malware + capa, Plaso)
 - [ ] Node palette grouped by stage (acquire, extract, analyse, timeline) instead of one flat task list
 - [ ] Grid that pans with the canvas; minimap; keyboard shortcuts
 
@@ -48,15 +48,28 @@ Working list from the full review (2026-12-26). `[x]` done, `[ ]` open, `[~]` pa
 - [ ] Rename leftover `openrelik-*` localStorage keys (needs a migration so saved settings survive)
 - [ ] Fix pre-existing lint errors so `yarn lint` can run in CI
 
-## Accounts and RBAC (needs own server image or a side service)
-- [ ] User management API and admin page (create, disable, reset password, invite)
-- [ ] Platform roles (Admin, Lead, Analyst, Auditor) checked by one permission dependency
-- [ ] Audit log of who viewed, ran and downloaded what
-- [ ] Document OIDC (Keycloak/Authentik) setup for single sign-on
+## Accounts and RBAC
+- [x] Server image built from `server/` (and the mediator from the same image)
+- [x] Platform roles admin / lead / analyst / auditor / viewer; read-only roles enforced on every write API
+- [x] Self-registration ("Create account") with admin approval and a configurable default role
+- [x] Admin page: approve, change role, disable, reset password, create users
+- [x] Audit log of sign-ins, registrations, changes and evidence downloads, with its own tab
+- [x] `admin.py set-role` and `create-user --role`
+- [ ] Invite links and password reset by email
+- [ ] Hide upload/run buttons for read-only roles (the server already refuses them)
+- [ ] Audit file *views* in the UI (today only downloads and changes are logged)
+- [ ] Document OIDC (Keycloak/Authentik) setup for single sign-on, mapping IdP groups to roles
+
+## Install and start
+- [x] `install.sh` / `install.bat`: check dependencies, ask y/n before installing each
+- [x] `start.sh` / `start.bat`: start everything (with the upstream workers; `--minimal` without)
+- [ ] Signed release bundles (images pushed to GHCR) so a start does not need to build
 
 ## CI and repo
 - [x] CI: UI unit tests, start.sh syntax, compose validation, no-secrets check; stop building the unused vendored `server/`
 - [x] `e2e_test.py` uses the real sample names, streams uploads and doesn't write into `samples/`
 - [x] Remove Volatility 2 `memory_profiles/`
+- [x] WTFPL for TetraTrace's own work, NOTICE for the Apache-2.0 OpenRelik parts
+- [ ] Rewrite git history to drop the leaked secrets and force-push (planned at the end of this session)
 - [ ] Run `e2e_test.py` in CI against the full compose stack
 - [ ] Move sample binaries to Git LFS or generate them in CI

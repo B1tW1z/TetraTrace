@@ -43,14 +43,36 @@ jobs:
     - name: Build UI Image
       run: docker build -t tetratrace/ui:latest ui
 
-  # The server and mediator run from the upstream OpenRelik images (see
-  # deployment/Dockerfile/docker-compose_latest.yml), so server/ is not built here.
+  # The server and mediator images are built from server/ (roles, registration, audit
+  # log, templates on top of OpenRelik).
+  test-server:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: server
+    steps:
+    - uses: actions/checkout@v4
+    - uses: astral-sh/setup-uv@v5
+      with:
+        python-version: "3.12"
+    - name: Install libmagic
+      run: sudo apt-get update && sudo apt-get install -y libmagic1
+    - name: Unit tests
+      run: uv sync --locked --all-groups && cd src && uv run pytest -q tests
+
+  build-server:
+    runs-on: ubuntu-latest
+    steps:
+    - uses: actions/checkout@v4
+    - name: Build Server Image
+      run: docker build -t tetratrace/server:latest server
+
   check-deployment:
     runs-on: ubuntu-latest
     steps:
     - uses: actions/checkout@v4
     - name: Shell syntax
-      run: bash -n deployment/Dockerfile/start.sh
+      run: for f in deployment/Dockerfile/start.sh start.sh install.sh; do bash -n "$f"; done
     - name: Compose file is valid
       working-directory: deployment/Dockerfile
       run: POSTGRES_PASSWORD=ci docker compose --env-file config_latest.env -f docker-compose_latest.yml config --quiet

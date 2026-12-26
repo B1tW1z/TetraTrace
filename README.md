@@ -14,8 +14,9 @@ and four dedicated workers analyse it and return text reports.
 ## Architecture
 
 - **UI** (`ui/`, built locally): Vue 3 frontend at http://localhost:8711
-- **Server**: FastAPI backend at http://localhost:8710 (upstream `openrelik-server` image)
-- **Mediator**: tracks Celery task state and writes results to the database
+- **Server** (`server/`, built locally): FastAPI backend at http://localhost:8710. The
+  OpenRelik server plus TetraTrace roles, self-registration, audit log and workflow templates
+- **Mediator** (same image as the server): tracks Celery task state and writes results to the database
 - **Redis**: Celery message broker. **PostgreSQL**: application data
 - **Prometheus + metrics exporter**: task metrics
 - **Workers** (`workers/`, built locally): one container per forensic tool
@@ -26,17 +27,28 @@ prefix of its task name (e.g. `tetratrace-worker-disk.tasks.analyze` goes to
 
 ## Quick start
 
-Requires Docker with Compose v2 (Podman with podman-compose also works).
+| | Linux / macOS | Windows |
+|---|---|---|
+| 1. Check and install dependencies | `./install.sh` | `install.bat` |
+| 2. Start everything | `./start.sh` | `start.bat` |
 
-```bash
-cd deployment/Dockerfile
-./start.sh                                   # prints a generated admin password
-# or choose the password:
-TETRATRACE_ADMIN_PASSWORD='choose-one' ./start.sh
-```
+`install.sh` checks for a container engine (Docker with Compose v2, or Podman with
+podman-compose) and curl, and asks y/n before installing each missing one with your
+package manager (apt, dnf, zypper, pacman, apk or Homebrew; on NixOS it prints the
+configuration to add). `install.bat` does the same with winget and Docker Desktop.
+`./install.sh --check` only reports.
+
+`start.sh` / `start.bat` start **everything**, including the optional upstream workers
+(see [More workers](#more-workers)); add `--minimal` (`-Minimal` on Windows) to skip them.
+The first run prints the generated `admin` password; choose one with
+`TETRATRACE_ADMIN_PASSWORD='choose-one' ./start.sh`. Then open http://localhost:8711.
+
+The top-level scripts call `deployment/Dockerfile/start.sh`, which you can also run
+directly (`--extras` adds the upstream workers there).
 
 `start.sh` starts every container (building the UI and worker images only the first
-time), runs the database migrations and creates the `admin` user. It is safe to re-run:
+time), runs the database migrations, creates the `admin` user and adds the ready-made
+workflow templates. It is safe to re-run:
 running containers are left alone and stopped ones are started, and setting
 `TETRATRACE_ADMIN_PASSWORD` again changes the admin password. Then open
 http://localhost:8711 and log in as `admin`.
@@ -62,6 +74,51 @@ docker compose --env-file config_latest.env -f docker-compose_latest.yml up -d -
 docker exec tetratrace-server bash -c "cd /app/openrelik/datastores/sql && alembic upgrade head"
 docker exec tetratrace-server python admin.py create-user admin --password '...' --admin
 ```
+
+## Accounts and roles
+
+Sign in as `admin` and open **Admin** from the profile menu (top right).
+
+- **Create account**: the sign-in page offers it. New accounts get the `viewer` role and
+  stay inactive until an admin approves them under Admin > Users (pending accounts are
+  listed first). Configure it in `config/settings.toml` under `[auth.registration]`:
+  `enabled`, `require_approval` and `default_role` (never admin).
+- **Roles** apply across TetraTrace; folder sharing (Owner / Editor / Viewer) still
+  decides which cases someone can see.
+
+  | Role | Can |
+  |------|-----|
+  | admin | Everything, including users and the audit log |
+  | lead | Analyst rights plus reading the audit log |
+  | analyst | Create cases, upload evidence, build and run workflows (default for admin-created users) |
+  | auditor | Read-only access to shared cases, plus the audit log |
+  | viewer | Read-only access to shared cases (default for self-registered users) |
+
+- **Audit log** (Admin > Audit log): sign-ins (also failed ones), registrations, every
+  change made through the API and every evidence download, with user, time, address and
+  result. Readable by admins, leads and auditors.
+- From the command line: `docker exec tetratrace-server python admin.py set-role alice analyst --activate`,
+  or `create-user bob --role auditor`.
+
+The server is built from `server/`, which adds a database migration (roles and the audit
+log). Fresh installs get it from `start.sh`. An install whose database was already
+migrated by a newer upstream OpenRelik image than the code in `server/` cannot go back.
+
+## Ready-made workflows
+
+`start.sh` adds these templates. Select the evidence, open the **Create workflow** menu and pick one under **Templates**.
+Each one runs several workers on the same evidence, and the deep dive chains them: the
+output of one step is the input of the next.
+
+| Template | Steps |
+|----------|-------|
+| Disk image triage | Partitions and filesystems (auto) + YARA and PE scan of the whole image |
+| Memory triage | Windows triage with verdict + YARA scan of raw memory (credential dumpers, ...) |
+| Network triage | Full assessment + DNS pass + cleartext protocols (HTTP, FTP, Telnet) |
+| Disk deep dive (extras) | Partitions; Extraction, then Hayabusa + malware + capa on what was extracted; Plaso super-timeline |
+
+The deep dive needs the upstream workers (the default `start.sh`, or `--extras`). If they
+were not running, run `start.sh` again later and the template is added then.
 
 ## Running an analysis
 
@@ -125,6 +182,11 @@ docker ps --filter name=tetratrace          # all containers should be Up
 docker logs -f tetratrace-worker-memory     # worker logs
 curl -s localhost:8710/api/v1/taskqueue/tasks/registered   # needs a login/API key
 ```
+
+## License
+
+TetraTrace's own work is under the WTFPL (see `LICENSE`). It is built on OpenRelik, whose
+files keep their Apache 2.0 license: see `NOTICE`.
 
 ## Development
 
