@@ -8,7 +8,7 @@
 -->
 <template>
   <div class="tt-public tt-landing">
-    <PublicHeader :active="activeSection" />
+    <PublicHeader :active="activeSection" :signed-in="signedIn" />
 
     <main>
       <!-- Hero -->
@@ -26,8 +26,11 @@
             workflow, with a verdict on every task. On your own machine.
           </p>
           <div class="cta only-d">
-            <v-btn variant="flat" color="primary" height="50" class="big" :to="{ name: 'login' }">Sign in</v-btn>
-            <v-btn variant="outlined" class="tt-outline big" height="50" :to="requestAccess">Request access</v-btn>
+            <v-btn v-if="signedIn" variant="flat" color="primary" height="50" class="big" :to="{ name: 'home' }">Open dashboard</v-btn>
+            <template v-else>
+              <v-btn variant="flat" color="primary" height="50" class="big" :to="{ name: 'login' }">Sign in</v-btn>
+              <v-btn variant="outlined" class="tt-outline big" height="50" :to="requestAccess">Request access</v-btn>
+            </template>
             <v-btn variant="text" height="50" class="big" :href="githubUrl" target="_blank" rel="noopener" prepend-icon="mdi-github"
               >View on GitHub</v-btn
             >
@@ -63,8 +66,11 @@
         </div>
 
         <div class="mcta only-m">
-          <v-btn variant="flat" color="primary" height="52" block :to="{ name: 'login' }">Sign in</v-btn>
-          <v-btn variant="outlined" class="tt-outline" height="52" block :to="requestAccess">Request access</v-btn>
+          <v-btn v-if="signedIn" variant="flat" color="primary" height="52" block :to="{ name: 'home' }">Open dashboard</v-btn>
+          <template v-else>
+            <v-btn variant="flat" color="primary" height="52" block :to="{ name: 'login' }">Sign in</v-btn>
+            <v-btn variant="outlined" class="tt-outline" height="52" block :to="requestAccess">Request access</v-btn>
+          </template>
         </div>
         <div class="mfacts only-m">
           <span>11 workers</span>·<span>7 templates</span>·<span>WTFPL</span>·<a :href="githubUrl" target="_blank" rel="noopener">GitHub</a>
@@ -282,8 +288,11 @@
           <code>git clone {{ githubUrl }} &amp;&amp; ./start.sh</code>
         </div>
         <div class="cta-acts">
-          <v-btn variant="flat" class="btn-ink" height="50" :to="{ name: 'login' }">Sign in</v-btn>
-          <v-btn variant="outlined" color="#111315" height="50" :to="requestAccess">Request access</v-btn>
+          <v-btn v-if="signedIn" variant="flat" class="btn-ink" height="50" :to="{ name: 'home' }">Open dashboard</v-btn>
+          <template v-else>
+            <v-btn variant="flat" class="btn-ink" height="50" :to="{ name: 'login' }">Sign in</v-btn>
+            <v-btn variant="outlined" color="#111315" height="50" :to="requestAccess">Request access</v-btn>
+          </template>
           <v-btn variant="outlined" color="#111315" height="50" :href="githubUrl" target="_blank" rel="noopener" prepend-icon="mdi-github">GitHub</v-btn>
         </div>
       </section>
@@ -296,6 +305,7 @@
 <script>
 import "@/components/public/public.scss";
 import PublicHeader, { GITHUB_URL } from "@/components/public/PublicHeader.vue";
+import { checkSignedIn } from "@/components/public/signedIn";
 import PublicFooter from "@/components/public/PublicFooter.vue";
 import VerdictStamp from "@/components/VerdictStamp.vue";
 
@@ -324,6 +334,7 @@ export default {
   name: "Landing",
   components: { PublicHeader, PublicFooter, VerdictStamp },
   data: () => ({
+    signedIn: false,
     githubUrl: GITHUB_URL,
     requestAccess: { name: "login", query: { register: "1" } },
     hexDump: HEX_DUMP,
@@ -401,6 +412,7 @@ export default {
     },
   },
   mounted() {
+    checkSignedIn().then((yes) => (this.signedIn = yes));
     document.title = "TetraTrace · Every artefact. One case file.";
     this.reducedMotion = !!window.matchMedia?.("(prefers-reduced-motion: reduce)").matches;
     if (this.reducedMotion) {

@@ -6,7 +6,7 @@
 -->
 <template>
   <div class="tt-public tt-help">
-    <PublicHeader />
+    <PublicHeader :signed-in="signedIn" />
 
     <main>
       <div class="band">
@@ -115,6 +115,7 @@
 
 <script>
 import "@/components/public/public.scss";
+import { checkSignedIn } from "@/components/public/signedIn";
 import PublicHeader from "@/components/public/PublicHeader.vue";
 import PublicFooter from "@/components/public/PublicFooter.vue";
 import PublicSearch from "@/components/public/PublicSearch.vue";
@@ -253,6 +254,7 @@ export default {
   name: "Terms",
   components: { PublicHeader, PublicFooter, PublicSearch },
   data: () => ({
+    signedIn: false,
     sections: SECTIONS,
     query: "",
     topic: "",
@@ -285,6 +287,7 @@ export default {
     },
   },
   mounted() {
+    checkSignedIn().then((yes) => (this.signedIn = yes));
     document.title = "TetraTrace · Terms of use";
     const id = (this.$route?.hash || "").replace("#", "");
     if (id && this.sections.some((section) => section.id === id)) {

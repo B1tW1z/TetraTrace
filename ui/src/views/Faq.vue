@@ -7,7 +7,7 @@
 -->
 <template>
   <div class="tt-public tt-help">
-    <PublicHeader active="faq" />
+    <PublicHeader active="faq" :signed-in="signedIn" />
 
     <main>
       <div class="band">
@@ -139,6 +139,7 @@
 import axios from "axios";
 import settings from "@/settings";
 import "@/components/public/public.scss";
+import { checkSignedIn } from "@/components/public/signedIn";
 import PublicHeader, { GITHUB_URL } from "@/components/public/PublicHeader.vue";
 import PublicFooter from "@/components/public/PublicFooter.vue";
 import PublicSearch from "@/components/public/PublicSearch.vue";
@@ -150,6 +151,7 @@ export default {
   name: "Faq",
   components: { PublicHeader, PublicFooter, PublicSearch, LoadingScreen, VerdictStamp },
   data: () => ({
+    signedIn: false,
     githubUrl: GITHUB_URL,
     entries: [],
     loading: true,
@@ -194,6 +196,7 @@ export default {
     },
   },
   mounted() {
+    checkSignedIn().then((yes) => (this.signedIn = yes));
     document.title = "TetraTrace · FAQ";
     this.load();
   },
