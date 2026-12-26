@@ -37,8 +37,14 @@ TETRATRACE_ADMIN_PASSWORD='choose-one' ./start.sh
 
 `start.sh` starts every container (building the UI and worker images only the first
 time), runs the database migrations and creates the `admin` user. It is safe to re-run:
-running containers are left alone and stopped ones are started. Then open
+running containers are left alone and stopped ones are started, and setting
+`TETRATRACE_ADMIN_PASSWORD` again changes the admin password. Then open
 http://localhost:8711 and log in as `admin`.
+
+On first run `start.sh` also generates the secrets: the Postgres password in
+`secrets.env` and the session and JWT signing keys in `config/settings.toml` (made from
+`config/settings.toml.template`). Both files are git-ignored and readable only by you;
+keep them private. It uses Docker Compose v2 if present, otherwise `podman-compose`.
 
 After changing code in `ui/` or `workers/`, rebuild and recreate the containers with:
 
@@ -46,10 +52,12 @@ After changing code in `ui/` or `workers/`, rebuild and recreate the containers 
 ./start.sh --rebuild
 ```
 
-Manual equivalent:
+Manual equivalent (run `./start.sh` once first: it generates `secrets.env` and
+`config/settings.toml`):
 
 ```bash
 cd deployment/Dockerfile
+set -a; . ./secrets.env; set +a   # load POSTGRES_PASSWORD
 docker compose --env-file config_latest.env -f docker-compose_latest.yml up -d --build
 docker exec tetratrace-server bash -c "cd /app/openrelik/datastores/sql && alembic upgrade head"
 docker exec tetratrace-server python admin.py create-user admin --password '...' --admin

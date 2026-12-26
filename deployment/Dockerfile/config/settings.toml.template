@@ -1,3 +1,6 @@
+# Template for config/settings.toml. start.sh copies it on first run and fills in
+# the __PLACEHOLDERS__ with freshly generated secrets. Never commit the filled-in copy.
+
 [server]
 
 # This should be set to the URL of your backend server.
@@ -54,13 +57,13 @@ mode = "rw"
 
 [datastores.sqlalchemy]
 # Postgresql: postgresql://user:password@postgresserver/db
-database_url = "postgresql://openrelik:openrelik@tetratrace-postgres/openrelik"
+database_url = "postgresql://openrelik:__POSTGRES_PASSWORD__@tetratrace-postgres/openrelik"
 
 [auth]
 # Secret key for the Session middleware and JWT signing.
 # IMPORTANT: Create a random string, e.g: openssl rand -base64 32
-secret_session_key = "***REMOVED***"
-secret_jwt_key = "***REMOVED***"
+secret_session_key = "__SECRET_SESSION_KEY__"
+secret_jwt_key = "__SECRET_JWT_KEY__"
 
 # Algorithm to use for JWT.
 jwt_algorithm = "HS256"

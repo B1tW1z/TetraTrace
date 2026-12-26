@@ -8,6 +8,10 @@
 #
 # The admin password is generated and printed on first run, or set it with:
 #        TETRATRACE_ADMIN_PASSWORD=... ./start.sh
+# Setting it on a later run changes the existing admin's password.
+#
+# Secrets (database password, session and JWT keys) are generated on first run into
+# secrets.env and config/settings.toml. Both are git-ignored; keep them private.
 set -euo pipefail
 cd "$(dirname "$0")"
 
@@ -15,14 +19,65 @@ rebuild=false
 case "${1:-}" in
   "") ;;
   --rebuild) rebuild=true ;;
-  -h|--help) sed -n '2,11p' "$0" | sed 's/^# \{0,1\}//'; exit 0 ;;
+  -h|--help) sed -n '2,14p' "$0" | sed 's/^# \{0,1\}//'; exit 0 ;;
   *) echo "Unknown option: $1 (see --help)" >&2; exit 2 ;;
 esac
 
-COMPOSE=(docker compose --env-file config_latest.env -f docker-compose_latest.yml)
+# Docker Compose v2, else podman-compose, else legacy docker-compose.
+if docker compose version >/dev/null 2>&1; then
+  COMPOSE_BIN=(docker compose)
+elif command -v podman-compose >/dev/null 2>&1; then
+  COMPOSE_BIN=(podman-compose)
+elif command -v docker-compose >/dev/null 2>&1; then
+  COMPOSE_BIN=(docker-compose)
+else
+  echo "Need Docker with Compose v2, or Podman with podman-compose." >&2
+  exit 1
+fi
+COMPOSE=("${COMPOSE_BIN[@]}" --env-file config_latest.env -f docker-compose_latest.yml)
+
+# Read a fixed number of bytes first: tr | head would die of SIGPIPE under pipefail.
+random() { local s; s=$(head -c 1024 /dev/urandom | LC_ALL=C tr -dc "A-Za-z0-9"); printf "%s" "${s:0:$1}"; }
 
 mkdir -p data/postgresql config/prometheus
 
+# --- Secrets -------------------------------------------------------------------
+if [[ ! -f secrets.env ]]; then
+  if [[ -n "$(ls -A data/postgresql 2>/dev/null)" ]]; then
+    # Existing database from before secrets.env: Postgres only reads the password on
+    # first init, so keep the old default and warn instead of breaking the login.
+    pg_password=openrelik
+    echo "WARNING: existing database uses the old default password 'openrelik'." >&2
+    echo "         Change it in Postgres, then update POSTGRES_PASSWORD in secrets.env." >&2
+  else
+    pg_password="$(random 32)"
+  fi
+  umask 077
+  printf 'POSTGRES_PASSWORD=%s\n' "$pg_password" > secrets.env
+  umask 022
+  echo "Generated secrets.env"
+fi
+set -a
+# shellcheck source=/dev/null
+. ./secrets.env
+set +a
+
+# The session/JWT keys that used to be committed to git are public: rotate them.
+LEAKED_KEYS='***REMOVED***|***REMOVED***'
+if [[ ! -f config/settings.toml ]]; then
+  sed -e "s/__SECRET_SESSION_KEY__/$(random 64)/" \
+      -e "s/__SECRET_JWT_KEY__/$(random 64)/" \
+      -e "s/__POSTGRES_PASSWORD__/${POSTGRES_PASSWORD}/" \
+      config/settings.toml.template > config/settings.toml
+  chmod 600 config/settings.toml
+  echo "Generated config/settings.toml with new session and JWT keys"
+elif grep -Eq "$LEAKED_KEYS" config/settings.toml; then
+  sed -i -e "s/^secret_session_key = .*/secret_session_key = \"$(random 64)\"/" \
+         -e "s/^secret_jwt_key = .*/secret_jwt_key = \"$(random 64)\"/" config/settings.toml
+  echo "Rotated the session and JWT keys in config/settings.toml (everyone must sign in again)"
+fi
+
+# --- Containers ----------------------------------------------------------------
 if $rebuild; then
   echo "[1/4] Rebuilding images and recreating containers..."
   # --force-recreate is needed for podman-compose, which otherwise keeps running
@@ -45,9 +100,14 @@ echo "[3/4] Running database migrations..."
 
 echo "[4/4] Ensuring admin user exists..."
 if "${COMPOSE[@]}" exec -T tetratrace-server python admin.py user-details admin >/dev/null 2>&1; then
-  echo "User 'admin' already exists (reset with: docker exec tetratrace-server python admin.py change-password admin)."
+  if [[ -n "${TETRATRACE_ADMIN_PASSWORD:-}" ]]; then
+    "${COMPOSE[@]}" exec -T tetratrace-server python admin.py change-password admin --password "$TETRATRACE_ADMIN_PASSWORD" >/dev/null
+    echo "Updated the password of user 'admin'."
+  else
+    echo "User 'admin' already exists (change its password with: TETRATRACE_ADMIN_PASSWORD=... ./start.sh)."
+  fi
 else
-  password="${TETRATRACE_ADMIN_PASSWORD:-$(LC_ALL=C tr -dc 'A-Za-z0-9' </dev/urandom | head -c 16)}"
+  password="${TETRATRACE_ADMIN_PASSWORD:-$(random 16)}"
   "${COMPOSE[@]}" exec -T tetratrace-server python admin.py create-user admin --password "$password" --admin >/dev/null
   echo "Created user 'admin' with password: $password"
 fi
