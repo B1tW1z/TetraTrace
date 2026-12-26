@@ -71,7 +71,7 @@ describe("useUserSettings", () => {
     expect(settings.AIEnabled).toBe(true);
     expect(settings.AIFileSummaries).toBe(true);
     expect(settings.AIFileChat).toBe(true);
-    expect(settings.WorkflowEditor).toBe("old");
+    expect(settings.WorkflowEditor).toBe("new");
     expect(settings.WorkflowChordCreation).toBe(false);
   });
 

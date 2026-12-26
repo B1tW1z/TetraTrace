@@ -23,7 +23,7 @@ const defaultSettings = {
   AIFileSummaries: true,
   AIFileChat: true,
   AIWorkflowName: true,
-  WorkflowEditor: "old",
+  WorkflowEditor: "new", // node canvas (n8n-style); "old" is the tree view
   WorkflowChordCreation: false,
 };
 

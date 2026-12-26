@@ -214,6 +214,29 @@ describe("WorkflowNode.vue", () => {
       expect(wrapper.find(".alert-badge").exists()).toBe(true);
     });
 
+    it("shows a Failed stamp when the worker reports a tool failure", () => {
+      const failedToolNode = {
+        ...mockNode,
+        data: {
+          ...mockNode.data,
+          status_short: "SUCCESS",
+          output_files: [{ id: 1 }],
+          task_report: { summary: "FAILED: 1 of 1 image(s) could not be analysed" },
+        },
+      };
+      wrapper = createWrapper({ node: failedToolNode });
+      expect(wrapper.find(".tool-failed-badge").text()).toBe("Failed");
+    });
+
+    it("shows an icon tile for the worker kind", () => {
+      const diskNode = {
+        ...mockNode,
+        data: { ...mockNode.data, task_name: "tetratrace-worker-disk.tasks.analyze" },
+      };
+      wrapper = createWrapper({ node: diskNode });
+      expect(wrapper.find(".node-icon").classes()).toContain("kind-disk");
+    });
+
     it("displays running badge correctly", () => {
       const runningNode = {
         ...mockNode,

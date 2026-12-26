@@ -479,17 +479,19 @@ defineExpose({
   width: 100%;
   height: 100%;
   overflow: hidden;
+  /* n8n-style dotted grid */
+  background-color: rgb(var(--v-theme-background));
+  background-image: radial-gradient(
+    rgb(var(--v-theme-on-background), 0.16) 1px,
+    transparent 1.2px
+  );
+  background-size: 20px 20px;
 }
 
-.canvas-container.light-theme {
-  --accent-color: rgb(122, 128, 136);
-  --accent-rgb: 122, 128, 136;
-  --accent-glow: transparent;
-}
-
+.canvas-container.light-theme,
 .canvas-container.dark-theme {
-  --accent-color: rgb(87, 189, 232);
-  --accent-rgb: 87, 189, 232;
+  --accent-color: rgb(var(--v-theme-muted));
+  --accent-rgb: var(--v-theme-muted);
   --accent-glow: transparent;
 }
 

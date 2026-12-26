@@ -82,21 +82,31 @@ limitations under the License.
 
     <div class="content">
       <div class="title">
-        <span v-if="node.type !== 'Input'">
+        <span class="node-icon" :class="`kind-${workerKind.kind}`" aria-hidden="true">
+          <v-icon size="18">{{ workerKind.icon }}</v-icon>
+        </span>
+        <span v-if="node.type !== 'Input'" class="node-label">
           {{ node.label }}
         </span>
+        <span v-else class="node-label">Evidence</span>
 
         <span
           v-if="hasHighPriorityReport"
           class="alert-badge"
           title="High priority issues found"
-          >Alert</span
+          >Flagged</span
         >
         <span
           v-if="isSuccessNoOutput"
           class="no-output-badge"
           title="Task completed successfully but produced no output files"
           >No output</span
+        >
+        <span
+          v-if="isToolFailure"
+          class="alert-badge tool-failed-badge"
+          title="The tool failed inside the worker; open the report for its error output"
+          >Failed</span
         >
       </div>
 
@@ -323,6 +333,39 @@ const isSuccessNoOutput = computed(() => {
     props.node.data &&
     props.node.data.status_short === "SUCCESS" &&
     outputFileCount.value === 0
+  );
+});
+
+// Workers finish (keeping their FAILED report) when the tool fails; their task
+// report summary then starts with "FAILED:".
+const isToolFailure = computed(() => {
+  const data = props.node.data;
+  return !!(
+    data &&
+    data.status_short === "SUCCESS" &&
+    data.task_report &&
+    (data.task_report.summary || "").startsWith("FAILED")
+  );
+});
+
+// n8n-style icon tile: which kind of worker this node runs, from its task name
+// ("tetratrace-worker-disk.tasks.analyze" -> disk).
+const WORKER_KINDS = [
+  { match: "worker-disk", kind: "disk", icon: "mdi-harddisk" },
+  { match: "worker-network", kind: "network", icon: "mdi-lan" },
+  { match: "worker-memory", kind: "memory", icon: "mdi-memory" },
+  { match: "worker-malware", kind: "malware", icon: "mdi-bug-outline" },
+  { match: "worker-capa", kind: "malware", icon: "mdi-bug-outline" },
+  { match: "worker-floss", kind: "malware", icon: "mdi-format-quote-close" },
+  { match: "worker-plaso", kind: "timeline", icon: "mdi-timeline-clock-outline" },
+  { match: "worker-hayabusa", kind: "timeline", icon: "mdi-shield-search" },
+  { match: "worker-extraction", kind: "extract", icon: "mdi-package-variant" },
+];
+const workerKind = computed(() => {
+  if (props.node.type === "Input") return { kind: "input", icon: "mdi-folder-file-outline" };
+  const taskName = (props.node.data && props.node.data.task_name) || "";
+  return (
+    WORKER_KINDS.find((k) => taskName.includes(k.match)) || { kind: "other", icon: "mdi-cog-outline" }
   );
 });
 
@@ -945,5 +988,82 @@ onUnmounted(() => {
 .config-btn.is-configured {
   color: var(--accent-color);
   border-color: var(--accent-color);
+}
+
+/* ---- TetraTrace n8n-style node cards ---------------------------------- */
+.workflow-node {
+  border-radius: 6px;
+  background: rgb(var(--v-theme-surface));
+  border: 1px solid rgb(var(--v-theme-custom-border-color));
+  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.18);
+}
+.workflow-node:hover {
+  border-color: rgb(var(--v-theme-on-surface), 0.45);
+}
+.title {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-bottom: 8px;
+}
+.node-label {
+  flex: 1 1 0;
+  min-width: 0;
+  line-height: 1.25;
+}
+.node-icon {
+  flex: none;
+  width: 32px;
+  height: 32px;
+  border-radius: 4px;
+  display: grid;
+  place-items: center;
+  background: rgb(var(--node-kind), 0.16);
+  color: rgb(var(--node-kind));
+  border: 1px solid rgb(var(--node-kind), 0.45);
+}
+.kind-disk { --node-kind: var(--v-theme-evidence); }
+.kind-network { --node-kind: var(--v-theme-info); }
+.kind-memory { --node-kind: var(--v-theme-success); }
+.kind-malware { --node-kind: var(--v-theme-error); }
+.kind-timeline,
+.kind-extract { --node-kind: var(--v-theme-warning); }
+.kind-input,
+.kind-other { --node-kind: var(--v-theme-muted); }
+.light-theme .kind-disk {
+  /* yellow on white is too faint: use ink with a yellow tile */
+  background: rgb(var(--v-theme-evidence));
+  color: rgb(var(--v-theme-on-evidence));
+}
+.workflow-node.status-success {
+  border-left: 3px solid rgb(var(--v-theme-success));
+}
+.workflow-node.status-failure {
+  border-left: 3px solid rgb(var(--v-theme-error));
+}
+.workflow-node.status-progress {
+  border-left: 3px solid rgb(var(--v-theme-warning));
+}
+
+/* Findings badges read as evidence stamps, like VerdictStamp in the tree view. */
+.alert-badge,
+.no-output-badge {
+  background: transparent;
+  border: 2px solid currentColor;
+  border-radius: 2px;
+  font-family: var(--tt-font-mono);
+  font-weight: 500;
+  font-size: 0.62rem;
+  letter-spacing: 0.08em;
+  padding: 1px 5px;
+  transform: rotate(-3deg);
+  display: inline-block;
+}
+.alert-badge {
+  color: rgb(var(--v-theme-error));
+}
+.no-output-badge {
+  color: rgb(var(--v-theme-warning));
 }
 </style>
