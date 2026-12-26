@@ -82,10 +82,15 @@ elif grep -Eq "$LEAKED_KEYS" config/settings.toml; then
          -e "s/^secret_jwt_key = .*/secret_jwt_key = \"$(random 64)\"/" config/settings.toml
   echo "Rotated the session and JWT keys in config/settings.toml (everyone must sign in again)"
 fi
+# Installs from before self-registration existed: add the (enabled) section.
+if ! grep -q '^\[auth\.registration\]' config/settings.toml; then
+  printf '\n[auth.registration]\nenabled = true\nrequire_approval = true\ndefault_role = "viewer"\n' >> config/settings.toml
+  echo "Enabled self-registration (new accounts need admin approval) in config/settings.toml"
+fi
 
 # --- Containers ----------------------------------------------------------------
 if $rebuild; then
-  echo "[1/4] Rebuilding images and recreating containers..."
+  echo "[1/5] Rebuilding images and recreating containers..."
   # --force-recreate is needed for podman-compose, which otherwise keeps running
   # containers on the old image after a rebuild.
   "${COMPOSE[@]}" up -d --build --force-recreate
@@ -94,17 +99,17 @@ else
   "${COMPOSE[@]}" up -d
 fi
 
-echo "[2/4] Waiting for the server on http://localhost:8710 ..."
+echo "[2/5] Waiting for the server on http://localhost:8710 ..."
 for _ in $(seq 1 60); do
   curl -s -o /dev/null http://localhost:8710 && break
   sleep 2
 done
 curl -s -o /dev/null http://localhost:8710 || { echo "Server did not come up; check: docker logs tetratrace-server"; exit 1; }
 
-echo "[3/4] Running database migrations..."
+echo "[3/5] Running database migrations..."
 "${COMPOSE[@]}" exec -T tetratrace-server bash -c "cd /app/openrelik/datastores/sql && alembic upgrade head"
 
-echo "[4/4] Ensuring admin user exists..."
+echo "[4/5] Ensuring admin user exists..."
 if "${COMPOSE[@]}" exec -T tetratrace-server python admin.py user-details admin >/dev/null 2>&1; then
   if [[ -n "${TETRATRACE_ADMIN_PASSWORD:-}" ]]; then
     "${COMPOSE[@]}" exec -T tetratrace-server python admin.py change-password admin --password "$TETRATRACE_ADMIN_PASSWORD" >/dev/null
@@ -117,6 +122,15 @@ else
   "${COMPOSE[@]}" exec -T tetratrace-server python admin.py create-user admin --password "$password" --admin >/dev/null
   echo "Created user 'admin' with password: $password"
 fi
+
+echo "[5/5] Adding ready-made workflow templates..."
+# Templates are built from the tasks the workers register, so give them time to start.
+for _ in $(seq 1 20); do
+  seed_output="$("${COMPOSE[@]}" exec -T tetratrace-server python admin.py seed-templates 2>&1 || true)"
+  echo "$seed_output" | grep -q "skipped: worker tetratrace-" || break
+  sleep 6
+done
+echo "$seed_output" | grep -E "^TetraTrace:|template\(s\) created" | sed 's/^/  /'
 
 echo
 echo "TetraTrace is running: http://localhost:8711"

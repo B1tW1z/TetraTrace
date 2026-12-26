@@ -64,6 +64,11 @@ const routes = [
         component: Metrics,
         props: true,
       },
+      {
+        path: "/admin",
+        name: "admin",
+        component: () => import("@/views/Admin.vue"),
+      },
 
       {
         path: "/folder/:folderId",

@@ -24,6 +24,7 @@ from config import config
 from datastores.sql.crud.user import get_user_by_uuid_from_db
 from datastores.sql.database import get_db_connection
 from datastores.sql.models.user import User, UserApiKey
+from lib import platform_roles
 
 router = APIRouter()
 
@@ -222,6 +223,7 @@ async def get_current_user(
     access_token_from_cookie: str | None = Depends(access_token_cookie),
     access_token_from_header: str | None = Depends(access_token_header),
     db: Session = Depends(get_db_connection),
+    request: Request = None,
 ) -> User:
     """Retrieves the currently logged-in user from the request.
 
@@ -263,6 +265,10 @@ async def get_current_user(
     if not user:
         raise_credentials_exception(detail="No such user")
 
+    # Picked up by the audit log middleware in main.py.
+    if request is not None:
+        request.state.audit_user = (user.id, user.username)
+
     return user
 
 
@@ -282,6 +288,37 @@ async def get_current_active_user(
     """
     if not current_user.is_active:
         raise HTTPException(status_code=400, detail="Inactive user")
+    return current_user
+
+
+def enforce_platform_role(
+    request: Request,
+    current_user: schemas.User = Depends(get_current_active_user),
+) -> schemas.User:
+    """Refuses requests that change data from users with a read-only platform role.
+
+    Read-only roles (auditor, viewer) can still read everything their folder roles
+    allow, run searches and SQL queries over files, and manage their own API keys.
+    """
+    if platform_roles.is_write_request(request.method, request.url.path) and not (
+        platform_roles.can_write(current_user)
+    ):
+        raise HTTPException(
+            status_code=status.HTTP_403_FORBIDDEN,
+            detail=(
+                f"Your role ({platform_roles.effective_role(current_user)}) is read-only. "
+                "Ask an admin for the analyst role to make changes."
+            ),
+        )
+    return current_user
+
+
+def require_audit_reader(
+    current_user: schemas.User = Depends(get_current_active_user),
+) -> schemas.User:
+    """Allows admins, leads and auditors."""
+    if not platform_roles.can_read_audit_log(current_user):
+        raise HTTPException(status_code=403, detail="Your role cannot read the audit log")
     return current_user
 
 

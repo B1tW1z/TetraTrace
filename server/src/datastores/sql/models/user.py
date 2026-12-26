@@ -65,6 +65,10 @@ class User(BaseModel):
     is_active: Mapped[bool] = mapped_column(Boolean, default=True, index=True)
     is_admin: Mapped[bool] = mapped_column(Boolean, default=False, index=True)
     is_robot: Mapped[bool] = mapped_column(Boolean, default=False, index=True)
+    # TetraTrace platform role (see lib/platform_roles.py). is_admin still means admin.
+    role: Mapped[str] = mapped_column(
+        Unicode(32), default="analyst", server_default="analyst", index=True
+    )
 
     # Relationships
     folders: Mapped[List["Folder"]] = relationship(back_populates="user")

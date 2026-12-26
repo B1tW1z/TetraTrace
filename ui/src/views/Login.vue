@@ -42,6 +42,74 @@ limitations under the License.
     <!-- Sign-in form -->
     <section class="login-form">
       <div class="form-inner">
+        <!-- Create account (self-registration, if the server allows it) -->
+        <template v-if="mode === 'register'">
+          <h2 class="form-title">Create account</h2>
+          <p class="text-body-2 text-medium-emphasis mb-6">
+            {{
+              registration.require_approval
+                ? "An admin approves new accounts before they can sign in."
+                : "You can sign in as soon as the account exists."
+            }}
+          </p>
+          <v-alert v-if="registered" type="success" variant="tonal" class="mb-4">{{
+            registered
+          }}</v-alert>
+          <v-form v-else @submit.prevent="submitRegistration">
+            <v-text-field
+              v-model="reg.username"
+              label="Username"
+              prepend-inner-icon="mdi-account-outline"
+              variant="outlined"
+              class="mb-3"
+              autocomplete="username"
+              hint="3-64 characters: letters, digits, dot, dash, underscore"
+            ></v-text-field>
+            <v-text-field
+              v-model="reg.display_name"
+              label="Full name (optional)"
+              variant="outlined"
+              class="mb-3"
+              hide-details
+            ></v-text-field>
+            <v-text-field
+              v-model="reg.password"
+              label="Password"
+              type="password"
+              prepend-inner-icon="mdi-lock-outline"
+              variant="outlined"
+              class="mb-3"
+              autocomplete="new-password"
+              hint="At least 10 characters"
+            ></v-text-field>
+            <v-text-field
+              v-model="reg.confirm"
+              label="Repeat password"
+              type="password"
+              variant="outlined"
+              class="mb-4"
+              autocomplete="new-password"
+              :error-messages="reg.confirm && reg.confirm !== reg.password ? ['Passwords do not match'] : []"
+            ></v-text-field>
+            <v-btn
+              type="submit"
+              variant="flat"
+              size="large"
+              class="text-none"
+              block
+              color="primary"
+              :loading="registering"
+              :disabled="!canRegister"
+            >
+              Create account
+            </v-btn>
+          </v-form>
+          <v-btn variant="text" class="text-none mt-4 px-0" @click="mode = 'signin'"
+            >Back to sign in</v-btn
+          >
+        </template>
+
+        <template v-else>
         <h2 class="form-title">Sign in</h2>
         <p class="text-body-2 text-medium-emphasis mb-6">
           Use your investigator account.
@@ -105,6 +173,14 @@ limitations under the License.
         >
           {{ $filters.capitalizeFirstLetter(authMethod) }}
         </v-btn>
+        <p
+          v-if="registration.enabled && authMethods.includes('local')"
+          class="text-body-2 text-medium-emphasis mt-6"
+        >
+          New here?
+          <a href="#" class="create-link" @click.prevent="mode = 'register'">Create an account</a>
+        </p>
+        </template>
       </div>
     </section>
   </div>
@@ -124,6 +200,11 @@ export default {
       { name: "Memory", tool: "Volatility 3" },
       { name: "Malware", tool: "YARA + pefile" },
     ],
+    mode: "signin",
+    registration: { enabled: false, require_approval: true },
+    reg: { username: "", display_name: "", password: "", confirm: "" },
+    registering: false,
+    registered: "",
     username: "",
     password: "",
     showError: false,
@@ -131,6 +212,13 @@ export default {
     redirect_url: null,
   }),
   computed: {
+    canRegister() {
+      return (
+        this.reg.username.length >= 3 &&
+        this.reg.password.length >= 10 &&
+        this.reg.password === this.reg.confirm
+      );
+    },
     loginUrl() {
       return settings.apiServerUrl + "/login";
     },
@@ -139,6 +227,38 @@ export default {
     },
   },
   methods: {
+    async loadRegistrationInfo() {
+      try {
+        const response = await axios.get(`${settings.apiServerUrl}/auth/registration`, {
+          withCredentials: true,
+        });
+        this.registration = response.data;
+      } catch {
+        this.registration = { enabled: false, require_approval: true };
+      }
+    },
+    async submitRegistration() {
+      if (!this.canRegister) return;
+      this.registering = true;
+      try {
+        const response = await axios.post(
+          `${settings.apiServerUrl}/auth/register`,
+          {
+            username: this.reg.username,
+            password: this.reg.password,
+            display_name: this.reg.display_name || null,
+          },
+          { withCredentials: true }
+        );
+        this.registered = response.data.detail;
+        this.username = this.reg.username;
+        this.reg = { username: "", display_name: "", password: "", confirm: "" };
+      } catch (err) {
+        this.handleError(err);
+      } finally {
+        this.registering = false;
+      }
+    },
     async submitUsernamePassword() {
       if (!this.username || !this.password) {
         // Don't submit if username or password is empty
@@ -179,7 +299,8 @@ export default {
 
     handleError(err) {
       // Display error message to the user
-      this.error = err.response?.data?.detail || "An error occurred.";
+      const detail = err.response?.data?.detail;
+      this.error = (Array.isArray(detail) ? detail[0]?.msg : detail) || "An error occurred.";
       this.showError = true;
       // Clear password field after error
       this.password = "";
@@ -194,6 +315,7 @@ export default {
     },
   },
   mounted() {
+    this.loadRegistrationInfo();
     const theme = useTheme();
     if (localStorage.getItem("theme")) {
       theme.change(localStorage.getItem("theme"));
@@ -306,6 +428,10 @@ export default {
 .form-inner {
   width: 100%;
   max-width: 380px;
+}
+.create-link {
+  color: rgb(var(--v-theme-on-surface));
+  font-weight: 600;
 }
 .form-title {
   font-size: 28px;

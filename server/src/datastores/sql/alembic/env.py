@@ -16,6 +16,7 @@ from datastores.sql.models.folder import Folder, FolderAttribute, FolderSummary
 from datastores.sql.models.group import Group, GroupRole
 from datastores.sql.models.user import User, UserRole, UserApiKey
 from datastores.sql.models.workflow import Task, Workflow, WorkflowTemplate
+from datastores.sql.models.audit import AuditLog
 
 # this is the Alembic Config object, which provides
 # access to the values within the .ini file in use.

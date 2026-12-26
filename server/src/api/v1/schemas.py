@@ -57,6 +57,7 @@ class User(BaseSchema):
     profile_picture_url: str
     uuid: UUID
     is_active: bool
+    role: Optional[str] = "analyst"
 
 
 class UserCreate(BaseModel):
@@ -71,6 +72,7 @@ class UserCreate(BaseModel):
     is_admin: Optional[bool] = False
     is_active: Optional[bool] = True
     is_robot: Optional[bool] = False
+    role: Optional[str] = "analyst"
 
 
 class UserResponse(BaseSchema):
@@ -81,6 +83,7 @@ class UserResponse(BaseSchema):
     profile_picture_url: Optional[str]
     uuid: UUID
     is_admin: Optional[bool] = False
+    role: Optional[str] = "analyst"
 
 
 class UserResponseCompact(BaseSchemaCompact):

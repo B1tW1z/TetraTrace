@@ -144,6 +144,9 @@ def create_user(
         "local", "--authmethod", "-m", help="Authentication method for the new user."
     ),
     admin: bool = typer.Option(False, "--admin", "-a", help="Make the user an admin."),
+    role: str = typer.Option(
+        "analyst", "--role", "-r", help="Platform role: admin, lead, analyst, auditor or viewer."
+    ),
 ) -> None:
     """
     Creates a new user in the system.
@@ -179,7 +182,8 @@ def create_user(
             password_hash_algorithm=password_hash_algorithm,
             auth_method=auth,
             uuid=uuid.uuid4(),
-            is_admin=admin,
+            is_admin=admin or role == "admin",
+            role="admin" if admin else role,
         )
         create_user_in_db(db, new_user)
         if nopassword:
@@ -319,6 +323,10 @@ def set_admin(
             raise typer.Exit(code=1)
 
         existing_user.is_admin = admin
+        if admin:
+            existing_user.role = "admin"
+        elif existing_user.role == "admin":
+            existing_user.role = "analyst"
         db.add(existing_user)
         db.commit()
 
@@ -1019,6 +1027,74 @@ def soft_delete_empty_folders(
         finally:
             if db:
                 db.close()
+
+
+@app.command()
+def set_role(
+    username: str = typer.Argument(..., help="Username of the user."),
+    role: str = typer.Argument(..., help="admin, lead, analyst, auditor or viewer."),
+    activate: bool = typer.Option(False, "--activate", help="Also approve (activate) the account."),
+) -> None:
+    """Sets a user's TetraTrace platform role (and optionally approves the account)."""
+    from lib import platform_roles
+
+    if role not in platform_roles.PLATFORM_ROLES:
+        print(f"[bold red]Error: unknown role '{role}'. Roles: {', '.join(platform_roles.PLATFORM_ROLES)}[/bold red]")
+        raise typer.Exit(code=1)
+    with database.SessionLocal() as db:
+        user = get_user_by_username_from_db(db, username)
+        if not user:
+            print(f"[bold red]Error: User with username '{username}' not found.[/bold red]")
+            raise typer.Exit(code=1)
+        user.role = role
+        user.is_admin = role == platform_roles.ADMIN
+        if activate:
+            user.is_active = True
+        db.add(user)
+        db.commit()
+        print(f"'{username}' is now {role}" + (" and active." if activate else "."))
+
+
+@app.command()
+def seed_templates(
+    owner: str = typer.Option("admin", "--owner", help="User that owns the templates."),
+) -> None:
+    """Creates TetraTrace's ready-made workflow templates for the workers that are running.
+
+    Safe to run again: existing templates are kept, and templates whose workers were
+    not running last time (e.g. the --extras workers) are added now.
+    """
+    from celery.app import Celery
+
+    from datastores.sql.models.workflow import WorkflowTemplate
+    from lib import celery_utils, tetratrace_templates
+
+    redis_url = os.getenv("REDIS_URL")
+    registered = celery_utils.get_registered_tasks(Celery(broker=redis_url, backend=redis_url))
+    with database.SessionLocal() as db:
+        user = get_user_by_username_from_db(db, owner)
+        if not user:
+            print(f"[bold red]Error: User '{owner}' not found.[/bold red]")
+            raise typer.Exit(code=1)
+        existing = {
+            t.display_name
+            for t in db.query(WorkflowTemplate).filter(WorkflowTemplate.is_deleted.is_(False))
+        }
+        created = 0
+        for template, spec_json, reason in tetratrace_templates.seed(existing, registered):
+            if spec_json:
+                db.add(
+                    WorkflowTemplate(
+                        display_name=template.name,
+                        description=template.description,
+                        spec_json=spec_json,
+                        user_id=user.id,
+                    )
+                )
+                db.commit()
+                created += 1
+            print(f"{template.name}: {reason}")
+        print(f"{created} template(s) created.")
 
 
 if __name__ == "__main__":

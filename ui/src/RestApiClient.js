@@ -836,4 +836,23 @@ export default {
         });
     });
   },
+  // --- TetraTrace admin: users, roles, audit log ---
+  async getPlatformRoles() {
+    return (await RestApiClient.get("/admin/roles")).data;
+  },
+  async getAdminUsers() {
+    return (await RestApiClient.get("/admin/users")).data;
+  },
+  async createAdminUser(user) {
+    return (await RestApiClient.post("/admin/users", user)).data;
+  },
+  async updateAdminUser(uuid, changes) {
+    return (await RestApiClient.patch(`/admin/users/${uuid}`, changes)).data;
+  },
+  async resetUserPassword(uuid, password) {
+    return (await RestApiClient.post(`/admin/users/${uuid}/password`, { password })).data;
+  },
+  async getAuditLog(params = {}) {
+    return (await RestApiClient.get("/admin/audit", { params })).data;
+  },
 };

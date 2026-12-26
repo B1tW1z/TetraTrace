@@ -9,9 +9,14 @@ x-extra-worker: &extra-worker
 
 services:
   # -- Core services -----------------------------------------------------------------------
+  # Built from server/ (OpenRelik server plus TetraTrace roles, registration, audit
+  # log and workflow templates). The mediator runs from the same image.
   tetratrace-server:
     container_name: tetratrace-server
-    image: ghcr.io/openrelik/openrelik-server:${OPENRELIK_SERVER_VERSION}
+    image: tetratrace/server:local
+    build:
+      context: ../../server
+      dockerfile: Dockerfile
     restart: always
     environment:
       - SQLALCHEMY_DATABASE_URL=postgresql://${POSTGRES_USER}:${POSTGRES_PASSWORD}@tetratrace-postgres/${POSTGRES_DB}
@@ -44,9 +49,13 @@ services:
   # It uses the mediator/monitor.py script to monitor Celery tasks and update the database accordingly.
   tetratrace-mediator:
     container_name: tetratrace-mediator
-    image: ghcr.io/openrelik/openrelik-mediator:${OPENRELIK_MEDIATOR_VERSION}
+    image: tetratrace/server:local
+    build:
+      context: ../../server
+      dockerfile: Dockerfile
     restart: always
     environment:
+      - PYTHONPATH=/app/openrelik
       - SQLALCHEMY_DATABASE_URL=postgresql://${POSTGRES_USER}:${POSTGRES_PASSWORD}@tetratrace-postgres/${POSTGRES_DB}
       - REDIS_URL=redis://tetratrace-redis:6379
       - PYTHONUNBUFFERED=1
@@ -55,7 +64,7 @@ services:
       # Indicate shared mount for SELinux; :z is ignored on platforms without SELinux.
       - ./data:/usr/share/openrelik/data:z
       - ./config:/etc/openrelik:z
-    command: "python mediator.py"
+    command: "python mediator/mediator.py"
 
   # The metrics server exports prometheus metrics for the task queue. It uses Celery
   # to automatically save task related metrics.

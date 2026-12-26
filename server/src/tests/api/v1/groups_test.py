@@ -203,6 +203,7 @@ def test_add_users_to_group(fastapi_test_client, db, example_groups, mocker):
     mock_user_to_add_1.profile_picture_url = None
     mock_user_to_add_1.uuid = uuid.uuid4()
     mock_user_to_add_1.is_admin = False
+    mock_user_to_add_1.role = "analyst"
     mock_user_to_add_1_groups_collection = mocker.MagicMock(spec=list)
     mock_user_to_add_1.groups = mock_user_to_add_1_groups_collection
     mock_user_to_add_1._sa_instance_state = mocker.MagicMock()
@@ -220,6 +221,7 @@ def test_add_users_to_group(fastapi_test_client, db, example_groups, mocker):
     mock_user_to_add_2.profile_picture_url = None
     mock_user_to_add_2.uuid = uuid.uuid4()
     mock_user_to_add_2.is_admin = False
+    mock_user_to_add_2.role = "analyst"
     mock_user_to_add_2_groups_collection = mocker.MagicMock(spec=list)
     mock_user_to_add_2.groups = mock_user_to_add_2_groups_collection
     mock_user_to_add_2._sa_instance_state = mocker.MagicMock()
@@ -361,6 +363,7 @@ def test_remove_users_from_group(fastapi_test_client, db, example_groups, mocker
     mock_user_to_remove.profile_picture_url = None
     mock_user_to_remove.uuid = uuid.uuid4()
     mock_user_to_remove.is_admin = False
+    mock_user_to_remove.role = "analyst"
 
     # Configure _sa_instance_state for mock_user_to_remove.groups (backref)
     mock_user_to_remove_groups_collection = mocker.MagicMock(spec=list)

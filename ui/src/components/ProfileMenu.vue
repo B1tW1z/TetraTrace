@@ -117,7 +117,17 @@ limitations under the License.
     <template v-slot:activator="{ props }">
       <profile-picture :user="user" :size="size" v-bind="props" />
     </template>
-    <v-list width="200">
+    <v-list width="220">
+      <v-list-item v-if="user" lines="two" class="mb-1">
+        <v-list-item-title>{{ user.display_name }}</v-list-item-title>
+        <v-list-item-subtitle class="text-capitalize">{{ role }}<span v-if="readOnly"> (read-only)</span></v-list-item-subtitle>
+      </v-list-item>
+      <v-list-item v-if="canSeeAdmin" :to="{ name: 'admin' }">
+        <template v-slot:prepend>
+          <v-icon size="small">mdi-shield-account-outline</v-icon>
+        </template>
+        <v-list-item-title>{{ role === "admin" ? "Admin" : "Audit log" }}</v-list-item-title>
+      </v-list-item>
       <v-list-item @click="showApiKeysDialog = !showApiKeysDialog">
         <template v-slot:prepend>
           <v-icon size="small">mdi-key-outline</v-icon>
@@ -166,6 +176,16 @@ export default {
   computed: {
     user() {
       return this.userStore.user;
+    },
+    role() {
+      if (!this.user) return "";
+      return this.user.is_admin ? "admin" : this.user.role || "analyst";
+    },
+    readOnly() {
+      return ["auditor", "viewer"].includes(this.role);
+    },
+    canSeeAdmin() {
+      return ["admin", "lead", "auditor"].includes(this.role);
     },
     logoutUrl() {
       return settings.apiServerUrl + "/auth/logout";

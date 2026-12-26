@@ -76,6 +76,14 @@ jwt_cookie_access_expire_minutes = 720   # 12 hours
 jwt_header_default_refresh_expire_minutes = 10080 # 7 days
 jwt_header_default_access_expire_minutes = 5      # 5 minutes
 
+[auth.registration]
+# "Create account" on the sign-in page (local accounts). New accounts get default_role
+# and, with require_approval, stay inactive until an admin approves them under
+# Admin > Users. default_role can be viewer, auditor, analyst or lead (never admin).
+enabled = true
+require_approval = true
+default_role = "viewer"
+
 [auth.google]
 # Google OAuth authentication. You need to create credentials in a Google Cloud project:
 # https://developers.google.com/workspace/guides/create-credentials#oauth-client-id

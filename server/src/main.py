@@ -12,17 +12,20 @@
 # See the License for the specific language governing permissions and
 # limitations under the License.
 
+import logging
 import os
 from contextlib import asynccontextmanager
 
 from celery.app import Celery
-from fastapi import Depends, FastAPI
+from fastapi import Depends, FastAPI, Request
 from fastapi.middleware.cors import CORSMiddleware
 from openrelik_common import telemetry
 from sqlalchemy import not_, or_, text
 from sqlalchemy.exc import ProgrammingError
+from starlette.concurrency import run_in_threadpool
 from starlette.middleware.sessions import SessionMiddleware
 
+from api.v1 import admin_users as admin_users_v1
 from api.v1 import configs as configs_v1
 from api.v1 import files as files_v1
 from api.v1 import folders as folders_v1
@@ -48,11 +51,13 @@ from datastores.sql.crud.group import (
     create_group_in_db,
     get_group_by_name_from_db,
 )
+from datastores.sql import database
 from datastores.sql.database import SessionLocal
+from datastores.sql.models.audit import AuditLog
 from datastores.sql.models.group import Group
 from datastores.sql.models.user import User
 from healthz import router as healthz_router
-from lib import celery_utils
+from lib import celery_utils, platform_roles
 
 # Allow Frontend origin to make API calls.
 origins = config["server"]["allowed_origins"]
@@ -121,6 +126,60 @@ api_v1.add_middleware(
     allow_headers=["*"],
 )
 
+# Audit log: logins, registrations, every change through the API and every evidence
+# download. Reads are not logged (the UI polls constantly).
+AUDITED_DOWNLOAD_SUFFIXES = ("/download", "/download_stream", "/content")
+
+
+def _audit_action(method: str, path: str) -> str | None:
+    if path.startswith("/auth/local"):
+        return "login"
+    if path.startswith("/auth/register"):
+        return "register"
+    if not path.startswith("/api/v1/"):
+        return None
+    if method == "GET" and path.startswith("/api/v1/files/") and path.rstrip("/").endswith(
+        AUDITED_DOWNLOAD_SUFFIXES
+    ):
+        return "file.download"
+    if path.startswith("/api/v1/admin/") and method != "GET":
+        return "admin.change"
+    if platform_roles.is_write_request(method, path):
+        return "api.write"
+    return None
+
+
+def _write_audit_entry(entry: dict) -> None:
+    try:
+        with database.SessionLocal() as db:
+            db.add(AuditLog(**entry))
+            db.commit()
+    except Exception:  # Never fail a request because the audit write failed.
+        logging.getLogger(__name__).exception("Could not write audit log entry")
+
+
+@app.middleware("http")
+async def audit_log_middleware(request: Request, call_next):
+    response = await call_next(request)
+    action = _audit_action(request.method, request.url.path)
+    if action:
+        user_id, username = getattr(request.state, "audit_user", (None, None))
+        username = username or getattr(request.state, "audit_username", None)
+        await run_in_threadpool(
+            _write_audit_entry,
+            {
+                "user_id": user_id,
+                "username": username,
+                "action": action,
+                "method": request.method,
+                "path": request.url.path[:2000],
+                "status_code": response.status_code,
+                "ip_address": request.client.host if request.client else None,
+            },
+        )
+    return response
+
+
 # Authentication providers
 app.include_router(common_auth.router)
 app.include_router(local_auth.router)
@@ -148,6 +207,7 @@ api_v1.include_router(
     dependencies=[
         Depends(common_auth.get_current_active_user),
         Depends(common_auth.verify_csrf),
+        Depends(common_auth.enforce_platform_role),
     ],
 )
 api_v1.include_router(
@@ -166,6 +226,7 @@ api_v1.include_router(
     dependencies=[
         Depends(common_auth.get_current_active_user),
         Depends(common_auth.verify_csrf),
+        Depends(common_auth.enforce_platform_role),
     ],
 )
 api_v1.include_router(
@@ -175,6 +236,7 @@ api_v1.include_router(
     dependencies=[
         Depends(common_auth.get_current_active_user),
         Depends(common_auth.verify_csrf),
+        Depends(common_auth.enforce_platform_role),
     ],
 )
 api_v1.include_router(
@@ -184,6 +246,7 @@ api_v1.include_router(
     dependencies=[
         Depends(common_auth.get_current_active_user),
         Depends(common_auth.verify_csrf),
+        Depends(common_auth.enforce_platform_role),
     ],
 )
 api_v1.include_router(
@@ -193,6 +256,7 @@ api_v1.include_router(
     dependencies=[
         Depends(common_auth.get_current_active_user),
         Depends(common_auth.verify_csrf),
+        Depends(common_auth.enforce_platform_role),
     ],
 )
 api_v1.include_router(
@@ -208,6 +272,15 @@ api_v1.include_router(
     metrics_v1.router,
     prefix="/metrics",
     tags=["metrics"],
+    dependencies=[
+        Depends(common_auth.get_current_active_user),
+        Depends(common_auth.verify_csrf),
+    ],
+)
+api_v1.include_router(
+    admin_users_v1.router,
+    prefix="/admin",
+    tags=["admin"],
     dependencies=[
         Depends(common_auth.get_current_active_user),
         Depends(common_auth.verify_csrf),

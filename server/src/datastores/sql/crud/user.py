@@ -109,6 +109,7 @@ def create_user_in_db(db: Session, new_user: schemas.UserCreate):
         is_admin=new_user.is_admin,
         is_active=new_user.is_active,
         is_robot=new_user.is_robot,
+        role="admin" if new_user.is_admin else (new_user.role or "analyst"),
     )
 
     # Add user to system (everyone) group
