@@ -49,62 +49,133 @@ class Template:
     steps: list[Step]
 
 
+IOC = "tetratrace-worker-ioc.tasks.extract"
+CLAMAV = "tetratrace-worker-clamav.tasks.scan"
+LOGS = "tetratrace-worker-logs.tasks.analyze"
+EMAIL = "tetratrace-worker-email.tasks.analyze"
+DOCUMENTS = "tetratrace-worker-documents.tasks.analyze"
+SURICATA = "tetratrace-worker-suricata.tasks.analyze"
+IMAGE_EXPORT = "openrelik-worker-extraction.tasks.image_export"
+HAYABUSA = "openrelik-worker-hayabusa.tasks.html_report"
+CAPA = "openrelik-worker-capa.tasks.capa"
+PLASO = "openrelik-worker-plaso.tasks.log2timeline"
+
+# File types worth pulling out of a disk image for the analysers below.
+INTERESTING_EXTENSIONS = (
+    "evtx,log,exe,dll,ps1,bat,cmd,vbs,js,hta,lnk,doc,docm,docx,xls,xlsm,xlsx,ppt,pptm,pdf,rtf,eml,msg"
+)
+
+
+def _file_analysers(label_prefix=""):
+    """The TetraTrace analysers that each pick the files they understand."""
+    return [
+        Step(MALWARE, {}, f"{label_prefix}YARA and PE checks"),
+        Step(CLAMAV, {}, f"{label_prefix}ClamAV"),
+        Step(DOCUMENTS, {}, f"{label_prefix}Office and PDF"),
+        Step(EMAIL, {}, f"{label_prefix}Email"),
+        Step(LOGS, {}, f"{label_prefix}Logs"),
+        Step(IOC, {}, f"{label_prefix}IOCs"),
+    ]
+
+
 TEMPLATES = [
     Template(
         name="TetraTrace: Disk image triage",
         description=(
-            "Partition table and filesystem details for every partition, plus a YARA "
-            "and PE scan across the whole image. Upload a raw or E01 disk image."
+            "Partitions, filesystems, deleted files, unallocated space and health for every "
+            "partition, plus YARA, ClamAV and IOC scans across the whole image."
         ),
         steps=[
             Step(DISK, {"command": "auto"}, "Partitions and filesystems"),
             Step(MALWARE, {}, "YARA scan of the image"),
+            Step(CLAMAV, {}, "ClamAV scan of the image"),
+            Step(IOC, {}, "IOCs in the image"),
         ],
     ),
     Template(
         name="TetraTrace: Memory triage",
         description=(
             "Windows triage (system info, process tree, command lines, injected code, "
-            "network connections) with a verdict, plus a YARA scan of raw memory for "
-            "tool strings such as credential dumpers."
+            "network connections) with a verdict, plus YARA and IOC scans of raw memory."
         ),
         steps=[
             Step(MEMORY, {"plugin": ""}, "Windows triage"),
             Step(MALWARE, {}, "YARA scan of memory"),
+            Step(IOC, {}, "IOCs in memory"),
         ],
     ),
     Template(
         name="TetraTrace: Network triage",
         description=(
-            "Full threat assessment of a capture, plus focused passes on DNS and on "
-            "cleartext protocols (HTTP, FTP, Telnet)."
+            "TShark threat assessment with DNS and cleartext passes, Suricata IDS alerts with "
+            "the ET Open rules, and the IOCs in the capture."
         ),
         steps=[
             Step(NETWORK, {}, "Full assessment"),
             Step(NETWORK, {"filter": "dns"}, "DNS"),
             Step(NETWORK, {"filter": "http || ftp || telnet"}, "Cleartext protocols"),
+            Step(SURICATA, {}, "IDS alerts"),
+            Step(IOC, {}, "IOCs"),
+        ],
+    ),
+    Template(
+        name="TetraTrace: Phishing email",
+        description=(
+            "Sender authentication, spoofing, links and attachments of .eml/.msg files; the "
+            "attachments are then scanned by YARA, ClamAV and the document analyser."
+        ),
+        steps=[
+            Step(
+                EMAIL,
+                {},
+                "Headers, links, attachments",
+                then=[
+                    Step(MALWARE, {}, "Attachments: YARA and PE"),
+                    Step(CLAMAV, {}, "Attachments: ClamAV"),
+                    Step(DOCUMENTS, {}, "Attachments: Office and PDF"),
+                ],
+            ),
+            Step(IOC, {}, "IOCs in the message"),
+        ],
+    ),
+    Template(
+        name="TetraTrace: Suspicious document",
+        description="Macros, DDE, PDF actions, plus YARA, ClamAV and IOCs for Office files and PDFs.",
+        steps=[
+            Step(DOCUMENTS, {}, "Office and PDF"),
+            Step(MALWARE, {}, "YARA and PE"),
+            Step(CLAMAV, {}, "ClamAV"),
+            Step(IOC, {}, "IOCs"),
+        ],
+    ),
+    Template(
+        name="TetraTrace: Log review",
+        description=(
+            "Linux auth/syslog, Windows EVTX and web access logs: brute force, logins after "
+            "failures, new accounts, privilege use, services, log clearing, web attacks; plus IOCs."
+        ),
+        steps=[
+            Step(LOGS, {}, "Log rules"),
+            Step(IOC, {}, "IOCs"),
         ],
     ),
     Template(
         name="TetraTrace: Disk deep dive (extras)",
         description=(
-            "End to end: extract artifacts from the image, then run Hayabusa on the "
-            "event logs and the malware worker and capa on what was extracted, next to "
-            "a Plaso super-timeline of the whole image. Needs ./start.sh --extras."
+            "End to end: extract logs, executables, documents and email from the image, run every "
+            "TetraTrace analyser plus Hayabusa and capa on them, and build a Plaso super-timeline "
+            "of the whole image. Needs the upstream workers (default ./start.sh)."
         ),
         steps=[
             Step(DISK, {"command": "auto"}, "Partitions and filesystems"),
             Step(
-                "openrelik-worker-extraction",
-                {},
+                IMAGE_EXPORT,
+                {"file_extensions": INTERESTING_EXTENSIONS},
                 "Extract artifacts",
-                then=[
-                    Step("openrelik-worker-hayabusa", {}, "Event log detections"),
-                    Step(MALWARE, {}, "YARA and PE checks"),
-                    Step("openrelik-worker-capa", {}, "Capabilities (capa)"),
-                ],
+                then=[Step(HAYABUSA, {}, "Event log detections"), Step(CAPA, {}, "Capabilities (capa)")]
+                + _file_analysers("Extracted: "),
             ),
-            Step("openrelik-worker-plaso", {}, "Super-timeline"),
+            Step(PLASO, {}, "Super-timeline"),
         ],
     ),
 ]
@@ -159,6 +230,13 @@ def build_spec(template: Template, registered: list[dict]) -> dict:
     }
 
 
+def _json_default(value):
+    """Worker metadata can hold sets or tuples (e.g. allowed file types)."""
+    if isinstance(value, (set, frozenset, tuple)):
+        return sorted(value, key=str) if isinstance(value, (set, frozenset)) else list(value)
+    return str(value)
+
+
 def seed(existing_names: set[str], registered: list[dict]):
     """Yield (template, spec_json or None, reason) for every shipped template.
 
@@ -169,6 +247,6 @@ def seed(existing_names: set[str], registered: list[dict]):
             yield template, None, "already exists"
             continue
         try:
-            yield template, json.dumps(build_spec(template, registered)), "created"
+            yield template, json.dumps(build_spec(template, registered), default=_json_default), "created"
         except MissingWorker as missing:
             yield template, None, f"skipped: worker {missing} is not running"

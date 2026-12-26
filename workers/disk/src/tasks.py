@@ -1,3 +1,4 @@
+import os
 import re
 import shlex
 import subprocess
@@ -228,35 +229,256 @@ def format_report(filename, cmd_display, output, error, return_code):
     return "\n".join(report) + "\n"
 
 
+# --- Detailed filesystem report (auto mode) ----------------------------------------------
+MAX_DELETED_LISTED = 300
+MAX_DELETED_DETAILED = 25
+MAX_FRAGMENT_CHECKS = 300
+UNALLOC_SCAN_BYTES = 256 * 1024 * 1024
+INTERESTING = re.compile(
+    rb"(?:password|passwd|secret|token|api[_-]?key|BEGIN [A-Z ]*PRIVATE KEY|ssh-(?:rsa|ed25519)|"
+    rb"https?://[\x21-\x7e]{4,200}|[\w.+-]{1,64}@[\w-]{1,63}(?:\.[\w-]{1,63})+|"
+    rb"\b(?:\d{1,3}\.){3}\d{1,3}\b|\bcurl\b|\bwget\b|powershell|/bin/(?:ba)?sh)",
+    re.I,
+)
+PRINTABLE = re.compile(rb"[\x20-\x7e\t]{8,}")
+
+
+def _off(offset):
+    return ["-o", str(offset)] if offset is not None else []
+
+
+def parse_fsstat(text):
+    """Key facts from fsstat output (works for ext, NTFS, FAT; missing keys are skipped)."""
+    facts = {}
+    for key in ("File System Type", "Volume Name", "Volume ID", "Volume Serial Number", "Last Written at",
+                "Last Checked at", "Last Mounted at", "Last Mounted on", "Source OS", "Journal Inode",
+                "Block Size", "Cluster Size", "Sector Size", "Free Blocks", "Free Inodes", "Inode Range",
+                "Block Range", "Total Cluster Range", "Version", "OEM Name"):
+        m = re.search(rf"^{re.escape(key)}:\s*(.*)$", text, re.M)
+        if m and m.group(1).strip():
+            facts[key] = m.group(1).strip()
+    m = re.search(r"^(Unmounted properly|Unmounted Improperly)", text, re.M | re.I)
+    if m:
+        facts["Unmount state"] = m.group(1)
+    m = re.search(r"Compat Features:\s*(.*)", text)
+    if m:
+        facts["Journal"] = "yes" if "Journal" in m.group(1) else "no"
+    return facts
+
+
+def _range_size(value):
+    m = re.match(r"(\d+)\s*-\s*(\d+)", value or "")
+    return int(m.group(2)) - int(m.group(1)) + 1 if m else None
+
+
+def health_notes(facts):
+    notes = []
+    state = facts.get("Unmount state", "")
+    if state.lower() == "unmounted improperly":
+        notes.append("NOT cleanly unmounted (crash, power loss or live acquisition): journal replay may be pending")
+    elif state:
+        notes.append("Cleanly unmounted")
+    if facts.get("Journal") == "yes":
+        notes.append(f"Journaling enabled (journal inode {facts.get('Journal Inode', '?')})")
+    elif facts.get("Journal") == "no":
+        notes.append("No journal (older or minimal filesystem)")
+    if facts.get("Last Checked at"):
+        notes.append(f"Last checked by fsck: {facts['Last Checked at']}")
+    if facts.get("Last Mounted at") in ("empty", None) and "Last Mounted on" not in facts:
+        notes.append("Never recorded a mount point (freshly created or not mounted on a Linux system)")
+    return notes
+
+
+def deleted_entries(image_path, offset):
+    out, err, code = run(["fls", "-r", "-d", "-p", *_off(offset), image_path])
+    entries = []
+    for line in out.splitlines():
+        m = re.match(r"^(\S+)\s+\*\s+(\d+)(?:\([^)]*\))?(?:-\d+-\d+)?:\s*(.*)$", line)
+        if m:
+            entries.append((m.group(1), m.group(2), m.group(3)))
+    return entries, code == 0
+
+
+def allocated_counts(image_path, offset):
+    out, _, code = run(["fls", "-r", "-u", "-p", *_off(offset), image_path])
+    files = dirs = 0
+    regular = []
+    for line in out.splitlines():
+        m = re.match(r"^(\S)/(\S)\s+(\d+)(?:-\d+-\d+)?:\s*(.*)$", line)
+        if not m:
+            continue
+        if m.group(1) == "d":
+            dirs += 1
+        else:
+            files += 1
+            if m.group(1) == "r":
+                regular.append((m.group(3), m.group(4)))
+    return files, dirs, regular
+
+
+def istat_blocks(text):
+    """Block / cluster addresses from istat output (ext 'Direct Blocks', NTFS '$DATA' runs, FAT 'Sectors')."""
+    blocks = []
+    capture = False
+    for line in text.splitlines():
+        if re.match(r"^(Direct Blocks|Sectors):|^Type: \$DATA", line):
+            capture = True
+            continue
+        if capture:
+            if not line.strip() or re.match(r"^[A-Za-z]", line):
+                capture = False
+                continue
+            blocks += [int(x) for x in re.findall(r"\d+", line)]
+    return blocks
+
+
+def fragment_count(blocks):
+    if not blocks:
+        return 0
+    return 1 + sum(1 for a, b in zip(blocks, blocks[1:]) if b != a + 1)
+
+
+def fragmentation(image_path, offset, regular):
+    fragmented, checked = [], 0
+    for inode, path in regular[:MAX_FRAGMENT_CHECKS]:
+        out, _, code = run(["istat", *_off(offset), image_path, inode])
+        if code != 0:
+            continue
+        checked += 1
+        pieces = fragment_count(istat_blocks(out))
+        if pieces > 1:
+            fragmented.append((pieces, inode, path))
+    fragmented.sort(reverse=True)
+    return fragmented, checked
+
+
+def deleted_details(image_path, offset, entries):
+    details = []
+    for kind, inode, path in entries[:MAX_DELETED_DETAILED]:
+        out, _, code = run(["istat", *_off(offset), image_path, inode])
+        if code != 0:
+            details.append(f"{path}  (inode {inode}: metadata not readable)")
+            continue
+        size = re.search(r"^size:\s*(\d+)", out, re.M | re.I)
+        times = dict(re.findall(r"^(Accessed|File Modified|Inode Modified|File Created|Deleted|Written|Created):\s*(.+)$", out, re.M))
+        state = re.search(r"^(Allocated|Not Allocated)", out, re.M)
+        when = times.get("Deleted") or times.get("Inode Modified", "?")
+        blocks = istat_blocks(out)
+        details.append(
+            f"{path}  inode {inode}  size {size.group(1) if size else '?'}  "
+            f"{state.group(1) if state else ''}  changed/deleted {when}  "
+            f"modified {times.get('File Modified', times.get('Written', '?'))}  "
+            f"{'block pointers kept: content likely recoverable' if blocks else 'block pointers cleared'}"
+        )
+    return details
+
+
+def unallocated(image_path, offset, block_size):
+    """(unallocated block count, interesting strings found in unallocated space)."""
+    out, _, code = run(["blkls", "-l", *_off(offset), image_path])
+    count = sum(1 for line in out.splitlines() if re.match(r"^\d+\|", line))
+    strings = []
+    if code != 0:
+        return None, strings
+    try:
+        process = subprocess.Popen(["blkls", *_off(offset), image_path], stdout=subprocess.PIPE, stderr=subprocess.DEVNULL)
+        data = process.stdout.read(UNALLOC_SCAN_BYTES)
+        process.kill()
+        process.wait()
+    except OSError:
+        return count, strings
+    seen = set()
+    for match in PRINTABLE.finditer(data):
+        text = match.group(0)
+        if INTERESTING.search(text):
+            value = text.decode("ascii", "replace").strip()[:200]
+            if value not in seen:
+                seen.add(value)
+                strings.append(value)
+        if len(strings) >= 60:
+            break
+    return count, strings
+
+
+def filesystem_details(image_path, offset=None):
+    """Full report for one filesystem. Returns (lines, short summary, ok)."""
+    out, err, code = run(["fsstat", *_off(offset), image_path])
+    if code != 0:
+        return [f"Status: FAILED (exit code {code})", "", (err or out).strip() or "fsstat failed"], "filesystem not readable", False
+    facts = parse_fsstat(out)
+    block_size = int(re.sub(r"\D", "", facts.get("Block Size", facts.get("Cluster Size", "0"))) or 0)
+    total_blocks = _range_size(facts.get("Block Range") or facts.get("Total Cluster Range"))
+    total_inodes = _range_size(facts.get("Inode Range"))
+    lines = ["Status: SUCCESS", "", "Filesystem", "~" * 24]
+    lines += [f"  {k:<22} {v}" for k, v in facts.items() if k not in ("Unmount state", "Journal")]
+
+    notes = health_notes(facts) or ["no health fields for this filesystem"]
+    lines += ["", "Health", "~" * 24] + [f"  - {n}" for n in notes]
+
+    files, dirs, regular = allocated_counts(image_path, offset)
+    deleted, _ = deleted_entries(image_path, offset)
+    unalloc_blocks, remnants = unallocated(image_path, offset, block_size)
+    lines += ["", "Space and allocation", "~" * 24]
+    if total_blocks:
+        free = int(re.sub(r"\D", "", facts.get("Free Blocks", "")) or 0) if facts.get("Free Blocks") else None
+        used = total_blocks - free if free is not None else None
+        lines.append(f"  Blocks total           {total_blocks} x {block_size} bytes = {total_blocks * block_size / 1048576:.1f} MiB")
+        if used is not None:
+            lines.append(f"  Allocated              {used} blocks ({used / total_blocks:.1%})")
+            lines.append(f"  Unallocated (free)     {free} blocks ({free / total_blocks:.1%}), {free * block_size / 1048576:.1f} MiB")
+    if unalloc_blocks is not None:
+        lines.append(f"  Unallocated per blkls  {unalloc_blocks} blocks")
+    if total_inodes and facts.get("Free Inodes"):
+        free_inodes = int(re.sub(r"\D", "", facts["Free Inodes"]))
+        lines.append(f"  Inodes in use          {total_inodes - free_inodes} of {total_inodes}")
+    lines.append(f"  Allocated files        {files} ({len(regular)} regular), directories {dirs}")
+
+    lines += ["", f"Deleted entries ({len(deleted)})", "~" * 24]
+    lines += [f"  {k} * {inode}: {path}" for k, inode, path in deleted[:MAX_DELETED_LISTED]] or ["  None found."]
+    if len(deleted) > MAX_DELETED_LISTED:
+        lines.append(f"  ... {len(deleted) - MAX_DELETED_LISTED} more")
+    if deleted:
+        lines += ["", f"Deleted file metadata (first {min(len(deleted), MAX_DELETED_DETAILED)})", "~" * 24]
+        lines += [f"  {d}" for d in deleted_details(image_path, offset, deleted)]
+
+    fragmented, checked = fragmentation(image_path, offset, regular)
+    lines += ["", f"Fragmentation ({len(fragmented)} of {checked} checked files in more than one piece)", "~" * 24]
+    lines += [f"  {pieces:>3} fragments  inode {inode}  {path}" for pieces, inode, path in fragmented[:50]] or ["  No fragmented files among those checked."]
+
+    lines += ["", f"Remnants in unallocated space ({len(remnants)} interesting strings)", "~" * 24]
+    lines += [f"  {s}" for s in remnants] or ["  Nothing that looks like credentials, keys, links or commands."]
+
+    summary = (f"{facts.get('File System Type', '?')}, {files} files, {len(deleted)} deleted, "
+               f"{len(fragmented)} fragmented, {len(remnants)} unallocated remnants, "
+               f"{facts.get('Unmount state', 'unmount state n/a').lower()}")
+    return lines, summary, True
+
+
 def run_auto(image_path, filename):
-    """mmls, then fsstat per partition. Returns (report_text, return_code, summary)."""
+    """Partition table, then a full filesystem report per partition.
+
+    Returns (report_text, return_code, summary).
+    """
     mmls_out, mmls_err, mmls_code = run(["mmls", image_path])
     partitions = parse_partitions(mmls_out) if mmls_code == 0 else []
+    img_out, _, _ = run(["img_stat", image_path])
+    image_type = re.search(r"Image Type:\s*(.*)", img_out)
+    image_size = re.search(r"Size of data in bytes:\s*(\d+)", img_out)
+    table = re.search(r"^(.*Partition (?:Table|Map))", mmls_out, re.M)
 
-    sections = []
-    failures = 0
-    note = ""
-    if partitions:
-        sections.append(("Partition table (mmls)", "mmls", mmls_out, mmls_err, 0))
-        for start, description in partitions:
-            out, err, code = run(["fsstat", "-o", str(start), image_path])
-            failures += code != 0
-            sections.append((
-                f"Partition at sector {start}: {description}",
-                f"fsstat -o {start}", out, err, code,
-            ))
-        summary = f"{len(partitions)} partition(s), {len(partitions) - failures} with a readable filesystem"
-    else:
-        # No partition table: treat the image as a single filesystem.
-        out, err, code = run(["fsstat", image_path])
-        failures += code != 0
-        note = "No partition table found; analysed the image as one filesystem."
-        sections.append(("Filesystem (fsstat)", "fsstat", out, err, code))
-        summary = "no partition table; filesystem " + ("readable" if code == 0 else "not readable")
+    sections, readable, summaries = [], 0, []
+    targets = [(start, description) for start, description in partitions] or [(None, "whole image (no partition table)")]
+    for start, description in targets:
+        detail, summary, ok = filesystem_details(image_path, start)
+        readable += ok
+        title = f"Partition at sector {start}: {description}" if start is not None else "Filesystem in the whole image"
+        sections.append((title, detail))
+        summaries.append(summary)
 
-    # Success if at least one filesystem could be read.
-    return_code = 0 if failures < max(1, len(partitions)) else 1
+    return_code = 0 if readable else 1
     status = "SUCCESS" if return_code == 0 else "FAILED"
+    summary = (f"{len(partitions)} partition(s), {readable} readable" if partitions else
+               ("no partition table; filesystem readable" if readable else "no partition table; filesystem not readable"))
     lines = [
         "=" * 65,
         "               TETRATRACE DISK ANALYSIS REPORT",
@@ -266,21 +488,21 @@ def run_auto(image_path, filename):
         "-" * 65,
         f"Input File       : {filename}",
         "Analysis Engine  : The Sleuth Kit",
-        "Mode             : auto (mmls, then fsstat per partition)",
+        "Mode             : auto (partitions, filesystems, deleted files, unallocated space,",
+        "                   fragmentation and health)",
         f"Analysis Time    : {datetime.now().strftime('%Y-%m-%d %H:%M:%S')}",
         f"Status           : {status}",
+        f"Image Format     : {image_type.group(1).strip() if image_type else 'unknown'}",
+        f"Image Size       : {(int(image_size.group(1)) if image_size else os.path.getsize(image_path)) / 1048576:.1f} MiB",
+        f"Partition Table  : {table.group(1).strip() if table else 'none found'}",
         f"Result           : {summary}",
     ]
-    if note:
-        lines.append(f"Note             : {note}")
-    for number, (title, cmd, out, err, code) in enumerate(sections, start=2):
-        lines += ["", f"{number}. {title}", "-" * 65, f"$ {cmd} {filename}",
-                  f"Status: {'SUCCESS' if code == 0 else 'FAILED'} (exit code {code})", ""]
-        lines.append(out.strip() or "No output was generated.")
-        if err.strip():
-            lines += ["", "Errors:", err.strip()]
+    if partitions:
+        lines += ["", "2. PARTITION TABLE (mmls)", "-" * 65, mmls_out.strip()]
+    for number, (title, detail) in enumerate(sections, start=3 if partitions else 2):
+        lines += ["", f"{number}. {title}", "-" * 65] + detail
     lines += ["", "=" * 65, "              END OF DISK ANALYSIS REPORT", "=" * 65]
-    return "\n".join(lines) + "\n", return_code, summary
+    return "\n".join(lines) + "\n", return_code, "; ".join(summaries) or summary
 
 
 def task_report(sk_cmd, results):

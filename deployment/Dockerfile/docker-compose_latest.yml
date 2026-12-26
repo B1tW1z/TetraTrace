@@ -163,6 +163,86 @@ services:
       - ./data:/usr/share/openrelik/data:z
     command: "celery --app=src.app worker --task-events --concurrency=2 --loglevel=INFO -Q tetratrace-worker-malware"
 
+  tetratrace-worker-ioc:
+    container_name: tetratrace-worker-ioc
+    image: tetratrace/worker-ioc:local
+    build:
+      context: ../../workers/ioc
+      dockerfile: Dockerfile
+    restart: always
+    environment:
+      - REDIS_URL=redis://tetratrace-redis:6379
+    volumes:
+      - ./data:/usr/share/openrelik/data:z
+    command: "celery --app=src.app worker --task-events --concurrency=2 --loglevel=INFO -Q tetratrace-worker-ioc"
+
+  tetratrace-worker-logs:
+    container_name: tetratrace-worker-logs
+    image: tetratrace/worker-logs:local
+    build:
+      context: ../../workers/logs
+      dockerfile: Dockerfile
+    restart: always
+    environment:
+      - REDIS_URL=redis://tetratrace-redis:6379
+    volumes:
+      - ./data:/usr/share/openrelik/data:z
+    command: "celery --app=src.app worker --task-events --concurrency=2 --loglevel=INFO -Q tetratrace-worker-logs"
+
+  tetratrace-worker-email:
+    container_name: tetratrace-worker-email
+    image: tetratrace/worker-email:local
+    build:
+      context: ../../workers/email
+      dockerfile: Dockerfile
+    restart: always
+    environment:
+      - REDIS_URL=redis://tetratrace-redis:6379
+    volumes:
+      - ./data:/usr/share/openrelik/data:z
+    command: "celery --app=src.app worker --task-events --concurrency=2 --loglevel=INFO -Q tetratrace-worker-email"
+
+  tetratrace-worker-documents:
+    container_name: tetratrace-worker-documents
+    image: tetratrace/worker-documents:local
+    build:
+      context: ../../workers/documents
+      dockerfile: Dockerfile
+    restart: always
+    environment:
+      - REDIS_URL=redis://tetratrace-redis:6379
+    volumes:
+      - ./data:/usr/share/openrelik/data:z
+    command: "celery --app=src.app worker --task-events --concurrency=2 --loglevel=INFO -Q tetratrace-worker-documents"
+
+  tetratrace-worker-clamav:
+    container_name: tetratrace-worker-clamav
+    image: tetratrace/worker-clamav:local
+    build:
+      context: ../../workers/clamav
+      dockerfile: Dockerfile
+    restart: always
+    environment:
+      - REDIS_URL=redis://tetratrace-redis:6379
+    volumes:
+      - ./data:/usr/share/openrelik/data:z
+      - clamav-db:/var/lib/clamav
+    command: "celery --app=src.app worker --task-events --concurrency=2 --loglevel=INFO -Q tetratrace-worker-clamav"
+
+  tetratrace-worker-suricata:
+    container_name: tetratrace-worker-suricata
+    image: tetratrace/worker-suricata:local
+    build:
+      context: ../../workers/suricata
+      dockerfile: Dockerfile
+    restart: always
+    environment:
+      - REDIS_URL=redis://tetratrace-redis:6379
+    volumes:
+      - ./data:/usr/share/openrelik/data:z
+      - suricata-rules:/var/lib/suricata
+    command: "celery --app=src.app worker --task-events --concurrency=2 --loglevel=INFO -Q tetratrace-worker-suricata"
+
   # -- Extra upstream OpenRelik workers (optional) ---------------------------
   # Started only with the "extra" profile: ./start.sh --extras
   # (or COMPOSE_PROFILES=extra). Images come from the OpenRelik project; each
@@ -177,61 +257,63 @@ services:
     <<: *extra-worker
     container_name: openrelik-worker-extraction
     image: ghcr.io/openrelik/openrelik-worker-extraction:${OPENRELIK_WORKER_EXTRACTION_VERSION}
-    command: "celery --app=src.tasks worker --task-events --concurrency=1 --loglevel=INFO -Q openrelik-worker-extraction"
+    command: "celery --app=src.app worker --task-events --concurrency=1 --loglevel=INFO -Q openrelik-worker-extraction"
 
   openrelik-worker-hayabusa:
     <<: *extra-worker
     container_name: openrelik-worker-hayabusa
     image: ghcr.io/openrelik-contrib/openrelik-worker-hayabusa:${OPENRELIK_WORKER_HAYABUSA_VERSION}
-    command: "celery --app=openrelik_worker_hayabusa.tasks worker --task-events --concurrency=1 --loglevel=INFO -Q openrelik-worker-hayabusa"
+    command: "celery --app=src.app worker --task-events --concurrency=1 --loglevel=INFO -Q openrelik-worker-hayabusa"
 
   openrelik-worker-eztools:
     <<: *extra-worker
     container_name: openrelik-worker-eztools
     image: ghcr.io/openrelik-contrib/openrelik-worker-eztools:${OPENRELIK_WORKER_EZTOOLS_VERSION}
-    command: "celery --app=src.tasks worker --task-events --concurrency=1 --loglevel=INFO -Q openrelik-worker-eztools"
+    command: "celery --app=src.app worker --task-events --concurrency=1 --loglevel=INFO -Q openrelik-worker-eztools"
 
   openrelik-worker-capa:
     <<: *extra-worker
     container_name: openrelik-worker-capa
     image: ghcr.io/openrelik/openrelik-worker-capa:${OPENRELIK_WORKER_CAPA_VERSION}
-    command: "celery --app=openrelik_worker_capa.tasks worker --task-events --concurrency=1 --loglevel=INFO -Q openrelik-worker-capa"
+    command: "celery --app=src.app worker --task-events --concurrency=1 --loglevel=INFO -Q openrelik-worker-capa"
 
   openrelik-worker-floss:
     <<: *extra-worker
     container_name: openrelik-worker-floss
     image: ghcr.io/openrelik/openrelik-worker-floss:${OPENRELIK_WORKER_FLOSS_VERSION}
-    command: "celery --app=src.tasks worker --task-events --concurrency=1 --loglevel=INFO -Q openrelik-worker-floss"
+    command: "celery --app=src.app worker --task-events --concurrency=1 --loglevel=INFO -Q openrelik-worker-floss"
 
   openrelik-worker-bulkextractor:
     <<: *extra-worker
     container_name: openrelik-worker-bulkextractor
     image: ghcr.io/openrelik/openrelik-worker-bulkextractor:${OPENRELIK_WORKER_BULKEXTRACTOR_VERSION}
-    command: "celery --app=src.tasks worker --task-events --concurrency=1 --loglevel=INFO -Q openrelik-worker-bulkextractor"
+    command: "celery --app=src.app worker --task-events --concurrency=1 --loglevel=INFO -Q openrelik-worker-bulkextractor"
 
   openrelik-worker-exif:
     <<: *extra-worker
     container_name: openrelik-worker-exif
     image: ghcr.io/openrelik/openrelik-worker-exif:${OPENRELIK_WORKER_EXIF_VERSION}
-    command: "celery --app=src.tasks worker --task-events --concurrency=1 --loglevel=INFO -Q openrelik-worker-exif"
+    command: "celery --app=src.app worker --task-events --concurrency=1 --loglevel=INFO -Q openrelik-worker-exif"
 
   openrelik-worker-strings:
     <<: *extra-worker
     container_name: openrelik-worker-strings
     image: ghcr.io/openrelik/openrelik-worker-strings:${OPENRELIK_WORKER_STRINGS_VERSION}
-    command: "celery --app=src.tasks worker --task-events --concurrency=1 --loglevel=INFO -Q openrelik-worker-strings"
+    command: "celery --app=src.app worker --task-events --concurrency=1 --loglevel=INFO -Q openrelik-worker-strings"
 
   openrelik-worker-grep:
     <<: *extra-worker
     container_name: openrelik-worker-grep
     image: ghcr.io/openrelik/openrelik-worker-grep:${OPENRELIK_WORKER_GREP_VERSION}
-    command: "celery --app=src.tasks worker --task-events --concurrency=1 --loglevel=INFO -Q openrelik-worker-grep"
+    command: "celery --app=src.app worker --task-events --concurrency=1 --loglevel=INFO -Q openrelik-worker-grep"
 
 # -- Volumes -----------------------------------------------------------------------
 volumes:
   prometheus-data:
   vol3-symbols:
   vol3-cache:
+  clamav-db:
+  suricata-rules:
 
 # -- Networks -----------------------------------------------------------------------
 networks:

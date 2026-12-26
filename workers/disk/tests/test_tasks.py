@@ -14,6 +14,13 @@ from src.tasks import (
     parse_partitions,
 )
 
+FSSTAT_NTFS = """FILE SYSTEM INFORMATION
+File System Type: NTFS
+Volume Serial Number: 1A2B3C4D
+Cluster Size: 4096
+Total Cluster Range: 0 - 1023
+"""
+
 MMLS_OUTPUT = """DOS Partition Table
 Offset Sector: 0
 Units are in 512-byte sectors
@@ -123,24 +130,47 @@ def test_auto_mode_runs_fsstat_per_partition(tmp_path, monkeypatch):
         calls.append(cmd)
         if cmd[0] == "mmls":
             return MMLS_OUTPUT, "", 0
-        if cmd[2] == "2048":
-            return "File System Type: NTFS", "", 0
-        return "", "Cannot determine file system type", 1
+        if cmd[0] == "fsstat":
+            if cmd[2] == "2048":
+                return FSSTAT_NTFS, "", 0
+            return "", "Cannot determine file system type", 1
+        if cmd[0] == "fls" and "-d" in cmd:
+            return "r/r * 64-128-1:\tUsers/alice/secret.docx\n", "", 0
+        return "", "", 0
 
     monkeypatch.setattr(tasks, "run", fake_run)
     result = decode(command.run(input_files=files, output_path=out, task_config={}))
-    assert [c[:3] for c in calls[1:]] == [["fsstat", "-o", "2048"], ["fsstat", "-o", "1026048"]]
+    fsstat_calls = [c[:3] for c in calls if c[0] == "fsstat"]
+    assert fsstat_calls == [["fsstat", "-o", "2048"], ["fsstat", "-o", "1026048"]]
     assert result["task_report"]["summary"] == "SUCCESS: auto on 1 image(s)"
     text = open(result["output_files"][0]["path"]).read()
-    assert "2 partition(s), 1 with a readable filesystem" in text
-    assert "File System Type: NTFS" in text
+    assert "2 partition(s), 1 readable" in text
+    assert "File System Type       NTFS" in text
+    assert "Deleted entries (1)" in text and "Users/alice/secret.docx" in text
+    assert "Partition at sector 1026048: Linux (0x83)" in text and "Status: FAILED" in text
 
 
 def test_auto_mode_without_partition_table_reads_image_directly(tmp_path, monkeypatch):
     files, out = _input(tmp_path)
-    responses = {"mmls": ("", "Cannot determine partition type", 1), "fsstat": ("File System Type: Ext4", "", 0)}
-    monkeypatch.setattr(tasks, "run", lambda cmd: responses[cmd[0]])
+    responses = {"mmls": ("", "Cannot determine partition type", 1), "fsstat": ("File System Type: Ext4\nUnmounted Improperly\n", "", 0)}
+    monkeypatch.setattr(tasks, "run", lambda cmd: responses.get(cmd[0], ("", "", 0)))
     result = decode(command.run(input_files=files, output_path=out, task_config={"command": "auto"}))
     text = open(result["output_files"][0]["path"]).read()
-    assert "No partition table found" in text and "Ext4" in text
+    assert "Filesystem in the whole image" in text and "Ext4" in text
+    assert "NOT cleanly unmounted" in text
     assert result["task_report"]["summary"].startswith("SUCCESS")
+
+
+def test_fragment_count_and_istat_blocks():
+    istat = "Direct Blocks:\n100 101 102 200 201\n300\n\nIndirect Blocks:\n5\n"
+    blocks = tasks.istat_blocks(istat)
+    assert blocks == [100, 101, 102, 200, 201, 300]
+    assert tasks.fragment_count(blocks) == 3
+    assert tasks.fragment_count([]) == 0
+
+
+def test_health_notes():
+    facts = tasks.parse_fsstat("Unmounted Improperly\nCompat Features: Journal, Dir Index\nJournal Inode: 8\nLast Checked at: x\n")
+    notes = tasks.health_notes(facts)
+    assert notes[0].startswith("NOT cleanly unmounted")
+    assert "Journaling enabled (journal inode 8)" in notes
