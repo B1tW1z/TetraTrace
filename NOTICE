@@ -1,0 +1,13 @@
+TetraTrace
+
+TetraTrace's own work (the four workers in workers/, the start and install
+scripts, the samples, and the TetraTrace additions to the UI and server) is
+released under the WTFPL, version 2: see LICENSE.
+
+TetraTrace is built on OpenRelik (https://github.com/openrelik), Copyright Google
+LLC, licensed under the Apache License, Version 2.0. Files that come from
+OpenRelik, or are modified versions of OpenRelik files, keep that license and their
+copyright headers. This covers most of server/, ui/ and deployment/; see
+server/LICENSE, ui/LICENSE and deployment/LICENSE for the full Apache 2.0 text. The Apache
+License requires that modified files say they were changed and that this notice
+travels with redistributions.
