@@ -328,7 +328,8 @@ def istat_blocks(text):
             if not line.strip() or re.match(r"^[A-Za-z]", line):
                 capture = False
                 continue
-            blocks += [int(x) for x in re.findall(r"\d+", line)]
+            # FAT istat pads the last cluster with 0s; address 0 is never file data.
+            blocks += [int(x) for x in re.findall(r"\d+", line) if int(x) != 0]
     return blocks
 
 

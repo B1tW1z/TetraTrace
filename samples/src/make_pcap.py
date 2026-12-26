@@ -21,9 +21,10 @@ t = 1_764_000_000.0  # fixed base timestamp so the file is reproducible
 def add(pkt):
     global t
     t += 0.01
-    pkt.time = t
     # Fixed locally-administered MACs: no ARP lookups, reproducible output.
-    packets.append(Ether(src="02:00:00:00:00:01", dst="02:00:00:00:00:02") / pkt)
+    frame = Ether(src="02:00:00:00:00:01", dst="02:00:00:00:00:02") / pkt
+    frame.time = t  # set on the whole frame: stacking layers resets the time to now
+    packets.append(frame)
 
 
 def tcp_session(src, dst, sport, dport, payloads):

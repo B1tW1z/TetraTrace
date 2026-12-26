@@ -1,0 +1,141 @@
+%PDF-1.7
+%‚„œ”
+1 0 obj
+<< /Type /Catalog /Pages 2 0 R /PageLayout /OneColumn /Lang (en-GB) >>
+endobj
+2 0 obj
+<< /Type /Pages /Count 4 /Kids [5 0 R 7 0 R 9 0 R 11 0 R] >>
+endobj
+3 0 obj
+<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica /Encoding /WinAnsiEncoding >>
+endobj
+4 0 obj
+<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica-Bold /Encoding /WinAnsiEncoding >>
+endobj
+5 0 obj
+<< /Type /Page /Parent 2 0 R /MediaBox [0 0 612 792] /Resources << /Font << /F1 3 0 R /F2 4 0 R >> >> /Contents 6 0 R >>
+endobj
+6 0 obj
+<< /Length 493 >>
+stream
+BT
+/F2 18 Tf
+72 740 Td
+22 TL
+(Example Corp - Quarterly Report Q3 2026) Tj
+/F1 11 Tf
+16 TL
+T*
+(Prepared by the Finance team, 9 October 2026) '
+() '
+(1. Summary) '
+(Revenue grew 8% quarter on quarter to 4.82 million USD.) '
+(Operating costs were flat at 3.10 million USD.) '
+(The Lisbon office opened on 1 September as planned.) '
+(Headcount rose from 212 to 227.) '
+() '
+(Contents: 2. Revenue  3. Costs  4. Outlook) '
+() '
+(Online version: https://docs.example.org/finance/reports/q3-2026) '
+ET
+endstream
+endobj
+7 0 obj
+<< /Type /Page /Parent 2 0 R /MediaBox [0 0 612 792] /Resources << /Font << /F1 3 0 R /F2 4 0 R >> >> /Contents 8 0 R >>
+endobj
+8 0 obj
+<< /Length 401 >>
+stream
+BT
+/F2 18 Tf
+72 740 Td
+22 TL
+(2. Revenue) Tj
+/F1 11 Tf
+16 TL
+T*
+(Region          Q2 2026     Q3 2026     Change) '
+(North America   2.11 M      2.30 M      +9%) '
+(Europe          1.52 M      1.66 M      +9%) '
+(Asia Pacific    0.83 M      0.86 M      +4%) '
+(Total           4.46 M      4.82 M      +8%) '
+() '
+(Subscription revenue is now 71% of the total.) '
+(Churn fell to 1.9% \(Q2: 2.4%\).) '
+ET
+endstream
+endobj
+9 0 obj
+<< /Type /Page /Parent 2 0 R /MediaBox [0 0 612 792] /Resources << /Font << /F1 3 0 R /F2 4 0 R >> >> /Contents 10 0 R >>
+endobj
+10 0 obj
+<< /Length 335 >>
+stream
+BT
+/F2 18 Tf
+72 740 Td
+22 TL
+(3. Costs) Tj
+/F1 11 Tf
+16 TL
+T*
+(Salaries        2.05 M) '
+(Facilities      0.41 M \(includes Lisbon fit-out\)) '
+(Cloud hosting   0.38 M) '
+(Travel          0.09 M) '
+(Other           0.17 M) '
+(Total           3.10 M) '
+() '
+(Cloud hosting cost per customer dropped 6% after the storage migration.) '
+ET
+endstream
+endobj
+11 0 obj
+<< /Type /Page /Parent 2 0 R /MediaBox [0 0 612 792] /Resources << /Font << /F1 3 0 R /F2 4 0 R >> >> /Contents 12 0 R >>
+endobj
+12 0 obj
+<< /Length 390 >>
+stream
+BT
+/F2 18 Tf
+72 740 Td
+22 TL
+(4. Outlook) Tj
+/F1 11 Tf
+16 TL
+T*
+(Q4 2026 target revenue: 5.1 million USD.) '
+(Planned hires: 14 \(engineering 9, sales 5\).) '
+(Budget review: Thursday 15 October 2026, room 4.12.) '
+() '
+(Contacts: finance@example.com, raj.patel@example.com) '
+(Data sources: https://wiki.example.org/finance/data-sources) '
+() '
+(Internal - Example Corp - page 4 of 4) '
+ET
+endstream
+endobj
+13 0 obj
+<< /Title (Quarterly Report Q3 2026) /Author (Raj Patel) /Subject (Example Corp financial results, Q3 2026) /Keywords (finance, quarterly, Q3, 2026) /Creator (LibreOffice Writer 24.8) /Producer (LibreOffice 24.8 PDF export) /CreationDate (D:20261009150212+00'00') /ModDate (D:20261009155930+00'00') >>
+endobj
+xref
+0 14
+0000000000 65535 f 
+0000000015 00000 n 
+0000000101 00000 n 
+0000000177 00000 n 
+0000000274 00000 n 
+0000000376 00000 n 
+0000000512 00000 n 
+0000001056 00000 n 
+0000001192 00000 n 
+0000001644 00000 n 
+0000001781 00000 n 
+0000002168 00000 n 
+0000002306 00000 n 
+0000002748 00000 n 
+trailer
+<< /Size 14 /Root 1 0 R /Info 13 0 R /ID [<5a1c0e4b9d3f7a2268e1c0b4a9d3e7f1> <5a1c0e4b9d3f7a2268e1c0b4a9d3e7f1>] >>
+startxref
+3066
+%%EOF

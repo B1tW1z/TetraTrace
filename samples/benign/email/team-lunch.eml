@@ -1,0 +1,104 @@
+Return-Path: <dana.whitfield@example.com>
+Delivered-To: alice.nguyen@example.com
+Received: from mail-out2.example.com (mail-out2.example.com [198.51.100.31])
+	by mx.example.com with ESMTPS id 4f2c1a9b2e
+	for <alice.nguyen@example.com>;
+	Wed, 18 Nov 2026 10:42:13 +0000
+Received: from submit.example.com (submit.example.com [192.168.20.15])
+	by mail-out2.example.com with ESMTPSA id 8d01e3f7aa;
+	Wed, 18 Nov 2026 10:42:11 +0000
+Received: from dana-laptop.office.example.com (dana-laptop.office.example.com [192.168.10.88])
+	by submit.example.com with ESMTPSA id c3a91b0d55;
+	Wed, 18 Nov 2026 10:42:09 +0000
+Authentication-Results: mx.example.com;
+	spf=pass (sender IP is 198.51.100.31) smtp.mailfrom=example.com;
+	dkim=pass (2048-bit key) header.d=example.com header.s=sel2026;
+	dmarc=pass (p=QUARANTINE) header.from=example.com
+Received-SPF: pass (mx.example.com: domain of example.com designates 198.51.100.31 as permitted sender)
+DKIM-Signature: v=1; a=rsa-sha256; c=relaxed/relaxed; d=example.com; s=sel2026;
+	h=from:to:cc:subject:date:message-id;
+	bh=4kQ0mHq0n7b8m3dX2vH1VtM2dJxkq1oQ5rYb7Lw0p9s=;
+	b=TETRATRACESAMPLEdkimSignatureValueNotRealButWellFormed0123456789abcdef
+From: "Dana Whitfield" <dana.whitfield@example.com>
+To: "Alice Nguyen" <alice.nguyen@example.com>, "Bob Martins" <bob.martins@example.com>,
+	"Carol Osei" <carol.osei@example.com>
+Cc: "Eng Team" <eng-team@example.com>
+Subject: Team lunch Friday 20 Nov - please RSVP by Wednesday
+Date: Wed, 18 Nov 2026 10:42:09 +0000
+Message-ID: <20261118104209.c3a91b0d55@dana-laptop.office.example.com>
+X-Mailer: Mozilla Thunderbird 128.4.0
+Content-Language: en-GB
+MIME-Version: 1.0
+Content-Type: multipart/mixed; boundary="=_mixed_lunch2026"
+
+This is a multi-part message in MIME format.
+
+--=_mixed_lunch2026
+Content-Type: multipart/alternative; boundary="=_alt_lunch2026"
+
+--=_alt_lunch2026
+Content-Type: text/plain; charset=utf-8
+Content-Transfer-Encoding: 7bit
+
+Hi team,
+
+To celebrate shipping the 4.2 release we are having a team lunch on Friday
+20 November at 12:00 at Thai Garden (14 Market Street, a five minute walk).
+
+Menu: https://www.example.com/menus/thai-garden
+Calendar entry: https://calendar.example.org/events/team-lunch-2026-11-20
+Directions: https://maps.example.net/place/thai-garden
+
+Please RSVP in the calendar by Wednesday so I can book the table, and reply
+to me with any dietary requirements. The calendar invite and the menu photo
+are attached.
+
+Thanks,
+Dana
+
+--
+Dana Whitfield | Engineering Manager | Example Corp
++1 555 0142 | dana.whitfield@example.com
+
+--=_alt_lunch2026
+Content-Type: text/html; charset=utf-8
+Content-Transfer-Encoding: 7bit
+
+<html><body style="font-family:Arial,sans-serif">
+<p>Hi team,</p>
+<p>To celebrate shipping the 4.2 release we are having a <b>team lunch on Friday 20 November at 12:00</b>
+at Thai Garden (14 Market Street, a five minute walk).</p>
+<ul>
+<li><a href="https://www.example.com/menus/thai-garden">Thai Garden menu</a></li>
+<li><a href="https://calendar.example.org/events/team-lunch-2026-11-20">calendar.example.org</a> (calendar entry, please RSVP by Wednesday)</li>
+<li><a href="https://maps.example.net/place/thai-garden">Directions</a></li>
+</ul>
+<p>Reply to me with any dietary requirements. The calendar invite and the menu photo are attached.</p>
+<p>Thanks,<br>Dana</p>
+<p style="color:#666">Dana Whitfield | Engineering Manager | Example Corp<br>+1 555 0142 | dana.whitfield@example.com</p>
+</body></html>
+
+--=_alt_lunch2026--
+
+--=_mixed_lunch2026
+Content-Type: text/calendar; name="team-lunch.ics"
+Content-Disposition: attachment; filename="team-lunch.ics"; size=359
+Content-Transfer-Encoding: base64
+
+QkVHSU46VkNBTEVOREFSDQpWRVJTSU9OOjIuMA0KUFJPRElEOi0vL0V4YW1wbGUgQ29ycC8vVGVh
+bSBDYWxlbmRhci8vRU4NCkJFR0lOOlZFVkVOVA0KVUlEOmx1bmNoLTIwMjYxMTIwQGV4YW1wbGUu
+Y29tDQpEVFNUQU1QOjIwMjYxMTE4VDEwNDIwMFoNCkRUU1RBUlQ6MjAyNjExMjBUMTIwMDAwWg0K
+RFRFTkQ6MjAyNjExMjBUMTMzMDAwWg0KU1VNTUFSWTpUZWFtIGx1bmNoIC0gVGhhaSBHYXJkZW4N
+CkxPQ0FUSU9OOlRoYWkgR2FyZGVuLCAxNCBNYXJrZXQgU3RyZWV0DQpPUkdBTklaRVI7Q049RGFu
+YSBXaGl0ZmllbGQ6bWFpbHRvOmRhbmEud2hpdGZpZWxkQGV4YW1wbGUuY29tDQpFTkQ6VkVWRU5U
+DQpFTkQ6VkNBTEVOREFSDQo=
+
+--=_mixed_lunch2026
+Content-Type: image/png; name="thai-garden-menu.png"
+Content-Disposition: attachment; filename="thai-garden-menu.png"; size=88
+Content-Transfer-Encoding: base64
+
+iVBORw0KGgoAAAANSUhEUgAAABgAAAAYCAIAAABvFaqvAAAAH0lEQVR42mO4U6FBFcQwatCoQaMG
+jRo0atCoQQNvEAD7WVcuSgDXowAAAABJRU5ErkJggg==
+
+--=_mixed_lunch2026--

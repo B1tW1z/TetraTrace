@@ -88,6 +88,18 @@ NOT_TLDS = {
     "local", "localdomain", "lan", "internal", "arpa",
 }
 
+KNOWN_TLDS = {
+    "com", "net", "org", "edu", "gov", "mil", "int", "info", "biz", "name", "pro", "aero", "coop",
+    "museum", "mobi", "asia", "tel", "travel", "jobs", "cat", "xxx", "post", "arpa", "app", "dev",
+    "page", "xyz", "top", "site", "online", "club", "shop", "store", "tech", "cloud", "live", "news",
+    "blog", "web", "art", "fun", "icu", "vip", "work", "life", "world", "today", "space", "website",
+    "link", "click", "help", "email", "host", "press", "zip", "mov", "bond", "cyou", "cfd", "sbs",
+    "rest", "monster", "buzz", "guru", "ltd", "group", "agency", "media", "design", "digital",
+    "network", "systems", "company", "support", "services", "solutions", "download", "finance",
+    "capital", "exchange", "storage", "hosting", "software", "technology", "security", "domains",
+    "pictures", "science", "invalid", "example", "test", "onion", "bank", "money", "pay", "loan",
+    "win", "bid", "trade", "date", "party", "review", "stream", "racing", "men", "loan", "gdn", "lol",
+}
 # Generic TLDs longer than six letters that show up in real cases.
 LONG_TLDS = {"invalid", "network", "website", "digital", "systems", "company", "support",
              "services", "solutions", "download", "finance", "capital", "exchange", "storage",
@@ -128,7 +140,7 @@ PATTERNS = {
     "url": re.compile(r"\b(?:https?|ftp)://[A-Za-z0-9\-._~:/?#@!$&*+,;=%]{4,2000}", re.I),
     "email": re.compile(r"\b[A-Za-z0-9._%+-]{1,64}@(?:[A-Za-z0-9-]{1,63}\.)+[A-Za-z]{2,24}\b"),
     "ipv4": re.compile(r"(?<![\d.])(?:(?:25[0-5]|2[0-4]\d|1?\d?\d)\.){3}(?:25[0-5]|2[0-4]\d|1?\d?\d)(?![\d.])"),
-    "ipv6": re.compile(r"(?<![:\w])(?:[0-9a-f]{1,4}:){2,7}[0-9a-f]{1,4}(?![:\w])", re.I),
+    "ipv6": re.compile(r"(?<![:\w])(?:[0-9a-f]{0,4}:){2,7}[0-9a-f]{0,4}(?![:\w])", re.I),  # validated with ipaddress
     "domain": re.compile(r"\b(?:[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?\.)+[a-z][a-z0-9-]{1,23}\b", re.I),
     "sha256": re.compile(r"(?<![0-9a-f])[0-9a-f]{64}(?![0-9a-f])", re.I),
     "sha1": re.compile(r"(?<![0-9a-f])[0-9a-f]{40}(?![0-9a-f])", re.I),
@@ -182,8 +194,9 @@ def plausible_domain(value):
     if len(labels) < 2 or labels[-1] in NOT_TLDS or labels[-1].isdigit():
         return False
     tld = labels[-1]
-    # Real TLDs are short; longer ones are mostly code ("System.Net.WebClient").
-    if len(tld) > 6 and tld not in LONG_TLDS:
+    # Two-letter country codes are all real; longer TLDs must be known ones, otherwise
+    # names like "alice.nguyen" or "System.Net.WebClient" would count as domains.
+    if len(tld) != 2 and tld not in KNOWN_TLDS:
         return False
     # Version strings and numeric junk ("1.2.3a") are not domains.
     return not all(label.isdigit() for label in labels[:-1])
@@ -195,13 +208,20 @@ def scan_text(text, counts, include_private):
     for kind in ORDER:
         for match in PATTERNS[kind].finditer(text):
             value = match.group(0).rstrip(".,;:)'\"")
+            if kind == "url":
+                value = value.replace("&amp;", "&")  # URLs copied out of HTML
             if kind == "domain":
                 if not plausible_domain(value):
                     continue
                 value = value.lower()
             elif kind in ("ipv4", "ipv6"):
-                if kind == "ipv6" and value.count(":") < 2:
-                    continue
+                if kind == "ipv6":
+                    if not re.search(r"[0-9a-f]", value, re.I):
+                        continue
+                    try:
+                        ipaddress.IPv6Address(value)  # rejects times like 01:58:33
+                    except ValueError:
+                        continue
                 if not include_private and not is_public_ip(value):
                     continue
             elif kind in ("sha256", "sha1", "md5"):

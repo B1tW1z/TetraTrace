@@ -5,7 +5,7 @@ Usage:
     API_KEY=$(docker exec tetratrace-server python admin.py create-api-key admin -n e2e) \
         python3 e2e_test.py SAMPLE_DIR
 
-SAMPLE_DIR is the repository's samples/ folder (see samples/README.md). A memory
+SAMPLE_DIR is the repository's samples/ folder (with benign/ and malicious/) (see samples/README.md). A memory
 image in samples/memory/ is optional. Nothing is written into SAMPLE_DIR.
 Only the Python standard library is used.
 """
@@ -117,18 +117,18 @@ def main():
         return os.path.join(samples, *parts)
 
     cases = [
-        # Disk: auto mode finds the partition inside the MBR image.
-        ("disk", sample("disk", "evidence-mbr-disk.img"), {}, "File System Type: Ext4"),
-        ("disk", sample("disk", "evidence-ext4.img"), {"command": "fsstat"}, "File System Type: Ext4"),
-        ("disk", sample("disk", "evidence-ext4.img"), {"command": "fls", "arguments": "-r -p"}, "passwords.csv"),
-        ("disk", sample("disk", "evidence-ext4.img"), {"command": "istat", "arguments": "23"}, "inode: 23"),
+        # Disk: auto mode reads both partitions of the compromised server image.
+        ("disk", sample("malicious", "disk", "web01-compromised.img"), {}, "NOT cleanly unmounted"),
+        ("disk", sample("benign", "disk", "workstation.img"), {}, "Cleanly unmounted"),
+        ("disk", sample("malicious", "disk", "web01-compromised.img"), {"command": "mmls"}, "DOS Partition Table"),
         # Refused arguments still give a FAILED report.
-        ("disk", sample("disk", "evidence-ext4.img"), {"command": "fls", "arguments": "/etc/passwd"}, "Status           : FAILED"),
-        ("network", sample("network", "suspicious-traffic.pcap"), {}, "Overall Risk Level: HIGH"),
-        ("network", sample("network", "suspicious-traffic.pcap"), {"filter": "dns"}, "Packets analysed: 24"),
-        ("malware", sample("malware", "yara-test-sample.txt"), {"rules": YARA_RULE}, "Rule: TetraTrace_Test"),
-        ("malware", sample("malware", "benign-test.exe"), {}, "Suspicious_Process_Injection_APIs"),
-        ("malware", sample("malware", "clean-document.txt"), {"rules": "rule broken {"}, "Status           : FAILED"),
+        ("disk", sample("malicious", "disk", "web01-compromised.img"), {"command": "fls", "arguments": "/etc/passwd"}, "Status           : FAILED"),
+        ("network", sample("malicious", "network", "suspicious-traffic.pcap"), {}, "Overall Risk Level: HIGH"),
+        ("network", sample("malicious", "network", "suspicious-traffic.pcap"), {"filter": "dns"}, "Packets analysed: 24"),
+        ("network", sample("benign", "network", "office-day.pcap"), {}, "Status: SUCCESS"),
+        ("malware", sample("malicious", "files", "yara-test-sample.txt"), {"rules": YARA_RULE}, "Rule: TetraTrace_Test"),
+        ("malware", sample("malicious", "files", "benign-test.exe"), {}, "Suspicious_Process_Injection_APIs"),
+        ("malware", sample("benign", "files", "clean-document.txt"), {"rules": "rule broken {"}, "Status           : FAILED"),
     ]
     mem_dir = sample("memory")
     mem = sorted(os.listdir(mem_dir)) if os.path.isdir(mem_dir) else []

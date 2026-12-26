@@ -105,3 +105,11 @@ def test_dns_names_on_the_wire():
 def test_code_identifiers_are_not_domains():
     assert not tasks.plausible_domain("net.webclient")
     assert tasks.plausible_domain("x0.invalid")
+
+
+def test_times_and_person_names_are_not_iocs():
+    counts = __import__("collections").Counter()
+    tasks.scan_text("Dec 26 01:58:33 host sshd: alice.nguyen logged in; see fe80::1 and 2001:db8::5", counts, True)
+    assert "01:58:33" not in found(counts, "ipv6")
+    assert "alice.nguyen" not in found(counts, "domain")
+    assert "2001:db8::5" in found(counts, "ipv6")

@@ -1,0 +1,154 @@
+Return-Path: <raj.patel@example.com>
+Delivered-To: alice.nguyen@example.com
+Received: from mail-out1.example.com (mail-out1.example.com [198.51.100.32])
+	by mx.example.com with ESMTPS id 91ab33c0de
+	for <alice.nguyen@example.com>;
+	Fri, 09 Oct 2026 16:05:54 +0000
+Received: from exch01.corp.example.com (exch01.corp.example.com [192.168.20.12])
+	by mail-out1.example.com with ESMTPS id 2f8e6a11b4;
+	Fri, 09 Oct 2026 16:05:52 +0000
+Received: from fin-ws02.corp.example.com (fin-ws02.corp.example.com [192.168.30.21])
+	by exch01.corp.example.com with MAPI id 7c5d0e9f13;
+	Fri, 09 Oct 2026 16:05:51 +0000
+Authentication-Results: mx.example.com;
+	spf=pass smtp.mailfrom=example.com;
+	dkim=pass header.d=example.com header.s=sel2026;
+	dmarc=pass (p=QUARANTINE) header.from=example.com
+DKIM-Signature: v=1; a=rsa-sha256; c=relaxed/relaxed; d=example.com; s=sel2026;
+	h=from:to:subject:date:message-id;
+	bh=Q2l0eUhhbGxSZXBvcnRCb2R5SGFzaFNhbXBsZTAwMDE=;
+	b=TETRATRACESAMPLEdkimSignatureValueNotRealButWellFormedfedcba9876543210
+From: "Raj Patel" <raj.patel@example.com>
+To: "Leadership" <leadership@example.com>
+Cc: "Alice Nguyen" <alice.nguyen@example.com>, "Finance" <finance@example.com>
+Subject: Q3 2026 quarterly report
+Date: Fri, 09 Oct 2026 16:05:51 +0000
+Message-ID: <7c5d0e9f13.20261009160551@exch01.corp.example.com>
+X-Mailer: Microsoft Outlook 16.0
+Thread-Topic: Q3 2026 quarterly report
+Importance: normal
+MIME-Version: 1.0
+Content-Type: multipart/mixed; boundary="=_mixed_q3report"
+
+This is a multi-part message in MIME format.
+
+--=_mixed_q3report
+Content-Type: multipart/alternative; boundary="=_alt_q3report"
+
+--=_alt_q3report
+Content-Type: text/plain; charset=utf-8
+Content-Transfer-Encoding: 7bit
+
+Hello all,
+
+Attached is the Q3 2026 quarterly report together with the underlying figures.
+Highlights: revenue up 8% quarter on quarter, operating costs flat, and the
+new Lisbon office opened on schedule.
+
+The full report is also on the finance wiki:
+https://docs.example.org/finance/reports/q3-2026
+Previous quarters: https://docs.example.org/finance/reports/
+
+Questions to me or to finance@example.com before the review meeting on
+Thursday 15 October.
+
+Best regards,
+Raj Patel
+Finance Director, Example Corp
+
+--=_alt_q3report
+Content-Type: text/html; charset=utf-8
+Content-Transfer-Encoding: 7bit
+
+<html><body>
+<p>Hello all,</p>
+<p>Attached is the <b>Q3 2026 quarterly report</b> together with the underlying figures.
+Highlights: revenue up 8% quarter on quarter, operating costs flat, and the new Lisbon office opened on schedule.</p>
+<p>The full report is also on the <a href="https://docs.example.org/finance/reports/q3-2026">finance wiki</a>
+(<a href="https://docs.example.org/finance/reports/">previous quarters</a>).</p>
+<p>Questions to me or to <a href="mailto:finance@example.com">finance@example.com</a> before the review meeting on Thursday 15 October.</p>
+<p>Best regards,<br>Raj Patel<br>Finance Director, Example Corp</p>
+</body></html>
+
+--=_alt_q3report--
+
+--=_mixed_q3report
+Content-Type: application/pdf; name="quarterly-report.pdf"
+Content-Disposition: attachment; filename="quarterly-report.pdf"; size=3501
+Content-Transfer-Encoding: base64
+
+JVBERi0xLjcKJeLjz9MKMSAwIG9iago8PCAvVHlwZSAvQ2F0YWxvZyAvUGFnZXMgMiAwIFIgL1Bh
+Z2VMYXlvdXQgL09uZUNvbHVtbiAvTGFuZyAoZW4tR0IpID4+CmVuZG9iagoyIDAgb2JqCjw8IC9U
+eXBlIC9QYWdlcyAvQ291bnQgNCAvS2lkcyBbNSAwIFIgNyAwIFIgOSAwIFIgMTEgMCBSXSA+Pgpl
+bmRvYmoKMyAwIG9iago8PCAvVHlwZSAvRm9udCAvU3VidHlwZSAvVHlwZTEgL0Jhc2VGb250IC9I
+ZWx2ZXRpY2EgL0VuY29kaW5nIC9XaW5BbnNpRW5jb2RpbmcgPj4KZW5kb2JqCjQgMCBvYmoKPDwg
+L1R5cGUgL0ZvbnQgL1N1YnR5cGUgL1R5cGUxIC9CYXNlRm9udCAvSGVsdmV0aWNhLUJvbGQgL0Vu
+Y29kaW5nIC9XaW5BbnNpRW5jb2RpbmcgPj4KZW5kb2JqCjUgMCBvYmoKPDwgL1R5cGUgL1BhZ2Ug
+L1BhcmVudCAyIDAgUiAvTWVkaWFCb3ggWzAgMCA2MTIgNzkyXSAvUmVzb3VyY2VzIDw8IC9Gb250
+IDw8IC9GMSAzIDAgUiAvRjIgNCAwIFIgPj4gPj4gL0NvbnRlbnRzIDYgMCBSID4+CmVuZG9iago2
+IDAgb2JqCjw8IC9MZW5ndGggNDkzID4+CnN0cmVhbQpCVAovRjIgMTggVGYKNzIgNzQwIFRkCjIy
+IFRMCihFeGFtcGxlIENvcnAgLSBRdWFydGVybHkgUmVwb3J0IFEzIDIwMjYpIFRqCi9GMSAxMSBU
+ZgoxNiBUTApUKgooUHJlcGFyZWQgYnkgdGhlIEZpbmFuY2UgdGVhbSwgOSBPY3RvYmVyIDIwMjYp
+ICcKKCkgJwooMS4gU3VtbWFyeSkgJwooUmV2ZW51ZSBncmV3IDglIHF1YXJ0ZXIgb24gcXVhcnRl
+ciB0byA0LjgyIG1pbGxpb24gVVNELikgJwooT3BlcmF0aW5nIGNvc3RzIHdlcmUgZmxhdCBhdCAz
+LjEwIG1pbGxpb24gVVNELikgJwooVGhlIExpc2JvbiBvZmZpY2Ugb3BlbmVkIG9uIDEgU2VwdGVt
+YmVyIGFzIHBsYW5uZWQuKSAnCihIZWFkY291bnQgcm9zZSBmcm9tIDIxMiB0byAyMjcuKSAnCigp
+ICcKKENvbnRlbnRzOiAyLiBSZXZlbnVlICAzLiBDb3N0cyAgNC4gT3V0bG9vaykgJwooKSAnCihP
+bmxpbmUgdmVyc2lvbjogaHR0cHM6Ly9kb2NzLmV4YW1wbGUub3JnL2ZpbmFuY2UvcmVwb3J0cy9x
+My0yMDI2KSAnCkVUCmVuZHN0cmVhbQplbmRvYmoKNyAwIG9iago8PCAvVHlwZSAvUGFnZSAvUGFy
+ZW50IDIgMCBSIC9NZWRpYUJveCBbMCAwIDYxMiA3OTJdIC9SZXNvdXJjZXMgPDwgL0ZvbnQgPDwg
+L0YxIDMgMCBSIC9GMiA0IDAgUiA+PiA+PiAvQ29udGVudHMgOCAwIFIgPj4KZW5kb2JqCjggMCBv
+YmoKPDwgL0xlbmd0aCA0MDEgPj4Kc3RyZWFtCkJUCi9GMiAxOCBUZgo3MiA3NDAgVGQKMjIgVEwK
+KDIuIFJldmVudWUpIFRqCi9GMSAxMSBUZgoxNiBUTApUKgooUmVnaW9uICAgICAgICAgIFEyIDIw
+MjYgICAgIFEzIDIwMjYgICAgIENoYW5nZSkgJwooTm9ydGggQW1lcmljYSAgIDIuMTEgTSAgICAg
+IDIuMzAgTSAgICAgICs5JSkgJwooRXVyb3BlICAgICAgICAgIDEuNTIgTSAgICAgIDEuNjYgTSAg
+ICAgICs5JSkgJwooQXNpYSBQYWNpZmljICAgIDAuODMgTSAgICAgIDAuODYgTSAgICAgICs0JSkg
+JwooVG90YWwgICAgICAgICAgIDQuNDYgTSAgICAgIDQuODIgTSAgICAgICs4JSkgJwooKSAnCihT
+dWJzY3JpcHRpb24gcmV2ZW51ZSBpcyBub3cgNzElIG9mIHRoZSB0b3RhbC4pICcKKENodXJuIGZl
+bGwgdG8gMS45JSBcKFEyOiAyLjQlXCkuKSAnCkVUCmVuZHN0cmVhbQplbmRvYmoKOSAwIG9iago8
+PCAvVHlwZSAvUGFnZSAvUGFyZW50IDIgMCBSIC9NZWRpYUJveCBbMCAwIDYxMiA3OTJdIC9SZXNv
+dXJjZXMgPDwgL0ZvbnQgPDwgL0YxIDMgMCBSIC9GMiA0IDAgUiA+PiA+PiAvQ29udGVudHMgMTAg
+MCBSID4+CmVuZG9iagoxMCAwIG9iago8PCAvTGVuZ3RoIDMzNSA+PgpzdHJlYW0KQlQKL0YyIDE4
+IFRmCjcyIDc0MCBUZAoyMiBUTAooMy4gQ29zdHMpIFRqCi9GMSAxMSBUZgoxNiBUTApUKgooU2Fs
+YXJpZXMgICAgICAgIDIuMDUgTSkgJwooRmFjaWxpdGllcyAgICAgIDAuNDEgTSBcKGluY2x1ZGVz
+IExpc2JvbiBmaXQtb3V0XCkpICcKKENsb3VkIGhvc3RpbmcgICAwLjM4IE0pICcKKFRyYXZlbCAg
+ICAgICAgICAwLjA5IE0pICcKKE90aGVyICAgICAgICAgICAwLjE3IE0pICcKKFRvdGFsICAgICAg
+ICAgICAzLjEwIE0pICcKKCkgJwooQ2xvdWQgaG9zdGluZyBjb3N0IHBlciBjdXN0b21lciBkcm9w
+cGVkIDYlIGFmdGVyIHRoZSBzdG9yYWdlIG1pZ3JhdGlvbi4pICcKRVQKZW5kc3RyZWFtCmVuZG9i
+agoxMSAwIG9iago8PCAvVHlwZSAvUGFnZSAvUGFyZW50IDIgMCBSIC9NZWRpYUJveCBbMCAwIDYx
+MiA3OTJdIC9SZXNvdXJjZXMgPDwgL0ZvbnQgPDwgL0YxIDMgMCBSIC9GMiA0IDAgUiA+PiA+PiAv
+Q29udGVudHMgMTIgMCBSID4+CmVuZG9iagoxMiAwIG9iago8PCAvTGVuZ3RoIDM5MCA+PgpzdHJl
+YW0KQlQKL0YyIDE4IFRmCjcyIDc0MCBUZAoyMiBUTAooNC4gT3V0bG9vaykgVGoKL0YxIDExIFRm
+CjE2IFRMClQqCihRNCAyMDI2IHRhcmdldCByZXZlbnVlOiA1LjEgbWlsbGlvbiBVU0QuKSAnCihQ
+bGFubmVkIGhpcmVzOiAxNCBcKGVuZ2luZWVyaW5nIDksIHNhbGVzIDVcKS4pICcKKEJ1ZGdldCBy
+ZXZpZXc6IFRodXJzZGF5IDE1IE9jdG9iZXIgMjAyNiwgcm9vbSA0LjEyLikgJwooKSAnCihDb250
+YWN0czogZmluYW5jZUBleGFtcGxlLmNvbSwgcmFqLnBhdGVsQGV4YW1wbGUuY29tKSAnCihEYXRh
+IHNvdXJjZXM6IGh0dHBzOi8vd2lraS5leGFtcGxlLm9yZy9maW5hbmNlL2RhdGEtc291cmNlcykg
+JwooKSAnCihJbnRlcm5hbCAtIEV4YW1wbGUgQ29ycCAtIHBhZ2UgNCBvZiA0KSAnCkVUCmVuZHN0
+cmVhbQplbmRvYmoKMTMgMCBvYmoKPDwgL1RpdGxlIChRdWFydGVybHkgUmVwb3J0IFEzIDIwMjYp
+IC9BdXRob3IgKFJhaiBQYXRlbCkgL1N1YmplY3QgKEV4YW1wbGUgQ29ycCBmaW5hbmNpYWwgcmVz
+dWx0cywgUTMgMjAyNikgL0tleXdvcmRzIChmaW5hbmNlLCBxdWFydGVybHksIFEzLCAyMDI2KSAv
+Q3JlYXRvciAoTGlicmVPZmZpY2UgV3JpdGVyIDI0LjgpIC9Qcm9kdWNlciAoTGlicmVPZmZpY2Ug
+MjQuOCBQREYgZXhwb3J0KSAvQ3JlYXRpb25EYXRlIChEOjIwMjYxMDA5MTUwMjEyKzAwJzAwJykg
+L01vZERhdGUgKEQ6MjAyNjEwMDkxNTU5MzArMDAnMDAnKSA+PgplbmRvYmoKeHJlZgowIDE0CjAw
+MDAwMDAwMDAgNjU1MzUgZiAKMDAwMDAwMDAxNSAwMDAwMCBuIAowMDAwMDAwMTAxIDAwMDAwIG4g
+CjAwMDAwMDAxNzcgMDAwMDAgbiAKMDAwMDAwMDI3NCAwMDAwMCBuIAowMDAwMDAwMzc2IDAwMDAw
+IG4gCjAwMDAwMDA1MTIgMDAwMDAgbiAKMDAwMDAwMTA1NiAwMDAwMCBuIAowMDAwMDAxMTkyIDAw
+MDAwIG4gCjAwMDAwMDE2NDQgMDAwMDAgbiAKMDAwMDAwMTc4MSAwMDAwMCBuIAowMDAwMDAyMTY4
+IDAwMDAwIG4gCjAwMDAwMDIzMDYgMDAwMDAgbiAKMDAwMDAwMjc0OCAwMDAwMCBuIAp0cmFpbGVy
+Cjw8IC9TaXplIDE0IC9Sb290IDEgMCBSIC9JbmZvIDEzIDAgUiAvSUQgWzw1YTFjMGU0YjlkM2Y3
+YTIyNjhlMWMwYjRhOWQzZTdmMT4gPDVhMWMwZTRiOWQzZjdhMjI2OGUxYzBiNGE5ZDNlN2YxPl0g
+Pj4Kc3RhcnR4cmVmCjMwNjYKJSVFT0YK
+
+--=_mixed_q3report
+Content-Type: text/csv; name="q3-figures.csv"
+Content-Disposition: attachment; filename="q3-figures.csv"; size=274
+Content-Transfer-Encoding: base64
+
+cmVnaW9uLHF1YXJ0ZXIscmV2ZW51ZV91c2QsY29zdHNfdXNkLGhlYWRjb3VudApOb3J0aCBBbWVy
+aWNhLDIwMjYtUTIsMjExMDAwMCwxMzkwMDAwLDk2Ck5vcnRoIEFtZXJpY2EsMjAyNi1RMywyMzAw
+MDAwLDE0MDIwMDAsMTAxCkV1cm9wZSwyMDI2LVEyLDE1MjAwMDAsMTA1MDAwMCw3MQpFdXJvcGUs
+MjAyNi1RMywxNjYwMDAwLDEwNjEwMDAsNzkKQXNpYSBQYWNpZmljLDIwMjYtUTIsODMwMDAwLDY0
+MDAwMCw0NQpBc2lhIFBhY2lmaWMsMjAyNi1RMyw4NjAwMDAsNjM3MDAwLDQ3Cg==
+
+--=_mixed_q3report--

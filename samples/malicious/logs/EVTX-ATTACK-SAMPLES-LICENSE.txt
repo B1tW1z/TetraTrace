@@ -1,0 +1,14 @@
+The four .evtx files in this folder come from the EVTX-ATTACK-SAMPLES project by
+Samir Bousseaden: https://github.com/sbousseaden/EVTX-ATTACK-SAMPLES
+They are licensed under the GNU General Public License v3.0 (GPL-3.0):
+https://github.com/sbousseaden/EVTX-ATTACK-SAMPLES/blob/master/LICENSE
+The files are unmodified copies of recorded Windows event logs from lab attack
+simulations. They contain no executable code.
+
+  DE_1102_security_log_cleared.evtx               Defense Evasion/   (event 1102, Security log cleared)
+  LM_Remote_Service02_7045.evtx                   Lateral Movement/  (event 7045, remote service install)
+  Network_Service_Guest_added_to_admins_4732.evtx Persistence/       (event 4732, Guest added to Administrators)
+  DE_Fake_ComputerAccount_4720.evtx               Defense Evasion/   (event 4720, account created)
+
+benign/logs/System.evtx is tests/data/system.evtx from python-evtx by Willi
+Ballenthin (https://github.com/williballenthin/python-evtx), Apache-2.0.

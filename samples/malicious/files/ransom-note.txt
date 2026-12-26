@@ -1,0 +1,22 @@
+!!! ATTENTION: YOUR FILES HAVE BEEN ENCRYPTED !!!
+
+(TetraTrace training sample: an inert text file written for detection tests.)
+
+All documents, databases, photos and backups on this network were encrypted
+with AES-256 + RSA-4096 by the group calling itself "NightLedger".
+Your files have been encrypted and renamed to *.nledger.
+Shadow copies were removed (vssadmin delete shadows /all /quiet).
+
+To decrypt your files you must buy our decryptor:
+  1. Pay 2.5 BTC to bitcoin address 1A1zP1eP5QGefi2DMPTfTL5SLmv7DivfNa
+     (alternative: bc1qw508d6qejxtdg4y5r3zarvary0c5xw7kv8f3t4)
+  2. Email your personal ID to nightledger-support@protonmail.invalid
+     or open http://nledgerxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx.onion/chat
+  3. You will receive the decryptor and a key within 24 hours.
+
+Personal ID: FIN-WS07-4F2A9C-88412
+Deadline: 72 hours, after that the price doubles and the stolen data
+(finance-q3-export.zip, 2.6 GB) is published on our leak site.
+
+Do NOT rename the files, do NOT use third-party decrypt tools, do NOT contact
+the police. Files that were decrypted by others are lost forever.

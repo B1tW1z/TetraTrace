@@ -1,0 +1,15 @@
+Example Widget 4.2 - release notes (10 November 2026)
+
+New
+- Faster CSV import (about 3x on files over 100 MB).
+- Dark mode for the dashboard.
+- API v2: token refresh endpoint, see https://docs.example.org/api/v2/auth
+
+Fixed
+- Timezone offset in weekly reports for users in UTC+13.
+- Export to PDF cut long table rows.
+
+Upgrade
+- Packages: https://updates.example.com/widget/4.2/
+- Checksums: https://updates.example.com/widget/4.2/SHA256SUMS
+- Contact: support@example.com

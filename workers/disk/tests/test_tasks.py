@@ -174,3 +174,8 @@ def test_health_notes():
     notes = tasks.health_notes(facts)
     assert notes[0].startswith("NOT cleanly unmounted")
     assert "Journaling enabled (journal inode 8)" in notes
+
+
+def test_fat_zero_padding_is_not_a_fragment():
+    istat = "Sectors:\n2100 2101 2102 2103 0 0 0 0\n"
+    assert tasks.fragment_count(tasks.istat_blocks(istat)) == 1

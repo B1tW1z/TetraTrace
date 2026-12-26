@@ -1,0 +1,316 @@
+Nov 21 00:17:00 fileserver01 CRON[1021]: pam_unix(cron:session): session opened for user root(uid=0) by root(uid=0)
+Nov 21 00:17:00 fileserver01 CRON[1021]: (root) CMD (   cd / && run-parts --report /etc/cron.hourly)
+Nov 21 00:17:01 fileserver01 CRON[1021]: pam_unix(cron:session): session closed for user root
+Nov 21 01:17:00 fileserver01 CRON[1031]: pam_unix(cron:session): session opened for user root(uid=0) by root(uid=0)
+Nov 21 01:17:00 fileserver01 CRON[1031]: (root) CMD (   cd / && run-parts --report /etc/cron.hourly)
+Nov 21 01:17:01 fileserver01 CRON[1031]: pam_unix(cron:session): session closed for user root
+Nov 21 02:17:00 fileserver01 CRON[1057]: pam_unix(cron:session): session opened for user root(uid=0) by root(uid=0)
+Nov 21 02:17:00 fileserver01 CRON[1057]: (root) CMD (   cd / && run-parts --report /etc/cron.hourly)
+Nov 21 02:17:01 fileserver01 CRON[1057]: pam_unix(cron:session): session closed for user root
+Nov 21 02:19:35 fileserver01 sshd[1741]: Accepted publickey for backup from 192.168.10.71 port 45922 ssh2: ED25519 SHA256:VNANhndYzvgWvEaF9Y4ye5SXErB+vRfDSF8//J6fUTM
+Nov 21 02:19:35 fileserver01 sshd[1741]: pam_unix(sshd:session): session opened for user backup(uid=1006) by backup(uid=0)
+Nov 21 02:19:35 fileserver01 systemd-logind[1749]: New session 205 of user backup.
+Nov 21 02:30:00 fileserver01 CRON[1440]: (backup) CMD (/usr/local/bin/backup.sh --nightly)
+Nov 21 03:17:00 fileserver01 CRON[1061]: pam_unix(cron:session): session opened for user root(uid=0) by root(uid=0)
+Nov 21 03:17:00 fileserver01 CRON[1061]: (root) CMD (   cd / && run-parts --report /etc/cron.hourly)
+Nov 21 03:17:01 fileserver01 CRON[1061]: pam_unix(cron:session): session closed for user root
+Nov 21 04:17:00 fileserver01 CRON[1066]: pam_unix(cron:session): session opened for user root(uid=0) by root(uid=0)
+Nov 21 04:17:00 fileserver01 CRON[1066]: (root) CMD (   cd / && run-parts --report /etc/cron.hourly)
+Nov 21 04:17:01 fileserver01 CRON[1066]: pam_unix(cron:session): session closed for user root
+Nov 21 05:17:00 fileserver01 CRON[1101]: pam_unix(cron:session): session opened for user root(uid=0) by root(uid=0)
+Nov 21 05:17:00 fileserver01 CRON[1101]: (root) CMD (   cd / && run-parts --report /etc/cron.hourly)
+Nov 21 05:17:01 fileserver01 CRON[1101]: pam_unix(cron:session): session closed for user root
+Nov 21 06:17:00 fileserver01 CRON[1108]: pam_unix(cron:session): session opened for user root(uid=0) by root(uid=0)
+Nov 21 06:17:00 fileserver01 CRON[1108]: (root) CMD (   cd / && run-parts --report /etc/cron.hourly)
+Nov 21 06:17:01 fileserver01 CRON[1108]: pam_unix(cron:session): session closed for user root
+Nov 21 07:17:00 fileserver01 CRON[1132]: pam_unix(cron:session): session opened for user root(uid=0) by root(uid=0)
+Nov 21 07:17:00 fileserver01 CRON[1132]: (root) CMD (   cd / && run-parts --report /etc/cron.hourly)
+Nov 21 07:17:01 fileserver01 CRON[1132]: pam_unix(cron:session): session closed for user root
+Nov 21 07:55:35 fileserver01 sshd[1741]: Received disconnect from 192.168.10.71 port 45922:11: disconnected by user
+Nov 21 07:55:35 fileserver01 sshd[1741]: pam_unix(sshd:session): session closed for user backup
+Nov 21 08:17:00 fileserver01 CRON[1170]: pam_unix(cron:session): session opened for user root(uid=0) by root(uid=0)
+Nov 21 08:17:00 fileserver01 CRON[1170]: (root) CMD (   cd / && run-parts --report /etc/cron.hourly)
+Nov 21 08:17:01 fileserver01 CRON[1170]: pam_unix(cron:session): session closed for user root
+Nov 21 08:20:09 fileserver01 sshd[1478]: Accepted publickey for alice from 192.168.10.21 port 41582 ssh2: ED25519 SHA256:K9gGyX8OAK8aH8Myj6djqSaXI8jbj6xPk69x2xhtbpA
+Nov 21 08:20:09 fileserver01 sshd[1478]: pam_unix(sshd:session): session opened for user alice(uid=1005) by alice(uid=0)
+Nov 21 08:20:09 fileserver01 systemd-logind[1482]: New session 174 of user alice.
+Nov 21 08:35:18 fileserver01 sshd[1602]: Failed password for carol from 192.168.10.47 port 58528 ssh2
+Nov 21 08:35:27 fileserver01 sshd[1605]: Accepted publickey for carol from 192.168.10.47 port 44056 ssh2: ED25519 SHA256:TCbZB0wn2J7eWScMCsFLceBxsVI5UZ91R0svO6Y0gfU
+Nov 21 08:35:27 fileserver01 sshd[1605]: pam_unix(sshd:session): session opened for user carol(uid=1005) by carol(uid=0)
+Nov 21 08:35:27 fileserver01 systemd-logind[1641]: New session 328 of user carol.
+Nov 21 08:41:27 fileserver01 sudo[1650]:    carol : TTY=pts/3 ; PWD=/home/carol ; USER=root ; COMMAND=/usr/bin/systemctl status postgresql
+Nov 21 08:41:27 fileserver01 sudo[1650]: pam_unix(sudo:session): session opened for user root(uid=0) by carol(uid=1005)
+Nov 21 08:41:35 fileserver01 sudo[1650]: pam_unix(sudo:session): session closed for user root
+Nov 21 08:57:09 fileserver01 sudo[1519]:    alice : TTY=pts/2 ; PWD=/home/alice ; USER=root ; COMMAND=/usr/bin/apt update
+Nov 21 08:57:09 fileserver01 sudo[1519]: pam_unix(sudo:session): session opened for user root(uid=0) by alice(uid=1005)
+Nov 21 08:58:25 fileserver01 sudo[1519]: pam_unix(sudo:session): session closed for user root
+Nov 21 09:17:00 fileserver01 CRON[1174]: pam_unix(cron:session): session opened for user root(uid=0) by root(uid=0)
+Nov 21 09:17:00 fileserver01 CRON[1174]: (root) CMD (   cd / && run-parts --report /etc/cron.hourly)
+Nov 21 09:17:01 fileserver01 CRON[1174]: pam_unix(cron:session): session closed for user root
+Nov 21 09:32:04 fileserver01 sshd[1557]: Failed password for bob from 192.168.10.34 port 54209 ssh2
+Nov 21 09:32:13 fileserver01 sshd[1583]: Accepted publickey for bob from 192.168.10.34 port 53702 ssh2: ED25519 SHA256:gbY32PzSxtpjWeaWMROhFw3nleS3JbhNHgtM/Z7FjOk
+Nov 21 09:32:13 fileserver01 sshd[1583]: pam_unix(sshd:session): session opened for user bob(uid=1003) by bob(uid=0)
+Nov 21 09:32:13 fileserver01 systemd-logind[1587]: New session 171 of user bob.
+Nov 21 10:17:00 fileserver01 CRON[1207]: pam_unix(cron:session): session opened for user root(uid=0) by root(uid=0)
+Nov 21 10:17:00 fileserver01 CRON[1207]: (root) CMD (   cd / && run-parts --report /etc/cron.hourly)
+Nov 21 10:17:01 fileserver01 CRON[1207]: pam_unix(cron:session): session closed for user root
+Nov 21 10:18:09 fileserver01 sshd[1478]: Received disconnect from 192.168.10.21 port 41582:11: disconnected by user
+Nov 21 10:18:09 fileserver01 sshd[1478]: pam_unix(sshd:session): session closed for user alice
+Nov 21 10:37:27 fileserver01 sshd[1605]: Received disconnect from 192.168.10.47 port 44056:11: disconnected by user
+Nov 21 10:37:27 fileserver01 sshd[1605]: pam_unix(sshd:session): session closed for user carol
+Nov 21 11:17:00 fileserver01 CRON[1221]: pam_unix(cron:session): session opened for user root(uid=0) by root(uid=0)
+Nov 21 11:17:00 fileserver01 CRON[1221]: (root) CMD (   cd / && run-parts --report /etc/cron.hourly)
+Nov 21 11:17:01 fileserver01 CRON[1221]: pam_unix(cron:session): session closed for user root
+Nov 21 11:37:13 fileserver01 sshd[1583]: Received disconnect from 192.168.10.34 port 53702:11: disconnected by user
+Nov 21 11:37:13 fileserver01 sshd[1583]: pam_unix(sshd:session): session closed for user bob
+Nov 21 12:17:00 fileserver01 CRON[1224]: pam_unix(cron:session): session opened for user root(uid=0) by root(uid=0)
+Nov 21 12:17:00 fileserver01 CRON[1224]: (root) CMD (   cd / && run-parts --report /etc/cron.hourly)
+Nov 21 12:17:01 fileserver01 CRON[1224]: pam_unix(cron:session): session closed for user root
+Nov 21 13:17:00 fileserver01 CRON[1230]: pam_unix(cron:session): session opened for user root(uid=0) by root(uid=0)
+Nov 21 13:17:00 fileserver01 CRON[1230]: (root) CMD (   cd / && run-parts --report /etc/cron.hourly)
+Nov 21 13:17:01 fileserver01 CRON[1230]: pam_unix(cron:session): session closed for user root
+Nov 21 13:35:45 fileserver01 sshd[1669]: Failed password for deploy from 192.168.10.70 port 53734 ssh2
+Nov 21 13:35:54 fileserver01 sshd[1696]: Accepted publickey for deploy from 192.168.10.70 port 44726 ssh2: ED25519 SHA256:t71VwRt4GwzMQ6puV/na3wZg6dHU4n4Jee5DpAfUVK4
+Nov 21 13:35:54 fileserver01 sshd[1696]: pam_unix(sshd:session): session opened for user deploy(uid=1006) by deploy(uid=0)
+Nov 21 13:35:54 fileserver01 systemd-logind[1706]: New session 653 of user deploy.
+Nov 21 14:17:00 fileserver01 CRON[1258]: pam_unix(cron:session): session opened for user root(uid=0) by root(uid=0)
+Nov 21 14:17:00 fileserver01 CRON[1258]: (root) CMD (   cd / && run-parts --report /etc/cron.hourly)
+Nov 21 14:17:01 fileserver01 CRON[1258]: pam_unix(cron:session): session closed for user root
+Nov 21 15:11:54 fileserver01 sshd[1696]: Received disconnect from 192.168.10.70 port 44726:11: disconnected by user
+Nov 21 15:11:54 fileserver01 sshd[1696]: pam_unix(sshd:session): session closed for user deploy
+Nov 21 15:17:00 fileserver01 CRON[1285]: pam_unix(cron:session): session opened for user root(uid=0) by root(uid=0)
+Nov 21 15:17:00 fileserver01 CRON[1285]: (root) CMD (   cd / && run-parts --report /etc/cron.hourly)
+Nov 21 15:17:01 fileserver01 CRON[1285]: pam_unix(cron:session): session closed for user root
+Nov 21 16:17:00 fileserver01 CRON[1290]: pam_unix(cron:session): session opened for user root(uid=0) by root(uid=0)
+Nov 21 16:17:00 fileserver01 CRON[1290]: (root) CMD (   cd / && run-parts --report /etc/cron.hourly)
+Nov 21 16:17:01 fileserver01 CRON[1290]: pam_unix(cron:session): session closed for user root
+Nov 21 17:17:00 fileserver01 CRON[1306]: pam_unix(cron:session): session opened for user root(uid=0) by root(uid=0)
+Nov 21 17:17:00 fileserver01 CRON[1306]: (root) CMD (   cd / && run-parts --report /etc/cron.hourly)
+Nov 21 17:17:01 fileserver01 CRON[1306]: pam_unix(cron:session): session closed for user root
+Nov 21 18:17:00 fileserver01 CRON[1312]: pam_unix(cron:session): session opened for user root(uid=0) by root(uid=0)
+Nov 21 18:17:00 fileserver01 CRON[1312]: (root) CMD (   cd / && run-parts --report /etc/cron.hourly)
+Nov 21 18:17:01 fileserver01 CRON[1312]: pam_unix(cron:session): session closed for user root
+Nov 21 19:17:00 fileserver01 CRON[1348]: pam_unix(cron:session): session opened for user root(uid=0) by root(uid=0)
+Nov 21 19:17:00 fileserver01 CRON[1348]: (root) CMD (   cd / && run-parts --report /etc/cron.hourly)
+Nov 21 19:17:01 fileserver01 CRON[1348]: pam_unix(cron:session): session closed for user root
+Nov 21 20:17:00 fileserver01 CRON[1376]: pam_unix(cron:session): session opened for user root(uid=0) by root(uid=0)
+Nov 21 20:17:00 fileserver01 CRON[1376]: (root) CMD (   cd / && run-parts --report /etc/cron.hourly)
+Nov 21 20:17:01 fileserver01 CRON[1376]: pam_unix(cron:session): session closed for user root
+Nov 21 21:17:00 fileserver01 CRON[1380]: pam_unix(cron:session): session opened for user root(uid=0) by root(uid=0)
+Nov 21 21:17:00 fileserver01 CRON[1380]: (root) CMD (   cd / && run-parts --report /etc/cron.hourly)
+Nov 21 21:17:01 fileserver01 CRON[1380]: pam_unix(cron:session): session closed for user root
+Nov 21 22:17:00 fileserver01 CRON[1417]: pam_unix(cron:session): session opened for user root(uid=0) by root(uid=0)
+Nov 21 22:17:00 fileserver01 CRON[1417]: (root) CMD (   cd / && run-parts --report /etc/cron.hourly)
+Nov 21 22:17:01 fileserver01 CRON[1417]: pam_unix(cron:session): session closed for user root
+Nov 21 23:17:00 fileserver01 CRON[1425]: pam_unix(cron:session): session opened for user root(uid=0) by root(uid=0)
+Nov 21 23:17:00 fileserver01 CRON[1425]: (root) CMD (   cd / && run-parts --report /etc/cron.hourly)
+Nov 21 23:17:01 fileserver01 CRON[1425]: pam_unix(cron:session): session closed for user root
+Nov 22 00:17:00 fileserver01 CRON[1786]: pam_unix(cron:session): session opened for user root(uid=0) by root(uid=0)
+Nov 22 00:17:00 fileserver01 CRON[1786]: (root) CMD (   cd / && run-parts --report /etc/cron.hourly)
+Nov 22 00:17:01 fileserver01 CRON[1786]: pam_unix(cron:session): session closed for user root
+Nov 22 01:17:00 fileserver01 CRON[1806]: pam_unix(cron:session): session opened for user root(uid=0) by root(uid=0)
+Nov 22 01:17:00 fileserver01 CRON[1806]: (root) CMD (   cd / && run-parts --report /etc/cron.hourly)
+Nov 22 01:17:01 fileserver01 CRON[1806]: pam_unix(cron:session): session closed for user root
+Nov 22 02:17:00 fileserver01 CRON[1842]: pam_unix(cron:session): session opened for user root(uid=0) by root(uid=0)
+Nov 22 02:17:00 fileserver01 CRON[1842]: (root) CMD (   cd / && run-parts --report /etc/cron.hourly)
+Nov 22 02:17:01 fileserver01 CRON[1842]: pam_unix(cron:session): session closed for user root
+Nov 22 02:26:10 fileserver01 sshd[2616]: Accepted publickey for backup from 192.168.10.71 port 44980 ssh2: ED25519 SHA256:VNANhndYzvgWvEaF9Y4ye5SXErB+vRfDSF8//J6fUTM
+Nov 22 02:26:10 fileserver01 sshd[2616]: pam_unix(sshd:session): session opened for user backup(uid=1006) by backup(uid=0)
+Nov 22 02:26:10 fileserver01 systemd-logind[2621]: New session 600 of user backup.
+Nov 22 02:30:00 fileserver01 CRON[2350]: (backup) CMD (/usr/local/bin/backup.sh --nightly)
+Nov 22 03:17:00 fileserver01 CRON[1854]: pam_unix(cron:session): session opened for user root(uid=0) by root(uid=0)
+Nov 22 03:17:00 fileserver01 CRON[1854]: (root) CMD (   cd / && run-parts --report /etc/cron.hourly)
+Nov 22 03:17:01 fileserver01 CRON[1854]: pam_unix(cron:session): session closed for user root
+Nov 22 04:17:00 fileserver01 CRON[1861]: pam_unix(cron:session): session opened for user root(uid=0) by root(uid=0)
+Nov 22 04:17:00 fileserver01 CRON[1861]: (root) CMD (   cd / && run-parts --report /etc/cron.hourly)
+Nov 22 04:17:01 fileserver01 CRON[1861]: pam_unix(cron:session): session closed for user root
+Nov 22 05:17:00 fileserver01 CRON[1899]: pam_unix(cron:session): session opened for user root(uid=0) by root(uid=0)
+Nov 22 05:17:00 fileserver01 CRON[1899]: (root) CMD (   cd / && run-parts --report /etc/cron.hourly)
+Nov 22 05:17:01 fileserver01 CRON[1899]: pam_unix(cron:session): session closed for user root
+Nov 22 06:17:00 fileserver01 CRON[1936]: pam_unix(cron:session): session opened for user root(uid=0) by root(uid=0)
+Nov 22 06:17:00 fileserver01 CRON[1936]: (root) CMD (   cd / && run-parts --report /etc/cron.hourly)
+Nov 22 06:17:01 fileserver01 CRON[1936]: pam_unix(cron:session): session closed for user root
+Nov 22 06:28:10 fileserver01 sshd[2616]: Received disconnect from 192.168.10.71 port 44980:11: disconnected by user
+Nov 22 06:28:10 fileserver01 sshd[2616]: pam_unix(sshd:session): session closed for user backup
+Nov 22 07:17:00 fileserver01 CRON[1949]: pam_unix(cron:session): session opened for user root(uid=0) by root(uid=0)
+Nov 22 07:17:00 fileserver01 CRON[1949]: (root) CMD (   cd / && run-parts --report /etc/cron.hourly)
+Nov 22 07:17:01 fileserver01 CRON[1949]: pam_unix(cron:session): session closed for user root
+Nov 22 08:17:00 fileserver01 CRON[1973]: pam_unix(cron:session): session opened for user root(uid=0) by root(uid=0)
+Nov 22 08:17:00 fileserver01 CRON[1973]: (root) CMD (   cd / && run-parts --report /etc/cron.hourly)
+Nov 22 08:17:01 fileserver01 CRON[1973]: pam_unix(cron:session): session closed for user root
+Nov 22 08:29:23 fileserver01 sshd[2475]: Accepted publickey for carol from 192.168.10.47 port 45890 ssh2: ED25519 SHA256:TCbZB0wn2J7eWScMCsFLceBxsVI5UZ91R0svO6Y0gfU
+Nov 22 08:29:23 fileserver01 sshd[2475]: pam_unix(sshd:session): session opened for user carol(uid=1005) by carol(uid=0)
+Nov 22 08:29:23 fileserver01 systemd-logind[2507]: New session 815 of user carol.
+Nov 22 08:40:12 fileserver01 sshd[2362]: Accepted publickey for alice from 192.168.10.21 port 57948 ssh2: ED25519 SHA256:K9gGyX8OAK8aH8Myj6djqSaXI8jbj6xPk69x2xhtbpA
+Nov 22 08:40:12 fileserver01 sshd[2362]: pam_unix(sshd:session): session opened for user alice(uid=1005) by alice(uid=0)
+Nov 22 08:40:12 fileserver01 systemd-logind[2378]: New session 829 of user alice.
+Nov 22 08:47:12 fileserver01 sudo[2384]:    alice : TTY=pts/0 ; PWD=/home/alice ; USER=root ; COMMAND=/usr/bin/systemctl status postgresql
+Nov 22 08:47:12 fileserver01 sudo[2384]: pam_unix(sudo:session): session opened for user root(uid=0) by alice(uid=1005)
+Nov 22 08:47:23 fileserver01 sudo[2529]:    carol : TTY=pts/2 ; PWD=/home/carol ; USER=root ; COMMAND=/usr/bin/apt update
+Nov 22 08:47:23 fileserver01 sudo[2529]: pam_unix(sudo:session): session opened for user root(uid=0) by carol(uid=1005)
+Nov 22 08:48:32 fileserver01 sudo[2529]: pam_unix(sudo:session): session closed for user root
+Nov 22 08:48:33 fileserver01 sudo[2384]: pam_unix(sudo:session): session closed for user root
+Nov 22 09:17:00 fileserver01 CRON[1980]: pam_unix(cron:session): session opened for user root(uid=0) by root(uid=0)
+Nov 22 09:17:00 fileserver01 CRON[1980]: (root) CMD (   cd / && run-parts --report /etc/cron.hourly)
+Nov 22 09:17:01 fileserver01 CRON[1980]: pam_unix(cron:session): session closed for user root
+Nov 22 09:43:34 fileserver01 sshd[2421]: Accepted publickey for bob from 192.168.10.34 port 50293 ssh2: ED25519 SHA256:gbY32PzSxtpjWeaWMROhFw3nleS3JbhNHgtM/Z7FjOk
+Nov 22 09:43:34 fileserver01 sshd[2421]: pam_unix(sshd:session): session opened for user bob(uid=1003) by bob(uid=0)
+Nov 22 09:43:34 fileserver01 systemd-logind[2441]: New session 576 of user bob.
+Nov 22 10:17:00 fileserver01 CRON[2016]: pam_unix(cron:session): session opened for user root(uid=0) by root(uid=0)
+Nov 22 10:17:00 fileserver01 CRON[2016]: (root) CMD (   cd / && run-parts --report /etc/cron.hourly)
+Nov 22 10:17:01 fileserver01 CRON[2016]: pam_unix(cron:session): session closed for user root
+Nov 22 11:11:12 fileserver01 sshd[2362]: Received disconnect from 192.168.10.21 port 57948:11: disconnected by user
+Nov 22 11:11:12 fileserver01 sshd[2362]: pam_unix(sshd:session): session closed for user alice
+Nov 22 11:17:00 fileserver01 CRON[2021]: pam_unix(cron:session): session opened for user root(uid=0) by root(uid=0)
+Nov 22 11:17:00 fileserver01 CRON[2021]: (root) CMD (   cd / && run-parts --report /etc/cron.hourly)
+Nov 22 11:17:01 fileserver01 CRON[2021]: pam_unix(cron:session): session closed for user root
+Nov 22 12:17:00 fileserver01 CRON[2058]: pam_unix(cron:session): session opened for user root(uid=0) by root(uid=0)
+Nov 22 12:17:00 fileserver01 CRON[2058]: (root) CMD (   cd / && run-parts --report /etc/cron.hourly)
+Nov 22 12:17:01 fileserver01 CRON[2058]: pam_unix(cron:session): session closed for user root
+Nov 22 13:17:00 fileserver01 CRON[2062]: pam_unix(cron:session): session opened for user root(uid=0) by root(uid=0)
+Nov 22 13:17:00 fileserver01 CRON[2062]: (root) CMD (   cd / && run-parts --report /etc/cron.hourly)
+Nov 22 13:17:01 fileserver01 CRON[2062]: pam_unix(cron:session): session closed for user root
+Nov 22 13:21:46 fileserver01 sshd[2558]: Accepted publickey for deploy from 192.168.10.70 port 59954 ssh2: ED25519 SHA256:t71VwRt4GwzMQ6puV/na3wZg6dHU4n4Jee5DpAfUVK4
+Nov 22 13:21:46 fileserver01 sshd[2558]: pam_unix(sshd:session): session opened for user deploy(uid=1006) by deploy(uid=0)
+Nov 22 13:21:46 fileserver01 systemd-logind[2577]: New session 174 of user deploy.
+Nov 22 13:25:23 fileserver01 sshd[2475]: Received disconnect from 192.168.10.47 port 45890:11: disconnected by user
+Nov 22 13:25:23 fileserver01 sshd[2475]: pam_unix(sshd:session): session closed for user carol
+Nov 22 14:17:00 fileserver01 CRON[2076]: pam_unix(cron:session): session opened for user root(uid=0) by root(uid=0)
+Nov 22 14:17:00 fileserver01 CRON[2076]: (root) CMD (   cd / && run-parts --report /etc/cron.hourly)
+Nov 22 14:17:01 fileserver01 CRON[2076]: pam_unix(cron:session): session closed for user root
+Nov 22 14:53:46 fileserver01 sshd[2558]: Received disconnect from 192.168.10.70 port 59954:11: disconnected by user
+Nov 22 14:53:46 fileserver01 sshd[2558]: pam_unix(sshd:session): session closed for user deploy
+Nov 22 15:17:00 fileserver01 CRON[2108]: pam_unix(cron:session): session opened for user root(uid=0) by root(uid=0)
+Nov 22 15:17:00 fileserver01 CRON[2108]: (root) CMD (   cd / && run-parts --report /etc/cron.hourly)
+Nov 22 15:17:01 fileserver01 CRON[2108]: pam_unix(cron:session): session closed for user root
+Nov 22 15:42:34 fileserver01 sshd[2421]: Received disconnect from 192.168.10.34 port 50293:11: disconnected by user
+Nov 22 15:42:34 fileserver01 sshd[2421]: pam_unix(sshd:session): session closed for user bob
+Nov 22 16:17:00 fileserver01 CRON[2143]: pam_unix(cron:session): session opened for user root(uid=0) by root(uid=0)
+Nov 22 16:17:00 fileserver01 CRON[2143]: (root) CMD (   cd / && run-parts --report /etc/cron.hourly)
+Nov 22 16:17:01 fileserver01 CRON[2143]: pam_unix(cron:session): session closed for user root
+Nov 22 17:17:00 fileserver01 CRON[2171]: pam_unix(cron:session): session opened for user root(uid=0) by root(uid=0)
+Nov 22 17:17:00 fileserver01 CRON[2171]: (root) CMD (   cd / && run-parts --report /etc/cron.hourly)
+Nov 22 17:17:01 fileserver01 CRON[2171]: pam_unix(cron:session): session closed for user root
+Nov 22 18:17:00 fileserver01 CRON[2192]: pam_unix(cron:session): session opened for user root(uid=0) by root(uid=0)
+Nov 22 18:17:00 fileserver01 CRON[2192]: (root) CMD (   cd / && run-parts --report /etc/cron.hourly)
+Nov 22 18:17:01 fileserver01 CRON[2192]: pam_unix(cron:session): session closed for user root
+Nov 22 19:17:00 fileserver01 CRON[2222]: pam_unix(cron:session): session opened for user root(uid=0) by root(uid=0)
+Nov 22 19:17:00 fileserver01 CRON[2222]: (root) CMD (   cd / && run-parts --report /etc/cron.hourly)
+Nov 22 19:17:01 fileserver01 CRON[2222]: pam_unix(cron:session): session closed for user root
+Nov 22 20:17:00 fileserver01 CRON[2260]: pam_unix(cron:session): session opened for user root(uid=0) by root(uid=0)
+Nov 22 20:17:00 fileserver01 CRON[2260]: (root) CMD (   cd / && run-parts --report /etc/cron.hourly)
+Nov 22 20:17:01 fileserver01 CRON[2260]: pam_unix(cron:session): session closed for user root
+Nov 22 21:17:00 fileserver01 CRON[2290]: pam_unix(cron:session): session opened for user root(uid=0) by root(uid=0)
+Nov 22 21:17:00 fileserver01 CRON[2290]: (root) CMD (   cd / && run-parts --report /etc/cron.hourly)
+Nov 22 21:17:01 fileserver01 CRON[2290]: pam_unix(cron:session): session closed for user root
+Nov 22 22:17:00 fileserver01 CRON[2314]: pam_unix(cron:session): session opened for user root(uid=0) by root(uid=0)
+Nov 22 22:17:00 fileserver01 CRON[2314]: (root) CMD (   cd / && run-parts --report /etc/cron.hourly)
+Nov 22 22:17:01 fileserver01 CRON[2314]: pam_unix(cron:session): session closed for user root
+Nov 22 23:17:00 fileserver01 CRON[2334]: pam_unix(cron:session): session opened for user root(uid=0) by root(uid=0)
+Nov 22 23:17:00 fileserver01 CRON[2334]: (root) CMD (   cd / && run-parts --report /etc/cron.hourly)
+Nov 22 23:17:01 fileserver01 CRON[2334]: pam_unix(cron:session): session closed for user root
+Nov 23 00:17:00 fileserver01 CRON[2629]: pam_unix(cron:session): session opened for user root(uid=0) by root(uid=0)
+Nov 23 00:17:00 fileserver01 CRON[2629]: (root) CMD (   cd / && run-parts --report /etc/cron.hourly)
+Nov 23 00:17:01 fileserver01 CRON[2629]: pam_unix(cron:session): session closed for user root
+Nov 23 01:17:00 fileserver01 CRON[2662]: pam_unix(cron:session): session opened for user root(uid=0) by root(uid=0)
+Nov 23 01:17:00 fileserver01 CRON[2662]: (root) CMD (   cd / && run-parts --report /etc/cron.hourly)
+Nov 23 01:17:01 fileserver01 CRON[2662]: pam_unix(cron:session): session closed for user root
+Nov 23 02:17:00 fileserver01 CRON[2689]: pam_unix(cron:session): session opened for user root(uid=0) by root(uid=0)
+Nov 23 02:17:00 fileserver01 CRON[2689]: (root) CMD (   cd / && run-parts --report /etc/cron.hourly)
+Nov 23 02:17:01 fileserver01 CRON[2689]: pam_unix(cron:session): session closed for user root
+Nov 23 02:30:00 fileserver01 CRON[3146]: (backup) CMD (/usr/local/bin/backup.sh --nightly)
+Nov 23 02:49:09 fileserver01 sshd[3373]: Failed password for backup from 192.168.10.71 port 48113 ssh2
+Nov 23 02:49:18 fileserver01 sshd[3405]: Accepted publickey for backup from 192.168.10.71 port 53038 ssh2: ED25519 SHA256:VNANhndYzvgWvEaF9Y4ye5SXErB+vRfDSF8//J6fUTM
+Nov 23 02:49:18 fileserver01 sshd[3405]: pam_unix(sshd:session): session opened for user backup(uid=1006) by backup(uid=0)
+Nov 23 02:49:18 fileserver01 systemd-logind[3409]: New session 500 of user backup.
+Nov 23 03:17:00 fileserver01 CRON[2700]: pam_unix(cron:session): session opened for user root(uid=0) by root(uid=0)
+Nov 23 03:17:00 fileserver01 CRON[2700]: (root) CMD (   cd / && run-parts --report /etc/cron.hourly)
+Nov 23 03:17:01 fileserver01 CRON[2700]: pam_unix(cron:session): session closed for user root
+Nov 23 04:17:00 fileserver01 CRON[2722]: pam_unix(cron:session): session opened for user root(uid=0) by root(uid=0)
+Nov 23 04:17:00 fileserver01 CRON[2722]: (root) CMD (   cd / && run-parts --report /etc/cron.hourly)
+Nov 23 04:17:01 fileserver01 CRON[2722]: pam_unix(cron:session): session closed for user root
+Nov 23 05:17:00 fileserver01 CRON[2732]: pam_unix(cron:session): session opened for user root(uid=0) by root(uid=0)
+Nov 23 05:17:00 fileserver01 CRON[2732]: (root) CMD (   cd / && run-parts --report /etc/cron.hourly)
+Nov 23 05:17:01 fileserver01 CRON[2732]: pam_unix(cron:session): session closed for user root
+Nov 23 06:17:00 fileserver01 CRON[2764]: pam_unix(cron:session): session opened for user root(uid=0) by root(uid=0)
+Nov 23 06:17:00 fileserver01 CRON[2764]: (root) CMD (   cd / && run-parts --report /etc/cron.hourly)
+Nov 23 06:17:01 fileserver01 CRON[2764]: pam_unix(cron:session): session closed for user root
+Nov 23 06:54:18 fileserver01 sshd[3405]: Received disconnect from 192.168.10.71 port 53038:11: disconnected by user
+Nov 23 06:54:18 fileserver01 sshd[3405]: pam_unix(sshd:session): session closed for user backup
+Nov 23 07:17:00 fileserver01 CRON[2791]: pam_unix(cron:session): session opened for user root(uid=0) by root(uid=0)
+Nov 23 07:17:00 fileserver01 CRON[2791]: (root) CMD (   cd / && run-parts --report /etc/cron.hourly)
+Nov 23 07:17:01 fileserver01 CRON[2791]: pam_unix(cron:session): session closed for user root
+Nov 23 08:04:03 fileserver01 sshd[3299]: Accepted publickey for carol from 192.168.10.47 port 50145 ssh2: ED25519 SHA256:TCbZB0wn2J7eWScMCsFLceBxsVI5UZ91R0svO6Y0gfU
+Nov 23 08:04:03 fileserver01 sshd[3299]: pam_unix(sshd:session): session opened for user carol(uid=1005) by carol(uid=0)
+Nov 23 08:04:03 fileserver01 systemd-logind[3301]: New session 762 of user carol.
+Nov 23 08:17:00 fileserver01 CRON[2794]: pam_unix(cron:session): session opened for user root(uid=0) by root(uid=0)
+Nov 23 08:17:00 fileserver01 CRON[2794]: (root) CMD (   cd / && run-parts --report /etc/cron.hourly)
+Nov 23 08:17:01 fileserver01 CRON[2794]: pam_unix(cron:session): session closed for user root
+Nov 23 08:42:04 fileserver01 sshd[3166]: Accepted publickey for alice from 192.168.10.21 port 58776 ssh2: ED25519 SHA256:K9gGyX8OAK8aH8Myj6djqSaXI8jbj6xPk69x2xhtbpA
+Nov 23 08:42:04 fileserver01 sshd[3166]: pam_unix(sshd:session): session opened for user alice(uid=1005) by alice(uid=0)
+Nov 23 08:42:04 fileserver01 systemd-logind[3203]: New session 908 of user alice.
+Nov 23 08:43:03 fileserver01 sudo[3331]:    carol : TTY=pts/2 ; PWD=/home/carol ; USER=root ; COMMAND=/usr/bin/journalctl -u backup --since today
+Nov 23 08:43:03 fileserver01 sudo[3331]: pam_unix(sudo:session): session opened for user root(uid=0) by carol(uid=1005)
+Nov 23 08:43:54 fileserver01 sudo[3331]: pam_unix(sudo:session): session closed for user root
+Nov 23 09:05:04 fileserver01 sudo[3232]:    alice : TTY=pts/2 ; PWD=/home/alice ; USER=root ; COMMAND=/usr/bin/systemctl restart nginx
+Nov 23 09:05:04 fileserver01 sudo[3232]: pam_unix(sudo:session): session opened for user root(uid=0) by alice(uid=1005)
+Nov 23 09:06:22 fileserver01 sudo[3232]: pam_unix(sudo:session): session closed for user root
+Nov 23 09:17:00 fileserver01 CRON[2799]: pam_unix(cron:session): session opened for user root(uid=0) by root(uid=0)
+Nov 23 09:17:00 fileserver01 CRON[2799]: (root) CMD (   cd / && run-parts --report /etc/cron.hourly)
+Nov 23 09:17:01 fileserver01 CRON[2799]: pam_unix(cron:session): session closed for user root
+Nov 23 09:29:04 fileserver01 sshd[3251]: Accepted publickey for bob from 192.168.10.34 port 48845 ssh2: ED25519 SHA256:gbY32PzSxtpjWeaWMROhFw3nleS3JbhNHgtM/Z7FjOk
+Nov 23 09:29:04 fileserver01 sshd[3251]: pam_unix(sshd:session): session opened for user bob(uid=1003) by bob(uid=0)
+Nov 23 09:29:04 fileserver01 systemd-logind[3276]: New session 585 of user bob.
+Nov 23 10:17:00 fileserver01 CRON[2835]: pam_unix(cron:session): session opened for user root(uid=0) by root(uid=0)
+Nov 23 10:17:00 fileserver01 CRON[2835]: (root) CMD (   cd / && run-parts --report /etc/cron.hourly)
+Nov 23 10:17:01 fileserver01 CRON[2835]: pam_unix(cron:session): session closed for user root
+Nov 23 11:17:00 fileserver01 CRON[2872]: pam_unix(cron:session): session opened for user root(uid=0) by root(uid=0)
+Nov 23 11:17:00 fileserver01 CRON[2872]: (root) CMD (   cd / && run-parts --report /etc/cron.hourly)
+Nov 23 11:17:01 fileserver01 CRON[2872]: pam_unix(cron:session): session closed for user root
+Nov 23 12:17:00 fileserver01 CRON[2893]: pam_unix(cron:session): session opened for user root(uid=0) by root(uid=0)
+Nov 23 12:17:00 fileserver01 CRON[2893]: (root) CMD (   cd / && run-parts --report /etc/cron.hourly)
+Nov 23 12:17:01 fileserver01 CRON[2893]: pam_unix(cron:session): session closed for user root
+Nov 23 13:01:29 fileserver01 sshd[3354]: Accepted publickey for deploy from 192.168.10.70 port 43836 ssh2: ED25519 SHA256:t71VwRt4GwzMQ6puV/na3wZg6dHU4n4Jee5DpAfUVK4
+Nov 23 13:01:29 fileserver01 sshd[3354]: pam_unix(sshd:session): session opened for user deploy(uid=1006) by deploy(uid=0)
+Nov 23 13:01:29 fileserver01 systemd-logind[3365]: New session 605 of user deploy.
+Nov 23 13:17:00 fileserver01 CRON[2915]: pam_unix(cron:session): session opened for user root(uid=0) by root(uid=0)
+Nov 23 13:17:00 fileserver01 CRON[2915]: (root) CMD (   cd / && run-parts --report /etc/cron.hourly)
+Nov 23 13:17:01 fileserver01 CRON[2915]: pam_unix(cron:session): session closed for user root
+Nov 23 13:19:04 fileserver01 sshd[3166]: Received disconnect from 192.168.10.21 port 58776:11: disconnected by user
+Nov 23 13:19:04 fileserver01 sshd[3166]: pam_unix(sshd:session): session closed for user alice
+Nov 23 14:14:29 fileserver01 sshd[3354]: Received disconnect from 192.168.10.70 port 43836:11: disconnected by user
+Nov 23 14:14:29 fileserver01 sshd[3354]: pam_unix(sshd:session): session closed for user deploy
+Nov 23 14:17:00 fileserver01 CRON[2938]: pam_unix(cron:session): session opened for user root(uid=0) by root(uid=0)
+Nov 23 14:17:00 fileserver01 CRON[2938]: (root) CMD (   cd / && run-parts --report /etc/cron.hourly)
+Nov 23 14:17:01 fileserver01 CRON[2938]: pam_unix(cron:session): session closed for user root
+Nov 23 14:26:03 fileserver01 sshd[3299]: Received disconnect from 192.168.10.47 port 50145:11: disconnected by user
+Nov 23 14:26:03 fileserver01 sshd[3299]: pam_unix(sshd:session): session closed for user carol
+Nov 23 15:17:00 fileserver01 CRON[2977]: pam_unix(cron:session): session opened for user root(uid=0) by root(uid=0)
+Nov 23 15:17:00 fileserver01 CRON[2977]: (root) CMD (   cd / && run-parts --report /etc/cron.hourly)
+Nov 23 15:17:01 fileserver01 CRON[2977]: pam_unix(cron:session): session closed for user root
+Nov 23 16:11:04 fileserver01 sshd[3251]: Received disconnect from 192.168.10.34 port 48845:11: disconnected by user
+Nov 23 16:11:04 fileserver01 sshd[3251]: pam_unix(sshd:session): session closed for user bob
+Nov 23 16:17:00 fileserver01 CRON[3009]: pam_unix(cron:session): session opened for user root(uid=0) by root(uid=0)
+Nov 23 16:17:00 fileserver01 CRON[3009]: (root) CMD (   cd / && run-parts --report /etc/cron.hourly)
+Nov 23 16:17:01 fileserver01 CRON[3009]: pam_unix(cron:session): session closed for user root
+Nov 23 17:17:00 fileserver01 CRON[3047]: pam_unix(cron:session): session opened for user root(uid=0) by root(uid=0)
+Nov 23 17:17:00 fileserver01 CRON[3047]: (root) CMD (   cd / && run-parts --report /etc/cron.hourly)
+Nov 23 17:17:01 fileserver01 CRON[3047]: pam_unix(cron:session): session closed for user root
+Nov 23 18:17:00 fileserver01 CRON[3077]: pam_unix(cron:session): session opened for user root(uid=0) by root(uid=0)
+Nov 23 18:17:00 fileserver01 CRON[3077]: (root) CMD (   cd / && run-parts --report /etc/cron.hourly)
+Nov 23 18:17:01 fileserver01 CRON[3077]: pam_unix(cron:session): session closed for user root
+Nov 23 19:17:00 fileserver01 CRON[3082]: pam_unix(cron:session): session opened for user root(uid=0) by root(uid=0)
+Nov 23 19:17:00 fileserver01 CRON[3082]: (root) CMD (   cd / && run-parts --report /etc/cron.hourly)
+Nov 23 19:17:01 fileserver01 CRON[3082]: pam_unix(cron:session): session closed for user root
+Nov 23 20:17:00 fileserver01 CRON[3088]: pam_unix(cron:session): session opened for user root(uid=0) by root(uid=0)
+Nov 23 20:17:00 fileserver01 CRON[3088]: (root) CMD (   cd / && run-parts --report /etc/cron.hourly)
+Nov 23 20:17:01 fileserver01 CRON[3088]: pam_unix(cron:session): session closed for user root
+Nov 23 21:17:00 fileserver01 CRON[3106]: pam_unix(cron:session): session opened for user root(uid=0) by root(uid=0)
+Nov 23 21:17:00 fileserver01 CRON[3106]: (root) CMD (   cd / && run-parts --report /etc/cron.hourly)
+Nov 23 21:17:01 fileserver01 CRON[3106]: pam_unix(cron:session): session closed for user root
+Nov 23 22:17:00 fileserver01 CRON[3137]: pam_unix(cron:session): session opened for user root(uid=0) by root(uid=0)
+Nov 23 22:17:00 fileserver01 CRON[3137]: (root) CMD (   cd / && run-parts --report /etc/cron.hourly)
+Nov 23 22:17:01 fileserver01 CRON[3137]: pam_unix(cron:session): session closed for user root
+Nov 23 23:17:00 fileserver01 CRON[3142]: pam_unix(cron:session): session opened for user root(uid=0) by root(uid=0)
+Nov 23 23:17:00 fileserver01 CRON[3142]: (root) CMD (   cd / && run-parts --report /etc/cron.hourly)
+Nov 23 23:17:01 fileserver01 CRON[3142]: pam_unix(cron:session): session closed for user root
