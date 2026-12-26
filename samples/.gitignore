@@ -1,0 +1,2 @@
+# Memory images are too large for git: scripts/get-memory-sample.sh downloads them.
+memory/

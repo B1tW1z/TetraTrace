@@ -32,7 +32,7 @@ Upload the file(s), create a workflow from a template and run it. Templates:
 |----------|---------|
 | TetraTrace: Disk image triage | `*/disk/*.img` |
 | TetraTrace: Disk deep dive (extras) | `*/disk/*.img` (needs the upstream workers) |
-| TetraTrace: Memory triage | `memory/winxp-sp3.vmem` |
+| TetraTrace: Memory triage | `benign/memory/win-xp-laptop-2005-06-25.img` (download it first, see below) |
 | TetraTrace: Network triage | `*/network/*.pcap` |
 | TetraTrace: Phishing email | `*/email/*.eml` |
 | TetraTrace: Suspicious document | `*/documents/*`, `*/email` attachments, `*/files/*` |
@@ -134,25 +134,48 @@ the deep dive extracts them.
 
 ## Memory (Volatility 3)
 
-`memory/winxp-sp3.vmem` is a real Windows XP SP3 memory image (512 MB). It is too
-large for git, so it is **not in the repository**: put your copy in
-`samples/memory/`. It cannot be synthetic: Volatility needs real kernel structures.
-It appears to be the public practice sample `cridex.vmem` (Cridex banking trojan).
+A memory image cannot be synthetic (Volatility needs real kernel structures) and is too
+large for git, so it is **not in the repository**. Download it with:
 
-Template "Memory triage" (or leave the plugin field blank): verdict **SUSPICIOUS**,
-likely code injection in `explorer.exe` PID 1484 and `reader_sl.exe` PID 1640, in
-about 30 seconds. Individual plugins:
+    scripts/get-memory-sample.sh
+
+This saves `benign/memory/win-xp-laptop-2005-06-25.img` (172 MB download, 512 MB
+unpacked; git-ignored) and checks both SHA-256 sums:
+
+| File | SHA-256 |
+|------|---------|
+| `win-xp-laptop-2005-06-25.img.gz` (download) | `4cbdd5725adbb9505c8b3f4a51f0f042bac8dd53bf1dcc4b3bb7c71a6c8a74cd` |
+| `win-xp-laptop-2005-06-25.img` | `c4aeeb1b461378eef796944884d1d60adaa99cbae4d035923c144b08deee1e6e` |
+
+It is a clean Windows XP SP2 laptop captured on 25 June 2005 by NIST for the CFReDS
+project, now part of the Volatility 3 test corpus
+([volatility3-test-data](https://github.com/volatilityfoundation/volatility3-test-data),
+release v0.0.1). No malware: an ordinary office laptop with Firefox, Internet Explorer, Symantec
+antivirus and a Sygate firewall; `cmd.exe` → `dd.exe` is the memory capture itself. `scripts/showcase.py` runs it as part of the benign set
+(or alone: `--sets benign --only memory`) and skips it when the file is missing. Windows
+symbols are downloaded from Microsoft on the first run and kept in the `vol3-symbols`
+volume.
+
+Template "Memory triage" (Volatility: 17 s, or about a minute on the first run while symbols download; the IOC scan of 512 MB: about 5½ minutes):
+
+| Task | Expected result |
+|------|-----------------|
+| Windows triage | **LOW**, "no injected code found". XP SP2 build 2600.xpsp_sp2_gdr.050301-1519, 32-bit, 1 CPU, captured 2005-06-25 16:58:47 UTC; 47 processes (`firefox.exe`, `iexplore.exe`, `Rtvscan.exe`, `Smc.exe`, `dd.exe`, …); malfind finds no MZ headers in private RWX memory, only 20 RWX regions in 9 processes (browser JIT, antivirus and firewall hooks: ordinary), which make the priority LOW. NetScan is skipped (Vista and later only) |
+| YARA scan of memory | **HIGH, a false positive**: `Suspicious_Process_Injection_APIs` and `Suspicious_Download_And_Execute` match API names (`WriteProcessMemory`, `URLDownloadToFile`, …) that every Windows memory image contains. It shows why a raw-memory YARA hit is a lead to check against the process list, not a verdict |
+| IOCs in memory | ~26,700 indicators (browser history, certificate URLs, Windows paths): a lot of noise, as expected from raw memory |
+| Image metadata | "unknown type" (a raw memory image has no file metadata) |
+
+Individual plugins (put the name in the plugin field):
 
 | Plugin | Arguments | Expected result |
 |--------|-----------|-----------------|
-| `windows.info.Info` | | XP SP3 (build 2600), 32-bit PAE, system time 2012-07-22 |
-| `windows.pslist.PsList` | | 17 processes |
-| `windows.pstree.PsTree` | | `reader_sl.exe` (1640) is a child of `explorer.exe` (1484) |
+| `windows.info.Info` | | XP SP2 (build 2600), 32-bit, system time 2005-06-25 16:58:47 |
+| `windows.pslist.PsList` | | 47 processes |
+| `windows.pstree.PsTree` | | `firefox.exe`, `iexplore.exe` and `cmd.exe` → `dd.exe` under `explorer.exe` |
 | `windows.cmdline.CmdLine` | | Command line of every process |
-| `windows.malfind.Malfind` | `--pid 1640 1484` | `MZ` header in RWX private memory in both processes |
+| `windows.malfind.Malfind` | `--pid 2160` | 3 RWX regions in `firefox.exe`, no MZ header |
 
 `windows.netscan.NetScan` only supports Vista and later, so it fails on this image.
-The first Windows run downloads symbol tables (needs internet).
 
 ## Sources and licenses
 
@@ -164,7 +187,7 @@ repository license.
 | `malicious/documents/dde-test.docx`, `oleform-PR314.docm`, `sample_with_vba.ppt`, `excel4_sample_macro.xlsm` (also `payment-details.docx` inside `invoice-phish.eml`) | [oletools](https://github.com/decalage2/oletools) test data by Philippe Lagadec | BSD-2-Clause, see `malicious/documents/OLETOOLS-LICENSE.md` |
 | `malicious/logs/*.evtx` | [EVTX-ATTACK-SAMPLES](https://github.com/sbousseaden/EVTX-ATTACK-SAMPLES) by Samir Bousseaden | GPL-3.0, see `malicious/logs/EVTX-ATTACK-SAMPLES-LICENSE.txt` |
 | `benign/logs/System.evtx` | `tests/data/system.evtx` from [python-evtx](https://github.com/williballenthin/python-evtx) by Willi Ballenthin | Apache-2.0 |
-| `memory/winxp-sp3.vmem` (not in git) | Public Volatility practice image | — |
+| `benign/memory/win-xp-laptop-2005-06-25.img` (not in git, downloaded by `scripts/get-memory-sample.sh`) | NIST CFReDS, via the Volatility Foundation's [volatility3-test-data](https://github.com/volatilityfoundation/volatility3-test-data) | [Volatility Software License 1.0](https://www.volatilityfoundation.org/license/vsl-v1.0); not redistributed here |
 
 `src/make_samples.py` copies these from `--third-party DIR`, keeps existing copies, or
 downloads them from the upstream repositories.

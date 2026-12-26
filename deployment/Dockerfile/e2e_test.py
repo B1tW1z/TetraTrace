@@ -7,7 +7,7 @@ Usage:
         python3 e2e_test.py SAMPLE_DIR
 
 SAMPLE_DIR is the repository's samples/ folder (with benign/ and malicious/) (see samples/README.md). A memory
-image in samples/memory/ is optional. Nothing is written into SAMPLE_DIR.
+image in samples/benign/memory/ (scripts/get-memory-sample.sh) is optional. Nothing is written into SAMPLE_DIR.
 Only the Python standard library is used.
 """
 
@@ -131,8 +131,9 @@ def main():
         ("malware", sample("malicious", "files", "benign-test.exe"), {}, "Suspicious_Process_Injection_APIs"),
         ("malware", sample("benign", "files", "clean-document.txt"), {"rules": "rule broken {"}, "Status           : FAILED"),
     ]
-    mem_dir = sample("memory")
-    mem = sorted(os.listdir(mem_dir)) if os.path.isdir(mem_dir) else []
+    # Memory images are not in git: scripts/get-memory-sample.sh downloads one.
+    mem_dir = sample("benign", "memory")
+    mem = sorted(f for f in os.listdir(mem_dir) if not f.startswith(".")) if os.path.isdir(mem_dir) else []
     if mem:
         mem_path = os.path.join(mem_dir, mem[0])
         cases.append(("memory", mem_path, {"plugin": os.environ.get("MEM_PLUGIN", "windows.info.info")}, "Scan Status      : SUCCESS"))

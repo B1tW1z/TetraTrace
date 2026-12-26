@@ -466,6 +466,15 @@ def task_report(results):
         section.add_bullet(line)
         for (pid, process), hit in sorted(a["injected"].items()):
             section.add_bullet(f"PID {pid} {process}: {hit['mz']} injected MZ region(s)", level=2)
+        if a["rwx_only"]:
+            # These set the priority to LOW, so say what they are.
+            section.add_bullet(
+                f"{len(a['rwx_only'])} process(es) with other RWX memory (no MZ header; "
+                "often legitimate, e.g. JIT or security software): review the Malfind report",
+                level=2,
+            )
+            for (pid, process), hit in sorted(a["rwx_only"].items()):
+                section.add_bullet(f"PID {pid} {process}: {hit['regions']} region(s)", level=3)
     return report.to_dict()
 
 

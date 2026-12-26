@@ -168,6 +168,21 @@ def test_task_report_priority_follows_injection():
     assert report["summary"].startswith("SUCCESS: likely code injection")
 
 
+def test_task_report_explains_low_priority_for_rwx_only_regions():
+    # A clean image (no MZ in RWX memory) still has RWX regions; the report is LOW
+    # and must say why instead of showing a bare LOW next to "no injected code".
+    clean = "\n".join(line for line in MALFIND_OUT.splitlines() if "MZ" not in line) + "\n"
+    results = {
+        "windows.info.Info": (INFO_OUT, "", 0),
+        "windows.malfind.Malfind": (clean, "", 0),
+    }
+    report = tasks.task_report([("mem.vmem", tasks.triage_assessment(results))])
+    assert report["priority"] == tasks.Priority.LOW
+    assert report["summary"].endswith("no injected code found")
+    assert "1 process(es) with other RWX memory" in report["content"]
+    assert "PID 608 winlogon.exe" in report["content"]
+
+
 def test_bad_plugin_writes_failed_report(tmp_path, monkeypatch):
     import base64
     import json

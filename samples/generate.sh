@@ -56,8 +56,8 @@ fi
 python3 src/make_samples.py "$@"
 
 # ---------------------------------------------------------------- memory
-if [ ! -e memory/winxp-sp3.vmem ]; then
-  echo "[memory] no memory image here. Copy a real dump to memory/ (see README.md)."
+if [ ! -e benign/memory/win-xp-laptop-2005-06-25.img ]; then
+  echo "[memory] no memory image (not in git): run ../scripts/get-memory-sample.sh (see README.md)."
 fi
 
 echo "done"
