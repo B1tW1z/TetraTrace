@@ -130,6 +130,8 @@ def test_briefing_guard_rejects_overstated_and_copied_text():
     assert assistant.clean_briefing("This is a critical breach that needs urgent action now.", top, digest) is None
     assert assistant.clean_briefing("ok", top, digest) is None
     assert assistant.clean_briefing("This case presents two types of threats:", top, digest) is None
+    assert assistant.clean_briefing("The metadata check found 7 anomalies across the documents here.", top, digest) is None
+    assert assistant.clean_briefing(" ".join(["word"] * 80) + ".", top, digest) is None
     assert assistant.match_faq("can the canvas export bpmn diagrams?") is None
     long = "One. Two is here. Three is here. Four is here."
     assert assistant.clean_briefing(long * 2, 80, "Overall") == "One. Two is here. Three is here."

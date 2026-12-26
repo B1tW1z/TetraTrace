@@ -43,7 +43,11 @@ limitations under the License.
     </v-card>
   </v-dialog>
 
+  <!-- TetraTrace — b1tw1z:3: triage dashboard above the case list on the home page -->
+  <home-dashboard v-if="$route.name === 'home'" @new-case="showNewFolderDialog = true" />
+
   <v-card variant="flat" color="transparent">
+    <h2 v-if="$route.name === 'home'" id="all-cases" class="all-cases">All cases</h2>
     <v-row align="center">
       <v-col cols="auto">
         <v-btn
@@ -82,10 +86,12 @@ limitations under the License.
 <script>
 import RestApiClient from "@/RestApiClient";
 import FolderListRoot from "@/components/FolderListRoot";
+import HomeDashboard from "@/components/HomeDashboard.vue";
 
 export default {
   components: {
     FolderListRoot,
+    HomeDashboard,
   },
   data() {
     return {
@@ -161,3 +167,11 @@ export default {
   },
 };
 </script>
+
+<style scoped>
+.all-cases {
+  font-size: 18px;
+  font-weight: 600;
+  scroll-margin-top: 80px;
+}
+</style>

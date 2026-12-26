@@ -1,0 +1,485 @@
+// TetraTrace — b1tw1z:3
+// Shared look for the public pages (landing, FAQ, terms, errors). The "Case
+// file" tokens map onto the active Vuetify theme, so light and dark follow the
+// app; evidence yellow and graphite stay the same in both themes.
+
+.tt-public {
+  --ink: rgb(var(--v-theme-on-background));
+  --bg: rgb(var(--v-theme-background));
+  --surface: rgb(var(--v-theme-surface));
+  --sl: rgb(var(--v-theme-surface-light));
+  --muted: rgb(var(--v-theme-muted));
+  --line: rgb(var(--v-theme-custom-border-color));
+  --hover: rgb(var(--v-theme-custom-hover-color));
+  --ok: rgb(var(--v-theme-success));
+  --err: rgb(var(--v-theme-error));
+  --warn: rgb(var(--v-theme-warning));
+  --info: rgb(var(--v-theme-info));
+  --ev: #ffd400;
+  --onev: #111315;
+  --graphite: #111315;
+  --pad: clamp(20px, 5.6vw, 80px);
+  --ease: cubic-bezier(0.2, 0.8, 0.2, 1);
+
+  display: flex;
+  flex-direction: column;
+  min-height: 100vh;
+  background: var(--bg);
+  color: var(--ink);
+  font-size: 16px;
+  line-height: 1.5;
+
+  > main {
+    flex: 1;
+  }
+
+  h1,
+  h2,
+  h3,
+  h4,
+  p {
+    margin: 0;
+  }
+
+  a {
+    color: inherit;
+  }
+
+  a:focus-visible,
+  button:focus-visible,
+  input:focus-visible {
+    outline: 2px solid var(--ev);
+    outline-offset: 2px;
+  }
+
+  // Outlined buttons use the hairline colour, not the text colour.
+  .v-btn.tt-outline {
+    border-color: var(--line);
+  }
+}
+
+// Folder-tab label above a section heading.
+.tt-ftag {
+  display: inline-block;
+  font: 600 11.5px/1 var(--tt-font-mono);
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  padding: 8px 22px 8px 12px;
+  background: var(--graphite);
+  color: var(--ev);
+  clip-path: polygon(0 0, calc(100% - 12px) 0, 100% 100%, 0 100%);
+
+  &.inv {
+    background: var(--ev);
+    color: var(--onev);
+  }
+}
+// Graphite tabs disappear on the dark theme, so they turn yellow there.
+.v-theme--dark .tt-ftag {
+  background: var(--ev);
+  color: var(--onev);
+}
+
+// Severity badge (HIGH, MEDIUM, ...) used in examples.
+.tt-sev {
+  --c: var(--muted);
+  display: inline-block;
+  min-width: 68px;
+  text-align: center;
+  font: 600 10.5px/1 var(--tt-font-mono);
+  letter-spacing: 0.08em;
+  padding: 4px 6px;
+  border: 1.5px solid var(--c);
+  color: var(--c);
+  border-radius: 2px;
+  white-space: nowrap;
+
+  &.high {
+    --c: var(--err);
+  }
+  &.med {
+    --c: var(--warn);
+  }
+}
+
+// ---------------------------------------------------------------------------
+// Help pages (FAQ, Terms): search band, topic chips, accordion, side boxes.
+// ---------------------------------------------------------------------------
+.tt-help {
+  .band {
+    background: var(--hover);
+    padding: 56px var(--pad) 34px;
+    border-bottom: 1px solid var(--line);
+  }
+
+  h1 {
+    font-size: clamp(42px, 5.4vw, 64px);
+    font-weight: 800;
+    letter-spacing: -0.03em;
+    line-height: 1;
+    margin-top: 18px;
+  }
+
+  .meta {
+    font: 500 13px var(--tt-font-mono);
+    color: var(--muted);
+    margin-top: 14px;
+
+    b {
+      color: var(--warn);
+      font-weight: 500;
+    }
+  }
+
+  .res {
+    font: 500 13px var(--tt-font-mono);
+    color: var(--muted);
+    margin-top: 12px;
+    min-height: 20px;
+  }
+
+  .cats {
+    display: flex;
+    gap: 8px;
+    margin-top: 22px;
+    flex-wrap: wrap;
+  }
+
+  .body {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) 360px;
+    gap: 64px;
+    padding: 44px var(--pad) 80px;
+    align-items: start;
+  }
+
+  .grp {
+    font: 600 12px var(--tt-font-mono);
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    color: var(--muted);
+    margin: 0 0 10px;
+  }
+
+  .acc-group + .acc-group {
+    margin-top: 40px;
+  }
+
+  aside {
+    display: grid;
+    gap: 18px;
+    align-content: start;
+  }
+
+  .box {
+    border: 1px solid var(--ink);
+    padding: 20px;
+
+    h3 {
+      font-size: 18px;
+      margin-bottom: 6px;
+    }
+    p {
+      font-size: 14.5px;
+      color: var(--muted);
+    }
+    .v-btn {
+      width: 100%;
+      margin-top: 14px;
+    }
+    ul {
+      list-style: none;
+      padding: 0;
+      margin: 12px 0 0;
+    }
+    li {
+      display: grid;
+      grid-template-columns: 112px 1fr;
+      align-items: center;
+      gap: 10px;
+      padding: 8px 0;
+      border-top: 1px solid var(--line);
+      font-size: 13.5px;
+    }
+    li .verdict-stamp {
+      justify-self: start;
+      margin-inline-start: 0;
+    }
+
+    &.yellow {
+      background: var(--ev);
+      border-color: var(--ev);
+      color: var(--onev);
+
+      p {
+        color: var(--onev);
+      }
+      .v-btn {
+        background: #111315 !important;
+        color: #ffd400 !important;
+      }
+    }
+  }
+
+  .empty {
+    border: 1px dashed var(--line);
+    padding: 28px;
+    color: var(--muted);
+  }
+
+  @media (max-width: 1000px) {
+    .body {
+      grid-template-columns: minmax(0, 1fr);
+      gap: 40px;
+    }
+  }
+
+  @media (max-width: 600px) {
+    .band {
+      padding-top: 36px;
+    }
+    .body {
+      padding-top: 28px;
+      padding-bottom: 56px;
+    }
+  }
+}
+
+// Big search box.
+.tt-search {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin-top: 28px;
+  width: 100%;
+  max-width: 760px;
+  height: 60px;
+  border: 2px solid var(--ink);
+  background: var(--surface);
+  padding: 0 10px 0 16px;
+  cursor: text;
+
+  &:focus-within {
+    outline: 2px solid var(--ev);
+    outline-offset: 2px;
+  }
+
+  input {
+    flex: 1;
+    min-width: 0;
+    height: 100%;
+    border: 0;
+    background: none;
+    color: var(--ink);
+    font: 400 18px var(--tt-font-sans);
+    outline: none !important;
+
+    &::placeholder {
+      color: var(--muted);
+    }
+    &::-webkit-search-cancel-button {
+      display: none;
+    }
+  }
+
+  .clear {
+    background: none;
+    border: 0;
+    color: var(--muted);
+    font-size: 13px;
+    cursor: pointer;
+    padding: 6px;
+  }
+
+  kbd {
+    font: 500 12px var(--tt-font-mono);
+    border: 1px solid var(--line);
+    padding: 2px 7px;
+    color: var(--muted);
+  }
+
+  @media (max-width: 600px) {
+    height: 52px;
+
+    input {
+      font-size: 16px;
+    }
+    kbd {
+      display: none;
+    }
+  }
+}
+
+// Topic chip.
+.tt-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 32px;
+  padding: 0 12px;
+  border: 1px solid var(--line);
+  border-radius: 2px;
+  background: var(--surface);
+  font: inherit;
+  font-size: 13.5px;
+  color: var(--ink);
+  cursor: pointer;
+  white-space: nowrap;
+
+  &:hover {
+    background: var(--hover);
+  }
+
+  .n {
+    font: 500 11.5px var(--tt-font-mono);
+    color: var(--muted);
+  }
+
+  &[aria-pressed="true"] {
+    background: var(--ink);
+    color: var(--bg);
+    border-color: var(--ink);
+
+    .n {
+      color: inherit;
+      opacity: 0.7;
+    }
+  }
+}
+
+// Accordion.
+.tt-acc {
+  border-top: 2px solid var(--ink);
+
+  .it {
+    border-bottom: 1px solid var(--line);
+    scroll-margin-top: 96px;
+  }
+
+  .q {
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    width: 100%;
+    padding: 18px 4px;
+    background: none;
+    border: 0;
+    text-align: left;
+    font: 600 18px var(--tt-font-sans);
+    line-height: 1.35;
+    cursor: pointer;
+    color: var(--ink);
+
+    &:hover {
+      background: var(--hover);
+    }
+
+    .num {
+      font: 500 14px var(--tt-font-mono);
+      color: var(--muted);
+      flex: none;
+    }
+
+    .tg {
+      font: 500 11px var(--tt-font-mono);
+      color: var(--muted);
+      border: 1px solid var(--line);
+      padding: 2px 6px;
+      white-space: nowrap;
+      flex: none;
+    }
+
+    .chev {
+      margin-left: auto;
+      flex: none;
+      transition: transform 0.2s var(--ease);
+    }
+
+    &[aria-expanded="true"] .chev {
+      transform: rotate(180deg);
+    }
+  }
+
+  .a {
+    padding: 0 4px 20px;
+    font-size: 16.5px;
+    line-height: 1.65;
+    max-width: 72ch;
+
+    p + p {
+      margin-top: 10px;
+    }
+
+    code {
+      background: var(--sl);
+      padding: 1px 5px;
+      font-size: 14px;
+    }
+  }
+
+  .af {
+    display: flex;
+    gap: 16px;
+    align-items: center;
+    margin-top: 12px;
+    font-size: 13.5px;
+    color: var(--muted);
+
+    button {
+      background: none;
+      border: 1px solid var(--line);
+      padding: 4px 10px;
+      font: inherit;
+      font-size: 13px;
+      color: var(--ink);
+      cursor: pointer;
+    }
+    .anchor {
+      margin-left: auto;
+      font-family: var(--tt-font-mono);
+    }
+  }
+
+  @media (max-width: 600px) {
+    .q {
+      font-size: 16.5px;
+      flex-wrap: wrap;
+      gap: 6px 10px;
+      padding: 16px 2px;
+
+      .qt {
+        flex: 1 1 calc(100% - 40px);
+      }
+      .tg {
+        order: 3;
+      }
+      .chev {
+        order: 2;
+      }
+    }
+    .a {
+      font-size: 15.5px;
+    }
+  }
+
+  @media print {
+    .a {
+      display: block !important;
+    }
+    .chev,
+    .af {
+      display: none !important;
+    }
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .tt-public *,
+  .tt-public *::before,
+  .tt-public *::after {
+    animation-duration: 0.001ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.001ms !important;
+    scroll-behavior: auto !important;
+  }
+}

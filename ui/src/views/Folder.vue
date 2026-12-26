@@ -451,6 +451,8 @@ limitations under the License.
     <h2 v-else>{{ folder.display_name }}</h2>
   </span>
 
+  <case-tabs v-if="isCaseFolder" :folder-id="folder.id" active="folder" class="mb-1" />
+
   <div v-if="folder.is_deleted">
     <v-alert
       type="error"
@@ -541,6 +543,18 @@ limitations under the License.
         prepend-icon="mdi-feature-search-outline"
         >Investigate</v-btn
       >
+      <!-- TetraTrace — b1tw1z:3: case tools -->
+      <!-- Timeline and Chain of custody are the tabs above; only the export lives here. -->
+      <template v-if="isCaseFolder">
+        <v-btn
+          variant="outlined"
+          class="text-none mr-2 custom-border-color"
+          prepend-icon="mdi-folder-zip-outline"
+          title="Evidence, reports, timeline and chain of custody in one ZIP"
+          @click="exportCaseZip"
+          >Export case ZIP</v-btn
+        >
+      </template>
     </div>
 
     <div class="mt-4">
@@ -820,6 +834,8 @@ import { useThemeInfo } from "@/composables/useThemeInfo";
 import { zoneName } from "@/utils/timeZone";
 
 import Breadcrumbs from "@/components/Breadcrumbs";
+import CaseTabs from "@/components/case/CaseTabs.vue";
+import { downloadUrl } from "@/components/case/caseUtils";
 import FolderList from "@/components/FolderList";
 import ProfilePicture from "@/components/ProfilePicture.vue";
 import UploadFile from "@/components/UploadFile";
@@ -830,6 +846,7 @@ import WorkflowReport from "@/components/WorkflowReport.vue";
 export default {
   components: {
     Breadcrumbs,
+    CaseTabs,
     FolderList,
     ProfilePicture,
     UploadFile,
@@ -936,6 +953,10 @@ export default {
     },
     items() {
       return this.folders.concat(this.files);
+    },
+    // A case (or case subfolder): a folder that is not itself a workflow.
+    isCaseFolder() {
+      return !!this.folder.id && Array.isArray(this.folder.workflows) && !this.folder.workflows.length && !this.folder.is_deleted && !this.no_access;
     },
     isWorkflowFolder() {
       if (!this.folder.workflows) {
@@ -1116,6 +1137,9 @@ export default {
       RestApiClient.deleteGroupRole(this.folder.id, groupRoleId).then(() => {
         this.getFolder();
       });
+    },
+    exportCaseZip() {
+      downloadUrl(RestApiClient.caseExportUrl(this.folder.id, zoneName(this.settings.TimeZone)));
     },
     refreshFileListing() {
       RestApiClient.getFiles(this.folderId).then((response) => {

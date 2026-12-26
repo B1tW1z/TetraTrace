@@ -245,6 +245,14 @@ def clean_briefing(text, top_priority, digest):
     copied = sum(1 for line in digest.splitlines()[1:] if line[2:60] and line[2:60] in text)
     if copied >= 2:
         return None  # parroted the digest
+    if any(n not in digest for n in re.findall(r"\b\d+\b", text)):
+        return None  # cites a count the findings don't contain
+    words = text.split()
+    if len(words) > 70:
+        cut = sentences(text, 2)
+        if len(cut.split()) > 70:
+            return None  # one run-on sentence; the findings list is clearer
+        text = cut
     return text
 
 

@@ -113,12 +113,16 @@ async def export_case(
 
 
 def _worker_health():
+    """Workers answering right now, named by the queue they serve (hostnames are container ids)."""
     try:
-        replies = celery.control.ping(timeout=1.0) or []
+        queues = celery.control.inspect(timeout=1.0).active_queues() or {}
     except Exception:  # pylint: disable=broad-except  # broker down: report no workers
         return []
-    names = sorted({name for reply in replies for name in reply})
-    return [{"name": re.sub(r"^celery@", "", n), "ok": True} for n in names]
+    workers = []
+    for host, served in queues.items():
+        names = sorted(q.get("name", "") for q in served or [] if q.get("name") and q.get("name") != "celery")
+        workers.append({"name": names[0] if names else re.sub(r"^celery@", "", host), "ok": True})
+    return sorted(workers, key=lambda w: w["name"])
 
 
 @dashboard_router.get("/")

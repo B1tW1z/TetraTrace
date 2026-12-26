@@ -13,11 +13,19 @@ WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
 See the License for the specific language governing permissions and
 limitations under the License.
 -->
+<!-- TetraTrace — b1tw1z:3: footer and case assistant on every signed-in page. -->
 <template>
-  <v-main>
+  <v-main class="d-flex flex-column">
     <v-divider></v-divider>
-    <v-container fluid class="px-5">
+    <v-container fluid class="px-5 flex-grow-1">
       <router-view />
     </v-container>
+    <app-footer @open-assistant="$refs.assistant.show()" />
+    <assistant-chat ref="assistant" />
   </v-main>
 </template>
+
+<script setup>
+import AppFooter from "@/components/AppFooter.vue";
+import AssistantChat from "@/components/AssistantChat.vue";
+</script>

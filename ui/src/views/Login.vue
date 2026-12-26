@@ -182,6 +182,14 @@ limitations under the License.
           <a href="#" class="create-link" @click.prevent="mode = 'register'">Create an account</a>
         </p>
         </template>
+
+        <!-- TetraTrace — b1tw1z:3: way back to the public pages, and the signature. -->
+        <nav class="login-links" aria-label="About TetraTrace">
+          <router-link :to="{ name: 'welcome' }">About TetraTrace</router-link>
+          <router-link :to="{ name: 'faq' }">FAQ</router-link>
+          <router-link :to="{ name: 'terms' }">Terms</router-link>
+        </nav>
+        <p class="login-sig mono">made by b1tw1z:3</p>
       </div>
     </section>
   </div>
@@ -244,6 +252,8 @@ export default {
       } catch {
         this.registration = { enabled: false, require_approval: true };
       }
+      // "Request access" on the public pages links here with ?register=1.
+      if (this.mode === "register" && !this.registration.enabled) this.mode = "signin";
     },
     async submitRegistration() {
       if (!this.canRegister) return;
@@ -339,6 +349,7 @@ export default {
     const urlParams = new URLSearchParams(window.location.search);
     const redirect_url = urlParams.get("redirect") || "/";
     sessionStorage.setItem("redirect_url", redirect_url);
+    if (urlParams.get("register") || this.$route?.query?.register) this.mode = "register";
   },
 };
 </script>
@@ -443,6 +454,28 @@ export default {
 .create-link {
   color: rgb(var(--v-theme-on-surface));
   font-weight: 600;
+}
+.login-links {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px 18px;
+  margin-top: 40px;
+  padding-top: 16px;
+  border-top: 1px solid rgb(var(--v-theme-custom-border-color));
+  font-size: 13.5px;
+}
+.login-links a {
+  color: rgb(var(--v-theme-muted));
+  text-decoration: none;
+}
+.login-links a:hover {
+  color: rgb(var(--v-theme-on-surface));
+  text-decoration: underline;
+}
+.login-sig {
+  margin: 10px 0 0;
+  font-size: 12px;
+  color: rgb(var(--v-theme-muted));
 }
 .form-title {
   font-size: 28px;

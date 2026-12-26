@@ -20,9 +20,38 @@ limitations under the License.
     <link rel="icon" type="image/svg+xml" href="/favicon.svg"/>
     <link rel="alternate icon" href="/favicon.ico"/>
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="author" content="b1tw1z:3" />
     <title>TetraTrace</title>
+    <!-- TetraTrace — b1tw1z:3 · boot splash: the logo draws itself until Vue takes over (no external requests). -->
+    <style>
+      #tt-boot{position:fixed;inset:0;z-index:3000;display:grid;place-items:center;align-content:center;gap:26px;background:#ffffff;color:#111315;font-family:"Fira Sans",system-ui,-apple-system,"Segoe UI",sans-serif;transition:opacity .25s ease}
+      #tt-boot.tt-boot-done{opacity:0;pointer-events:none}
+      #tt-boot svg{width:120px;height:120px;overflow:visible}
+      #tt-boot .o,#tt-boot .in{fill:none;stroke:#111315;stroke-width:1.6;stroke-linejoin:round;stroke-linecap:round;stroke-dasharray:1;stroke-dashoffset:1}
+      #tt-boot .o{animation:ttb-o 1.2s cubic-bezier(.6,0,.2,1) infinite}
+      #tt-boot .in{animation:ttb-in 1.2s cubic-bezier(.6,0,.2,1) infinite}
+      #tt-boot .dot{fill:#c8102e;transform-box:fill-box;transform-origin:center;animation:ttb-dot 1.2s cubic-bezier(.3,1.6,.5,1) infinite}
+      #tt-boot g{animation:ttb-fade 1.2s linear infinite}
+      #tt-boot .wm{font-weight:700;font-size:28px;letter-spacing:-.01em}
+      #tt-boot .bar{width:220px;height:2px;margin-top:-8px;background:#dadad7;position:relative;overflow:hidden}
+      #tt-boot .bar::after{content:"";position:absolute;top:0;bottom:0;width:40%;background:#ffd400;animation:ttb-bar 1.2s cubic-bezier(.6,0,.2,1) infinite}
+      #tt-boot .st{margin-top:-16px;font:500 13px "Fira Code",ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;color:#55575b}
+      @keyframes ttb-o{0%{stroke-dashoffset:1}40%,100%{stroke-dashoffset:0}}
+      @keyframes ttb-in{0%,30%{stroke-dashoffset:1}62%,100%{stroke-dashoffset:0}}
+      @keyframes ttb-dot{0%,58%{transform:scale(0)}72%,100%{transform:scale(1)}}
+      @keyframes ttb-fade{0%,86%{opacity:1}100%{opacity:0}}
+      @keyframes ttb-bar{from{transform:translateX(-100%)}to{transform:translateX(250%)}}
+      @media (prefers-color-scheme:dark){#tt-boot{background:#121314;color:#ededeb}#tt-boot .o,#tt-boot .in{stroke:#ffd400}#tt-boot .bar{background:#333438}#tt-boot .st{color:#a3a3a0}}
+      @media (prefers-reduced-motion:reduce){#tt-boot .o,#tt-boot .in,#tt-boot .dot,#tt-boot g{animation:none;stroke-dashoffset:0;transform:none}#tt-boot .bar::after{display:none}}
+    </style>
   </head>
   <body>
+    <div id="tt-boot" role="status" aria-label="Loading TetraTrace">
+      <svg viewBox="0 0 32 32" aria-hidden="true"><g><path class="o" pathLength="1" d="M16 5.5 27 25.5H5Z"/><path class="in" pathLength="1" d="M16 5.5V19.5M5 25.5l11-6 11 6"/><circle class="dot" cx="16" cy="19.5" r="2.6"/></g></svg>
+      <div class="wm">TetraTrace</div>
+      <div class="bar"></div>
+      <div class="st">Opening case file…</div>
+    </div>
     <div id="app"></div>
     <script type="module" src="/src/main.js"></script>
   </body>

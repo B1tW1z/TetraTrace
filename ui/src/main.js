@@ -16,6 +16,7 @@ limitations under the License.
 
 // Plugins
 import { registerPlugins } from "@/plugins";
+import router from "@/router";
 
 // Components
 import App from "./App.vue";
@@ -89,3 +90,27 @@ app.use(eventBus);
 app.use(VueApexCharts);
 app.component("AppSnackbar", AppSnackbar);
 app.mount("#app");
+
+// TetraTrace — b1tw1z:3
+// Hide the boot splash from index.html once the first route has rendered
+// (or after 15 s, so a hung request never leaves it up for good).
+function removeBootSplash() {
+  const splash = document.getElementById("tt-boot");
+  if (!splash || splash.classList.contains("tt-boot-done")) return;
+  splash.classList.add("tt-boot-done");
+  setTimeout(() => splash.remove(), 300);
+}
+router
+  .isReady()
+  .catch(() => {})
+  .finally(removeBootSplash);
+setTimeout(removeBootSplash, 15000);
+
+if (!window.__tetratraceBanner) {
+  window.__tetratraceBanner = true;
+  console.log(
+    "%cTetraTrace%c — made by b1tw1z:3",
+    "background:#ffd400;color:#111315;font-weight:700;padding:2px 6px",
+    "background:#111315;color:#ffd400;padding:2px 6px"
+  );
+}
