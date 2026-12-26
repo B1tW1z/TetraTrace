@@ -5,7 +5,7 @@ Working list from the full review (2026-12-26). `[x]` done, `[ ]` open, `[~]` pa
 ## Security and broken behaviour
 - [x] Remove committed session/JWT secrets from `deployment/Dockerfile/config/settings.toml`; `start.sh` generates them on first run (and rotates the leaked ones)
 - [x] Postgres password generated on first run instead of the fixed `openrelik`
-- [ ] The old secrets are still in git history: start.sh rotates them on running installs; history rewrite pending
+- [x] Leaked keys removed from git history (rewritten and force-pushed 2026-12-26); start scripts rotate them on old installs
 - [x] Remove the stale `deployment/docker/` copy (its workers listened on `openrelik-worker-*` queues, so tasks never ran)
 - [x] `start.sh`: changing `TETRATRACE_ADMIN_PASSWORD` on re-run updates the admin password
 - [x] `start.sh`: use podman-compose when Docker Compose v2 is missing
@@ -82,6 +82,6 @@ Working list from the full review (2026-12-26). `[x]` done, `[ ]` open, `[~]` pa
 - [x] `e2e_test.py` uses the real sample names, streams uploads and doesn't write into `samples/`
 - [x] Remove Volatility 2 `memory_profiles/`
 - [x] WTFPL for TetraTrace's own work, NOTICE for the Apache-2.0 OpenRelik parts
-- [ ] Rewrite git history to drop the leaked secrets and force-push (scripts/purge-secrets.sh; start scripts now keep only hashes)
+- [ ] Ask GitHub support to purge cached views of the old commits (PR #1 still references them); the keys are rotated, so this is housekeeping
 - [ ] Run `e2e_test.py` in CI against the full compose stack
 - [ ] Move sample binaries to Git LFS or generate them in CI
