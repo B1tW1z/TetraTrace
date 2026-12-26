@@ -23,6 +23,9 @@ services:
       - REDIS_URL=redis://tetratrace-redis:6379
       - OPENRELIK_SERVER_SETTINGS=/etc/openrelik/settings.toml
       - PROMETHEUS_SERVER_URL=http://tetratrace-prometheus:9090
+      # Local AI (Ollama). Empty unless start.sh runs with AI on (the default); empty = AI off.
+      - OLLAMA_SERVER_URL=${TETRATRACE_OLLAMA_URL:-}
+      - OLLAMA_DEFAULT_MODEL=${TETRATRACE_AI_MODEL:-}
     volumes:
       # Indicate shared mount for SELinux; :z is ignored on platforms without SELinux.
       - ./data:/usr/share/openrelik/data:z
@@ -30,6 +33,20 @@ services:
     ports:
       - 127.0.0.1:8710:8710
     command: uvicorn main:app --proxy-headers --forwarded-allow-ips '*' --workers 1 --host 0.0.0.0 --port 8710
+
+  # Local language model for the assistant, file summaries and workflow names. CPU only,
+  # offline; models are kept in ./ai-models. Skip with start.sh --no-ai.
+  tetratrace-ollama:
+    container_name: tetratrace-ollama
+    image: docker.io/ollama/ollama:${OLLAMA_VERSION}
+    profiles: ["ai"]
+    restart: always
+    environment:
+      - OLLAMA_KEEP_ALIVE=24h
+      - OLLAMA_NUM_PARALLEL=2
+      - OLLAMA_CONTEXT_LENGTH=4096
+    volumes:
+      - ./ai-models:/root/.ollama:z
 
   tetratrace-ui:
     container_name: tetratrace-ui

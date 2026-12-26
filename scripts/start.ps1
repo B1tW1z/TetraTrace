@@ -3,7 +3,8 @@
 # admin user, workflow templates.
 param(
     [switch]$Minimal,  # skip the optional upstream workers
-    [switch]$Rebuild   # rebuild images after changing ui/, server/ or workers/
+    [switch]$Rebuild,  # rebuild images after changing ui/, server/ or workers/
+    [switch]$NoAI      # skip the local AI model (Ollama + Qwen2.5, ~5.5 GB)
 )
 $ErrorActionPreference = "Stop"
 Set-Location ([System.IO.Path]::Combine($PSScriptRoot, "..", "deployment", "Dockerfile"))
@@ -29,6 +30,16 @@ if (-not $compose) {
 }
 $composeArgs = @("--env-file", "config_latest.env", "-f", "docker-compose_latest.yml")
 if (-not $Minimal) { $composeArgs += @("--profile", "extra") }
+# Local AI: the server only reports a model when these are set (empty = AI off).
+$aiModel = ""
+if (-not $NoAI) {
+    $composeArgs += @("--profile", "ai")
+    $aiModel = if ($env:TETRATRACE_AI_MODEL) { $env:TETRATRACE_AI_MODEL } else {
+        ((Get-Content "config_latest.env" | Where-Object { $_ -match "^TETRATRACE_AI_MODEL=" }) -replace "^TETRATRACE_AI_MODEL=", "")
+    }
+    $env:TETRATRACE_OLLAMA_URL = "http://tetratrace-ollama:11434"
+} else { $env:TETRATRACE_OLLAMA_URL = "" }
+$env:TETRATRACE_AI_MODEL = $aiModel
 function Invoke-Compose { & $compose[0] $compose[1..($compose.Length - 1)] @composeArgs @args }
 
 New-Item -ItemType Directory -Force -Path "data/postgresql", "config/prometheus" | Out-Null
@@ -115,4 +126,11 @@ for ($i = 0; $i -lt 20; $i++) {
 $seed -split "`n" | Where-Object { $_ -match "^TetraTrace:|template\(s\) created" } | ForEach-Object { "  $_" }
 
 Write-Host ""
+if (-not $NoAI) {
+    Write-Host "Local AI: making sure the model $aiModel is downloaded..."
+    Invoke-Compose exec -T tetratrace-ollama ollama pull $aiModel | Out-Null
+    if ($LASTEXITCODE -eq 0) { Write-Host "  $aiModel ready (offline, CPU)" }
+    else { Write-Host "  Could not download the model; the assistant works without it. Retry: start.bat" -ForegroundColor Yellow }
+}
+
 Write-Host "TetraTrace is running: http://localhost:8711" -ForegroundColor Green

@@ -26,6 +26,8 @@ from starlette.concurrency import run_in_threadpool
 from starlette.middleware.sessions import SessionMiddleware
 
 from api.v1 import admin_users as admin_users_v1
+from api.v1 import assistant as assistant_v1
+from api.v1 import cases as cases_v1
 from api.v1 import configs as configs_v1
 from api.v1 import files as files_v1
 from api.v1 import folders as folders_v1
@@ -142,6 +144,10 @@ def _audit_action(method: str, path: str) -> str | None:
         AUDITED_DOWNLOAD_SUFFIXES
     ):
         return "file.download"
+    if method == "GET" and path.endswith("/export.zip"):
+        return "case.export"
+    if method == "GET" and path.endswith("/report.pdf"):
+        return "report.download"
     if path.startswith("/api/v1/admin/") and method != "GET":
         return "admin.change"
     if platform_roles.is_write_request(method, path):
@@ -281,6 +287,33 @@ api_v1.include_router(
     admin_users_v1.router,
     prefix="/admin",
     tags=["admin"],
+    dependencies=[
+        Depends(common_auth.get_current_active_user),
+        Depends(common_auth.verify_csrf),
+    ],
+)
+api_v1.include_router(
+    assistant_v1.router,
+    prefix="/assistant",
+    tags=["assistant"],
+    dependencies=[
+        Depends(common_auth.get_current_active_user),
+        Depends(common_auth.verify_csrf),
+    ],
+)
+api_v1.include_router(
+    cases_v1.router,
+    prefix="/cases",
+    tags=["cases"],
+    dependencies=[
+        Depends(common_auth.get_current_active_user),
+        Depends(common_auth.verify_csrf),
+    ],
+)
+api_v1.include_router(
+    cases_v1.dashboard_router,
+    prefix="/dashboard",
+    tags=["dashboard"],
     dependencies=[
         Depends(common_auth.get_current_active_user),
         Depends(common_auth.verify_csrf),

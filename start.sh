@@ -6,6 +6,7 @@
 # Usage: ./start.sh              Everything.
 #        ./start.sh --minimal    Without the upstream workers (smaller download).
 #        ./start.sh --rebuild    Rebuild images after changing ui/, server/ or workers/.
+#        ./start.sh --no-ai      Without the local AI model (Ollama + Qwen2.5, ~5.5 GB).
 #
 # The admin password is printed on first run; set it with TETRATRACE_ADMIN_PASSWORD=...
 # Missing dependencies? ./install.sh checks and installs them.
@@ -17,7 +18,8 @@ for arg in "$@"; do
   case "$arg" in
     --minimal) args=() ;;
     --rebuild) args+=(--rebuild) ;;
-    -h|--help) sed -n '2,12p' "$0" | sed 's/^# \{0,1\}//'; exit 0 ;;
+    --no-ai) args+=(--no-ai) ;;
+    -h|--help) sed -n '2,13p' "$0" | sed 's/^# \{0,1\}//'; exit 0 ;;
     *) echo "Unknown option: $arg (see --help)" >&2; exit 2 ;;
   esac
 done

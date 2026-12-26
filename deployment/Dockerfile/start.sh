@@ -8,6 +8,9 @@
 #        ./start.sh --extras   Also start the optional upstream OpenRelik workers (Plaso,
 #                              Extraction, Hayabusa, EZ Tools, capa, FLOSS, bulk_extractor,
 #                              strings, grep). Combine with --rebuild if needed.
+#        ./start.sh --no-ai    Without the local AI model (Ollama + Qwen2.5, ~5.5 GB download).
+#                              The assistant then answers greetings, its FAQ and summaries
+#                              from the findings, without the model's briefing.
 #
 # The admin password is generated and printed on first run, or set it with:
 #        TETRATRACE_ADMIN_PASSWORD=... ./start.sh
@@ -19,12 +22,14 @@ set -euo pipefail
 cd "$(dirname "$0")"
 
 rebuild=false
+ai=true
 profile_args=()
 for arg in "$@"; do
   case "$arg" in
     --rebuild) rebuild=true ;;
-    --extras) profile_args=(--profile extra) ;;
-    -h|--help) sed -n '2,17p' "$0" | sed 's/^# \{0,1\}//'; exit 0 ;;
+    --extras) profile_args+=(--profile extra) ;;
+    --no-ai) ai=false ;;
+    -h|--help) sed -n '2,20p' "$0" | sed 's/^# \{0,1\}//'; exit 0 ;;
     *) echo "Unknown option: $arg (see --help)" >&2; exit 2 ;;
   esac
 done
@@ -40,6 +45,15 @@ else
   echo "Need Docker with Compose v2, or Podman with podman-compose." >&2
   exit 1
 fi
+# Local AI: the server only reports a model when these are set (empty = AI off).
+if $ai; then
+  profile_args+=(--profile ai)
+  export TETRATRACE_OLLAMA_URL=http://tetratrace-ollama:11434
+  export TETRATRACE_AI_MODEL="${TETRATRACE_AI_MODEL:-$(sed -n 's/^TETRATRACE_AI_MODEL=//p' config_latest.env)}"
+else
+  export TETRATRACE_OLLAMA_URL="" TETRATRACE_AI_MODEL=""
+fi
+
 COMPOSE=("${COMPOSE_BIN[@]}" --env-file config_latest.env -f docker-compose_latest.yml ${profile_args[@]+"${profile_args[@]}"})
 
 # Read a fixed number of bytes first: tr | head would die of SIGPIPE under pipefail.
@@ -141,4 +155,11 @@ done
 echo "$seed_output" | grep -E "^TetraTrace:|template\(s\) created" | sed 's/^/  /'
 
 echo
+if $ai; then
+  echo "Local AI: making sure the model ${TETRATRACE_AI_MODEL} is downloaded..."
+  "${COMPOSE[@]}" exec -T tetratrace-ollama ollama pull "$TETRATRACE_AI_MODEL" >/dev/null \
+    && echo "  ${TETRATRACE_AI_MODEL} ready (offline, CPU)" \
+    || echo "  Could not download the model; the assistant works without it. Retry: ./start.sh"
+fi
+
 echo "TetraTrace is running: http://localhost:8711"

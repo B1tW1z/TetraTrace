@@ -45,7 +45,9 @@ AUDIT_READERS = {ADMIN, LEAD, AUDITOR}
 # Requests that never change data. POST endpoints that only read (search, SQL
 # queries over a file, generating a query) are listed by path suffix.
 SAFE_METHODS = {"GET", "HEAD", "OPTIONS"}
-READ_ONLY_POST_SUFFIXES = ("/search", "/sql/query", "/sql/query/", "/sql/generate", "/sql/generate/")
+# The assistant only reads; custody verification re-hashes and logs itself (evidence.verify).
+READ_ONLY_POST_SUFFIXES = ("/search", "/sql/query", "/sql/query/", "/sql/generate", "/sql/generate/",
+                           "/assistant/chat", "/custody/verify")
 
 
 def effective_role(user) -> str:
