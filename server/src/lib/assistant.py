@@ -171,8 +171,8 @@ SYSTEM_PROMPT = (
 SUMMARY_INSTRUCTIONS = "You are a forensic analyst writing a short briefing. Use only the facts given. Never invent details."
 SUMMARY_PROMPT = (
     "Case facts: {tasks} analysis tasks ran; the most severe result is {level}. {facts}\n\n"
-    "Write a briefing of 2 or 3 sentences in your own words for the lead investigator: what kind of "
-    "threat this evidence shows and what to look at first."
+    "Write a briefing of 2 or 3 short sentences, at most 60 words, in your own words for the lead "
+    "investigator: what kind of threat this evidence shows and what to look at first."
 )
 
 
@@ -241,6 +241,9 @@ def sentences(text, limit):
 SEVERITY_WORDS = {"critical": 80, "high": 40, "severe": 40, "medium": 20, "moderate": 20}
 
 
+BRIEFING_MAX_WORDS = 90
+
+
 def clean_briefing(text, top_priority, digest):
     """Keep a model briefing only if it is short, new and does not overstate severity."""
     text = re.sub(r"[#*`]+", "", text or "")
@@ -255,12 +258,13 @@ def clean_briefing(text, top_priority, digest):
         return None  # parroted the digest
     if any(n not in digest for n in re.findall(r"\b\d+\b", text)):
         return None  # cites a count the findings don't contain
-    words = text.split()
-    if len(words) > 70:
-        cut = sentences(text, 2)
-        if len(cut.split()) > 70:
-            return None  # one run-on sentence; the findings list is clearer
-        text = cut
+    # Larger models write longer sentences: trim to fewer sentences before giving up.
+    for count in (2, 1):
+        if len(text.split()) <= BRIEFING_MAX_WORDS:
+            break
+        text = sentences(text, count)
+    if len(text.split()) > BRIEFING_MAX_WORDS:
+        return None  # one run-on sentence; the findings list is clearer
     return text
 
 
