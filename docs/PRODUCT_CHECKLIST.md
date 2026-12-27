@@ -18,7 +18,7 @@ The engineering backlog lives in [TODO.md](../TODO.md).
 - [x] Every task reports SUCCESS/FAILED with a priority; the UI stamps follow it
 - [x] Malicious sample set: every expected artefact class flagged (showcase run, `SUMMARY.md`)
 - [x] Benign sample set: nothing at HIGH, one MEDIUM (real PsExec entries in a Windows System log); re-run after the metadata fix, 30/30 tasks succeeded
-- [ ] Memory triage in the end-to-end run (needs a public memory image with symbols)
+- [x] Memory triage in the end-to-end run (clean NIST image via scripts/get-memory-sample.sh)
 - [ ] Disk deep dive extracts `.txt`/`.com` files from `/tmp` (extraction filter)
 
 ## Results and evidence handling
@@ -32,14 +32,14 @@ The engineering backlog lives in [TODO.md](../TODO.md).
 - [x] Roles admin/lead/analyst/auditor/viewer enforced on every write API (server tests)
 - [x] Registration needs admin approval; default role viewer
 - [x] Assistant and custody verification usable by read-only roles (read-only POSTs)
-- [ ] Password policy and lockout after repeated failed sign-ins
+- [~] Lockout after repeated failed sign-ins (done); password policy open
 
 ## Assistant (local AI)
 - [x] Ollama + Qwen2.5 3B in the stack; Settings shows AI available
 - [x] Greetings and FAQ answered without the model; FAQ shared with the public FAQ page
 - [x] Briefings guarded against copying, looping, cut-off lists and overstated severity
 - [x] Evaluation recorded for 0.5B and 1.5B (`docs/assistant-evaluation.md`)
-- [ ] Streaming replies (the panel waits 2-5 s for a briefing)
+- [x] Streaming replies
 
 ## Interface
 - [x] Case file design system, light and dark, sharp corners, tetrahedron logo
@@ -47,8 +47,8 @@ The engineering backlog lives in [TODO.md](../TODO.md).
 - [x] Landing page (A1 with A2 console), FAQ and Terms (E1), 404/500 (D1), loading (C1)
 - [x] Assistant chatbot (B1), home dashboard (F1), case timeline (F2 list + F3 swimlanes), custody view
 - [x] Every new screen screenshotted in light and dark (1440 px; public pages also 390 px)
-- [ ] Keyboard: every action reachable, focus visible, chatbot opens with a shortcut
-- [ ] `yarn lint` clean and in CI
+- [~] Keyboard: menus, dialogs and the chatbot checked in the QA pass; a full keyboard/axe pass is open
+- [x] `yarn lint` clean and in CI
 
 ## Documentation
 - [x] README covers install, roles, templates, reports, case tools, assistant
@@ -59,5 +59,5 @@ The engineering backlog lives in [TODO.md](../TODO.md).
 ## Release
 - [x] CI green on main (workers, UI, server, deployment checks)
 - [x] Author signature `b1tw1z:3` in the code, every footer, the sign-in page and the browser console
-- [ ] Tag a release with images and a changelog
+- [x] Tag a release with a changelog (v1.0.0)
 - [ ] Tear down the local test stack and its data after the final screenshots

@@ -1,7 +1,7 @@
 <!-- TetraTrace — b1tw1z:3 -->
 # API endpoints by category
 
-106 endpoints in 17 categories. The same list is in the app: http://localhost:8711/api
+107 endpoints in 17 categories. The same list is in the app: http://localhost:8711/api
 (Endpoints) and the API card on the home dashboard; it comes from `GET /api/v1/endpoints`.
 Regenerate this file with `scripts/gen-endpoints.py`. Setup and recipes: [API.md](API.md).
 
@@ -16,7 +16,7 @@ read-only roles auditor and viewer.
 - [Health](#health) (1)
 - [Cases and folders](#cases-and-folders) (17)
 - [Evidence and files](#evidence-and-files) (17)
-- [Workflows and templates](#workflows-and-templates) (18)
+- [Workflows and templates](#workflows-and-templates) (19)
 - [Case tools](#case-tools) (4)
 - [Dashboard](#dashboard) (1)
 - [Assistant](#assistant) (3)
@@ -120,10 +120,11 @@ Build, copy, run and inspect workflows; templates; PDF reports.
 | `GET` | `/api/v1/folders/{folder_id}/workflows/{workflow_id}/status` | Get a workflow status by ID. | signed in (case access) |
 | `POST` | `/api/v1/folders/{folder_id}/workflows/{workflow_id}/tasks/{task_id}/cancel` | Stop a pending or running task and the tasks waiting on its output. | write: admin, lead, analyst |
 | `POST` | `/api/v1/folders/{folder_id}/workflows/{workflow_id}/tasks/{task_id}/retry` | Run a failed or cancelled task again, with its children, on the same input. | write: admin, lead, analyst |
-| `GET` | `/api/v1/workflows/templates/` | Get all workflow templates. | signed in |
+| `GET` | `/api/v1/workflows/templates/` | Get all workflow templates (deleted ones are left out). | signed in |
 | `POST` | `/api/v1/workflows/templates/` | Create a new workflow template. | write: admin, lead, analyst |
 | `GET` | `/api/v1/workflows/templates/{template_id}` | Get workflow template by id. | signed in |
-| `PATCH` | `/api/v1/workflows/templates/{template_id}` | Update a workflow template. | write: admin, lead, analyst |
+| `PATCH` | `/api/v1/workflows/templates/{template_id}` | Rename a workflow template, change its description or its spec. | write: admin, lead, analyst |
+| `DELETE` | `/api/v1/workflows/templates/{template_id}` | Delete a workflow template. | write: admin, lead, analyst |
 | `GET` | `/api/v1/workflows/{workflow_id}` | Get a workflow by ID. | signed in |
 | `GET` | `/api/v1/workflows/{workflow_id}/report/` | Markdown report of a workflow. | signed in |
 

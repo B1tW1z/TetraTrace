@@ -19,6 +19,7 @@ TetraTrace turns OpenRelik into a complete, self-hosted forensic triage platform
 
 ### Cases and evidence
 - n8n-style canvas workflow editor, run guard and live progress, cancel and retry tasks.
+- Admin tabs for workers (who answers, queues, active tasks), groups, templates and retention.
 - PDF report per workflow with evidence and output hashes, time-zone aware (IST default).
 - Case timeline from every dated line in the reports (list or swimlanes), chain of custody with
   re-hash verification, case export ZIP, read-only evidence shares analysed in place.
@@ -38,7 +39,12 @@ TetraTrace turns OpenRelik into a complete, self-hosted forensic triage platform
 ### Interface
 - "Case file" design: landing page, FAQ, terms, API docs (`/api`, with your key filled in), 404
   and 500 pages, loading screen, top bar navigation, light and dark.
-- API: 106 endpoints in 17 categories (`docs/ENDPOINTS.md`, `docs/API.md`).
+- API: 107 endpoints in 17 categories (`docs/ENDPOINTS.md`, `docs/API.md`).
+
+### Quality
+- Server, UI (with lint) and all worker test suites in CI; an end-to-end showcase of every template
+  on benign and malicious sample sets; two interactive browser QA passes over every screen
+  (141 test cases, 62 fixes) before this release.
 
 ### Install
 - `install.sh` / `install.bat` check and install Docker or Podman; `start.sh` / `start.bat` run
