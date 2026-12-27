@@ -7,7 +7,7 @@
 # Usage: ./start.sh              Everything.
 #        ./start.sh --minimal    Without the upstream workers (smaller download).
 #        ./start.sh --rebuild    Rebuild images after changing ui/, server/ or workers/.
-#        ./start.sh --no-ai      Without the local AI model (Ollama + Qwen2.5, ~5.5 GB).
+#        ./start.sh --no-ai      Without the local AI model (Ollama + Qwen2.5 3B, ~7 GB).
 #
 # The admin password is printed on first run; set it with TETRATRACE_ADMIN_PASSWORD=...
 # Missing dependencies? ./install.sh checks and installs them.

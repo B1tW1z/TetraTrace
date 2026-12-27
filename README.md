@@ -86,7 +86,7 @@ configuration to add). `install.bat` does the same with winget and Docker Deskto
 `start.sh` / `start.bat` start **everything**, including the optional upstream workers
 (see [More workers](#more-workers)) and the local AI model (see [Assistant](#assistant));
 add `--minimal` (`-Minimal` on Windows) to skip the upstream workers and `--no-ai` (`-NoAI`)
-to skip the model (Ollama image and Qwen2.5 0.5B, about 5.5 GB).
+to skip the model (Ollama image and Qwen2.5 3B, about 7 GB).
 The first run prints the generated `admin` password; choose one with
 `TETRATRACE_ADMIN_PASSWORD='choose-one' ./start.sh`. Then open http://localhost:8711.
 
@@ -257,15 +257,19 @@ The yellow button at the bottom right of every page opens the case assistant:
 - Greetings and the built-in FAQ (the same answers as the public FAQ page) are answered
   instantly without a model.
 - **Summarise this case** builds a list of findings from the task reports of the case you
-  have open. When something is HIGH or above, a small local model (Qwen2.5 0.5B, served by
+  have open. When something is HIGH or above, a local model (Qwen2.5 3B, served by
   Ollama in the stack, CPU only, offline) writes a two-to-three-sentence briefing on top,
   labelled as possibly wrong; below HIGH the summary is written without the model.
-- Other questions are answered only from the closest FAQ entries, or the assistant says it
-  does not know.
+- Questions about the open case ("which hosts are involved?") are answered from its findings.
+- General security questions ("what is kerberoasting?") get an answer from the model's own
+  knowledge, labelled as possibly wrong; answers stream in as they are written.
+- Questions about using TetraTrace with no FAQ entry are answered only from the closest FAQ
+  entries, so the assistant cannot invent menus or features.
 
 The same model turns on the file summaries, file chat and workflow naming under
-Settings > AI. Use another model with `TETRATRACE_AI_MODEL=qwen2.5:1.5b ./start.sh` (better
-briefings, about twice as slow); see `docs/assistant-evaluation.md` for measurements.
+Settings > AI. On a slow machine use the smaller model with `TETRATRACE_AI_MODEL=qwen2.5:0.5b ./start.sh`
+(about twice as fast, but right on only 3 of 15 general questions against about 10 for 3B); see
+`docs/assistant-evaluation.md` for measurements.
 Nothing is sent outside the machine.
 
 ## Showcase

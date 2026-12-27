@@ -35,7 +35,7 @@ The engineering backlog lives in [TODO.md](../TODO.md).
 - [ ] Password policy and lockout after repeated failed sign-ins
 
 ## Assistant (local AI)
-- [x] Ollama + Qwen2.5 0.5B in the stack; Settings shows AI available
+- [x] Ollama + Qwen2.5 3B in the stack; Settings shows AI available
 - [x] Greetings and FAQ answered without the model; FAQ shared with the public FAQ page
 - [x] Briefings guarded against copying, looping, cut-off lists and overstated severity
 - [x] Evaluation recorded for 0.5B and 1.5B (`docs/assistant-evaluation.md`)

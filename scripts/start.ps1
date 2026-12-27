@@ -4,7 +4,7 @@
 param(
     [switch]$Minimal,  # skip the optional upstream workers
     [switch]$Rebuild,  # rebuild images after changing ui/, server/ or workers/
-    [switch]$NoAI      # skip the local AI model (Ollama + Qwen2.5, ~5.5 GB)
+    [switch]$NoAI      # skip the local AI model (Ollama + Qwen2.5 3B, ~7 GB)
 )
 $ErrorActionPreference = "Stop"
 Set-Location ([System.IO.Path]::Combine($PSScriptRoot, "..", "deployment", "Dockerfile"))

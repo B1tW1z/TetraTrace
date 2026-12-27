@@ -9,7 +9,7 @@
 #        ./start.sh --extras   Also start the optional upstream OpenRelik workers (Plaso,
 #                              Extraction, Hayabusa, EZ Tools, capa, FLOSS, bulk_extractor,
 #                              strings, grep). Combine with --rebuild if needed.
-#        ./start.sh --no-ai    Without the local AI model (Ollama + Qwen2.5, ~5.5 GB download).
+#        ./start.sh --no-ai    Without the local AI model (Ollama + Qwen2.5 3B, ~7 GB download).
 #                              The assistant then answers greetings, its FAQ and summaries
 #                              from the findings, without the model's briefing.
 #

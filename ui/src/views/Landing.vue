@@ -214,7 +214,7 @@
               <div class="col">
                 <div class="rb">Browser<small>investigators · admin · auditor</small></div>
                 <div class="rb y"><b>TetraTrace</b><small>UI · API · audit log · PDF</small></div>
-                <div class="rb">Ollama<small>Qwen2.5 0.5B</small></div>
+                <div class="rb">Ollama<small>Qwen2.5 3B</small></div>
               </div>
               <div class="rb">
                 Workers <small>11 containers</small>
@@ -250,7 +250,7 @@
               <img src="/logo.svg" width="24" height="24" alt="" />
               <span class="t">Case assistant</span>
               <span class="sp"></span>
-              <span class="badge-off">Qwen2.5 0.5B · offline</span>
+              <span class="badge-off">Qwen2.5 3B · offline</span>
             </div>
             <div class="chat-b">
               <div class="msg-u">Summarise this case</div>
@@ -382,7 +382,7 @@ export default {
     ],
     custody: [
       ["Analysis", "Local containers, one per worker"],
-      ["Assistant", "Qwen2.5 0.5B via Ollama, offline"],
+      ["Assistant", "Qwen2.5 3B via Ollama, offline"],
       ["Access", "Admin-approved accounts, five roles"],
       ["Audit log", "Sign-ins, changes and every download"],
       ["Case records", "Timeline, chain-of-custody check, export ZIP"],
@@ -390,7 +390,7 @@ export default {
     assistantFacts: [
       ["Greetings & FAQ", "Answered without a model"],
       ["Summaries", "Grounded in task reports, with links"],
-      ["Model", "Qwen2.5 0.5B, runs offline"],
+      ["Model", "Qwen2.5 3B, runs offline"],
     ],
   }),
   computed: {

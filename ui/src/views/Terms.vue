@@ -199,7 +199,7 @@ export const SECTIONS = [
     title: "The assistant",
     blocks: [
       {
-        p: "The assistant runs a small local model (Qwen2.5 0.5B through Ollama, on the same machine). Its briefings can be wrong. The findings it lists are copied from worker reports, but confirm them in the reports before you rely on them.",
+        p: "The assistant runs a small local model (Qwen2.5 3B through Ollama, on the same machine). Its briefings can be wrong. The findings it lists are copied from worker reports, but confirm them in the reports before you rely on them.",
       },
     ],
   },

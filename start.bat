@@ -3,7 +3,7 @@ rem Start all of TetraTrace on Windows (Docker Desktop or Podman Desktop).
 rem   start.bat             everything, including the optional upstream workers
 rem   start.bat -Minimal    without the upstream workers (smaller download)
 rem   start.bat -Rebuild    rebuild images after changing ui\, server\ or workers\
-rem   start.bat -NoAI       without the local AI model (Ollama + Qwen2.5, ~5.5 GB)
+rem   start.bat -NoAI       without the local AI model (Ollama + Qwen2.5 3B, ~7 GB)
 rem The admin password is printed on first run. Missing Docker? Run install.bat.
 setlocal
 cd /d "%~dp0"

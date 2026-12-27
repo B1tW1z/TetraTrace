@@ -112,7 +112,7 @@ FAQ = [
         "topic": "Privacy & evidence",
         "keys": [["privacy", "private", "cloud", "sent", "send", "upload to", "offline", "internet", "safe", "secure", "local"]],
         "a": "No. Analysis runs in containers on this machine and the assistant uses a small local model "
-             "(Qwen2.5 0.5B via Ollama). The only optional outbound lookups are signature updates "
+             "(Qwen2.5 3B via Ollama). The only optional outbound lookups are signature updates "
              "(ClamAV, Suricata) and the optional CIRCL hash lookup in the IOC worker.",
     },
     {

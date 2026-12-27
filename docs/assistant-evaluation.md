@@ -105,3 +105,26 @@ and still gets Windows event IDs and tool details wrong. Answers are labelled "m
 reason. The default stays Qwen2.5 0.5B; switching `TETRATRACE_AI_MODEL` to `qwen2.5:1.5b` roughly
 doubles the useful answers at about 5x the time to a complete answer (first words still appear in
 about 0.1 s). A larger model (7B class) would be needed for dependable general answers.
+
+## Qwen2.5 3B (the default from now)
+
+Same 18 questions, prompt, options and guards, run inside the server container on the same CPU.
+On this run the machine was otherwise idle, which is why 3B came out faster than 1.5B did above.
+
+| | Qwen2.5 0.5B | Qwen2.5 1.5B | Qwen2.5 3B |
+|---|---|---|---|
+| first token (median) | 0.04 s | 0.10 s | 0.28 s |
+| whole answer (median / max) | 1.3 s / 2.9 s | 6.2 s / 7.1 s | 2.6 s / 8.0 s |
+| general questions broadly right | 3 of 15 | 7 of 15 | 10 of 15 |
+| case questions grounded | 2 of 3 | 3 of 3 | 3 of 3 |
+| model download | 0.4 GB | 1.0 GB | 1.9 GB |
+
+3B verdicts: R for hash collision, MD5 vs SHA-256, lateral movement, Volatility, C2 beacon, DKIM,
+preserving evidence, timeline analysis, full image vs logical copy, SPF; P for kerberoasting (right
+idea, wrong tools named), YARA (invents a "YARADetector"), pass-the-hash ("hash and salt"); W for
+events 4624/4625 (swapped) and 4720 (described as a system logon; it is "user account created").
+Case questions: a sensible first step from the findings, the right IDS alert count (33), and an
+honest "the findings do not name the hosts" instead of invented ones.
+
+Decision: 3B is the default (`TETRATRACE_AI_MODEL` in `config_latest.env`); 0.5B remains an option
+for slow machines. Every model answer stays labelled as possibly wrong.
