@@ -8,7 +8,7 @@
   <div class="tt-public tt-help">
     <PublicHeader :signed-in="signedIn" />
 
-    <main>
+    <main id="main" tabindex="-1">
       <div class="band">
         <span class="tt-ftag">Legal</span>
         <h1>Terms of use</h1>
@@ -83,7 +83,7 @@
 
         <aside>
           <div class="box yellow">
-            <h3>In short</h3>
+            <h2>In short</h2>
             <ul class="short">
               <li>TetraTrace is free, open-source software (WTFPL; OpenRelik parts Apache-2.0).</li>
               <li>Your organisation runs it. Your evidence stays on that machine.</li>
@@ -92,14 +92,14 @@
             </ul>
           </div>
           <div class="box">
-            <h3>Questions?</h3>
+            <h2>Questions?</h2>
             <p>How accounts, roles, the audit log and the assistant work day to day is in the FAQ.</p>
             <v-btn variant="outlined" class="tt-outline" height="44" prepend-icon="mdi-help-circle-outline" :to="{ name: 'faq' }"
               >Read the FAQ</v-btn
             >
           </div>
           <div class="box">
-            <h3>Keep a copy</h3>
+            <h2>Keep a copy</h2>
             <p>Printing includes every section, open or not.</p>
             <v-btn variant="outlined" class="tt-outline" height="44" prepend-icon="mdi-printer-outline" @click="print"
               >Print</v-btn

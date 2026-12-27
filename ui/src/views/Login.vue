@@ -14,7 +14,7 @@ See the License for the specific language governing permissions and
 limitations under the License.
 -->
 <template>
-  <div class="login">
+  <main id="main" tabindex="-1" class="login">
 
     <!-- Brand panel: graphite in both themes, evidence-tag yellow mark. -->
     <section class="login-brand">
@@ -219,7 +219,7 @@ limitations under the License.
         <p class="login-sig mono">made by b1tw1z:3</p>
       </div>
     </section>
-  </div>
+  </main>
 </template>
 
 <script>

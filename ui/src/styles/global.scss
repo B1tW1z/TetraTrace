@@ -1013,3 +1013,34 @@ mark {
     opacity: 0.3 !important;
   }
 }
+
+// TetraTrace — b1tw1z:3: chart legends show in full instead of being small scroll boxes the
+// keyboard cannot reach (axe: scrollable-region-focusable).
+.apexcharts-legend {
+  overflow: visible !important;
+  max-height: none !important;
+}
+
+// TetraTrace — b1tw1z:3: one visible focus ring for keyboard users everywhere (not on mouse clicks).
+a:focus-visible,
+button:focus-visible,
+[role="button"]:focus-visible,
+[role="tab"]:focus-visible,
+[role="menuitem"]:focus-visible,
+[tabindex]:not([tabindex="-1"]):focus-visible,
+summary:focus-visible {
+  outline: 2px solid #ffd400;
+  outline-offset: 2px;
+}
+// The skip-link target takes focus but needs no ring of its own.
+#main:focus {
+  outline: none;
+}
+
+// TetraTrace — b1tw1z:3: form labels at 74% instead of Vuetify's 60% in the light theme, so they
+// reach WCAG AA contrast on white (Vuetify's theme stylesheet loads later, hence the specificity).
+.v-theme--light .v-label,
+.v-theme--light .v-field-label,
+.v-theme--light .v-messages {
+  opacity: 0.74 !important;
+}

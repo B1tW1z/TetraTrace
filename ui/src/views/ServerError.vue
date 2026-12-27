@@ -7,7 +7,7 @@
 <template>
   <div class="tt-public tt-error">
     <PublicHeader />
-    <main class="er">
+    <main id="main" tabindex="-1" class="er">
       <div class="art" aria-hidden="true">
         <svg class="chain" viewBox="0 0 520 300">
           <rect class="lk" x="20" y="115" width="150" height="70" rx="35" />

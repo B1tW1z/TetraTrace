@@ -131,6 +131,7 @@
     <span v-if="hover && !open && !fileChatOpen" class="tip" aria-hidden="true">Ask the case assistant<kbd>?</kbd></span>
     <button
       v-show="open || !fileChatOpen"
+      ref="launcher"
       class="launch"
       :class="{ open }"
       :aria-label="open ? 'Close assistant' : 'Open the case assistant (shortcut ?)'"
@@ -243,7 +244,10 @@ export default {
       this.$nextTick(() => this.$refs.input?.focus());
     },
     close() {
+      const hadFocus = this.$el?.contains?.(document.activeElement);
       this.open = false;
+      // Keyboard users land back on the launcher instead of the page body.
+      if (hadFocus || document.activeElement === document.body) this.$nextTick(() => this.$refs.launcher?.focus());
     },
     loadCaseName() {
       const id = this.folderId;

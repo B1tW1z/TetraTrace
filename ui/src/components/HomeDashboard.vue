@@ -156,15 +156,15 @@
         <header class="ch">
           <h2>Worker health</h2>
           <div class="legend">
-            <span><i class="dot"></i>ready</span>
-            <span><i class="dot off"></i>not answering</span>
+            <span><i class="dot" aria-hidden="true"></i>ready</span>
+            <span><i class="dot off" aria-hidden="true"></i>not answering</span>
           </div>
         </header>
         <div class="wh">
           <div v-for="w in workers" :key="w.name" :title="`${w.name}: ${w.ok ? 'ready' : 'not answering'}`">
             <v-icon size="18">mdi-cube-outline</v-icon>
             <b>{{ workerLabel(w.name) }}</b>
-            <i class="dot" :class="{ off: !w.ok }" :aria-label="w.ok ? 'ready' : 'not answering'"></i>
+            <i class="dot" role="img" :class="{ off: !w.ok }" :aria-label="w.ok ? 'ready' : 'not answering'"></i>
           </div>
           <p v-if="!workers.length && !isLoading" class="empty">No workers answered. Check the broker.</p>
         </div>

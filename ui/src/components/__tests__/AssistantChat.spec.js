@@ -184,6 +184,16 @@ describe("AssistantChat", () => {
     wrapper.unmount();
   });
 
+  it("gives keyboard focus back to the launcher when it closes (TetraTrace — b1tw1z:3)", async () => {
+    const wrapper = mountChat({ folderId: "55" });
+    await openChat(wrapper);
+    expect(document.activeElement).toBe(wrapper.find("textarea").element);
+    await wrapper.find("textarea").trigger("keydown", { key: "Escape" });
+    await flushPromises();
+    expect(document.activeElement).toBe(wrapper.find("button.launch").element);
+    wrapper.unmount();
+  });
+
   describe("streaming", () => {
     // The stream mock sends the given events, then waits until finish(final) is called.
     function streamWith(events) {

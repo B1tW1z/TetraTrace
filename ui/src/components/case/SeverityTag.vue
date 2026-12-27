@@ -30,8 +30,9 @@ export default {
 }
 .sev-critical {
   --c: var(--v-theme-error);
-  background: rgb(var(--v-theme-error));
-  color: rgb(var(--v-theme-on-error));
+  /* custody red with white text: readable in light and dark (WCAG AA) */
+  background: #c8102e;
+  color: #ffffff;
 }
 .sev-high {
   --c: var(--v-theme-error);

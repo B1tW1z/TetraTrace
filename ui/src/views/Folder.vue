@@ -402,18 +402,16 @@ limitations under the License.
   </v-dialog>
 
   <!-- Breadcrumbs -->
-  <v-breadcrumbs density="compact" class="ml-n4 mt-n3">
-    <small>
-      <v-breadcrumbs-item :to="{ name: 'home' }"> Home </v-breadcrumbs-item>
+  <v-breadcrumbs style="font-size: 0.8125rem" density="compact" class="ml-n4 mt-n3">
+      <v-breadcrumbs-item exact :to="{ name: 'home' }"> Home </v-breadcrumbs-item>
       <v-breadcrumbs-divider
         v-if="folder && folder.parent"
       ></v-breadcrumbs-divider>
       <breadcrumbs :folder="folder.parent"></breadcrumbs>
       <v-breadcrumbs-divider></v-breadcrumbs-divider>
       <v-breadcrumbs-item>
-        <span style="opacity: 0.5">{{ folder.display_name }}</span>
+        <span style="opacity: 0.75">{{ folder.display_name }}</span>
       </v-breadcrumbs-item>
-    </small>
   </v-breadcrumbs>
 
   <!-- Folder -->
@@ -435,7 +433,7 @@ limitations under the License.
     <v-icon v-else class="mr-3" color="info">mdi-folder</v-icon>
 
     <v-hover v-if="!folder.is_deleted" v-slot="{ isHovering, props }">
-      <h3 v-bind="props" @dblclick="showRenameFolderDialog = true">
+      <h1 v-bind="props" style="font-size: 1.17em" @dblclick="showRenameFolderDialog = true">
         {{ folder.display_name }}
         <v-icon
           size="x-small"
@@ -446,9 +444,9 @@ limitations under the License.
           @click="showRenameFolderDialog = !showRenameFolderDialog"
           >mdi-pencil-outline</v-icon
         >
-      </h3>
+      </h1>
     </v-hover>
-    <h2 v-else>{{ folder.display_name }}</h2>
+    <h1 v-else style="font-size: 1.5em">{{ folder.display_name }}</h1>
   </span>
 
   <case-tabs v-if="isCaseFolder" :folder-id="folder.id" active="folder" class="mb-1" />
@@ -461,7 +459,7 @@ limitations under the License.
     ></v-alert>
   </div>
   <div v-if="notFound" class="not-found mt-6">
-    <h2>This case or folder does not exist</h2>
+    <h1 style="font-size: 1.5em">This case or folder does not exist</h1>
     <p>It may have been deleted, or the link is wrong.</p>
     <v-btn variant="outlined" class="text-none custom-border-color mt-3" prepend-icon="mdi-arrow-left" :to="{ name: 'home' }"
       >Back to the dashboard</v-btn
@@ -1403,7 +1401,7 @@ export default {
 </script>
 
 <style>
-.not-found h2 {
+.not-found h1 {
   font-size: 22px;
   font-weight: 700;
 }

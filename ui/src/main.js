@@ -29,6 +29,7 @@ import eventBus from "./plugins/eventbus";
 
 // Global snackbar
 import AppSnackbar from "./components/AppSnackbar.vue";
+import SkipLink from "./components/SkipLink.vue";
 
 // DayJS for time functions
 import dayjs from "dayjs";
@@ -90,6 +91,7 @@ registerPlugins(app);
 app.use(eventBus);
 app.use(VueApexCharts);
 app.component("AppSnackbar", AppSnackbar);
+app.component("SkipLink", SkipLink);
 
 // TetraTrace — b1tw1z:3: a 403 nobody handled (read-only role, admin-only action) shows its reason.
 installApiErrorToasts(app, (event) => app.config.globalProperties.$eventBus.emit("showSnackbar", event));

@@ -9,7 +9,7 @@
   <div class="tt-public tt-help">
     <PublicHeader active="faq" :signed-in="signedIn" />
 
-    <main>
+    <main id="main" tabindex="-1">
       <div class="band">
         <span class="tt-ftag">Help · FAQ</span>
         <h1>Questions, answered.</h1>

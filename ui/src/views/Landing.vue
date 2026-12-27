@@ -10,7 +10,7 @@
   <div class="tt-public tt-landing">
     <PublicHeader :active="activeSection" :signed-in="signedIn" />
 
-    <main>
+    <main id="main" tabindex="-1">
       <!-- Hero -->
       <section id="top" class="hero">
         <div class="hero-copy">
@@ -55,7 +55,7 @@
           </div>
           <div class="bigstamp">FLAGGED</div>
           <div class="sheet">
-            <h4><span>Network triage</span><span>6 tasks</span></h4>
+            <div class="sheet-h"><span>Network triage</span><span>6 tasks</span></div>
             <ol>
               <li>Full assessment <VerdictStamp status="SUCCESS" /></li>
               <li>Cleartext protocols <VerdictStamp status="SUCCESS" flagged /></li>
@@ -675,7 +675,7 @@ h1 {
   padding: 14px 16px;
   box-shadow: 0 14px 30px rgba(0, 0, 0, 0.16);
 }
-.sheet h4 {
+.sheet .sheet-h {
   font: 600 11px var(--tt-font-mono);
   letter-spacing: 0.1em;
   text-transform: uppercase;
@@ -915,7 +915,7 @@ h2 {
   text-overflow: ellipsis;
 }
 .con-hash span {
-  color: #6f706c;
+  color: #9a9b97;
 }
 .hex {
   position: relative;
@@ -924,12 +924,12 @@ h2 {
   padding: 12px 16px;
   font: 12.5px/1.6 var(--tt-font-mono);
   font-variant-ligatures: none;
-  color: #7d7e7a;
+  color: #a3a4a0;
   white-space: pre;
   border-bottom: 1px solid #2a2b2e;
 }
 .hex :deep(.o) {
-  color: #55565a;
+  color: #8d8e8a;
 }
 .hex :deep(.a) {
   color: #a3a3a0;
@@ -972,7 +972,7 @@ h2 {
   padding: 3px 16px;
 }
 .tasks .t {
-  color: #6f706c;
+  color: #9a9b97;
 }
 .tasks .w {
   color: var(--info);
@@ -994,7 +994,7 @@ h2 {
 }
 .running {
   font-size: 11px;
-  color: #6f706c;
+  color: #9a9b97;
 }
 .running::after {
   content: "…";

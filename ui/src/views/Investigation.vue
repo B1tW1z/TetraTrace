@@ -21,13 +21,12 @@ limitations under the License.
       class="px-4 py-2 pb-4 flex-shrink-0 d-flex align-center"
       style="padding-top: 5px !important; min-height: 57px"
     >
-      <v-breadcrumbs v-if="folder" density="compact" class="pa-0">
-        <small>
-          <v-breadcrumbs-item :to="{ name: 'home' }"> Home </v-breadcrumbs-item>
+      <v-breadcrumbs style="font-size: 0.8125rem" v-if="folder" density="compact" class="pa-0">
+          <v-breadcrumbs-item exact :to="{ name: 'home' }"> Home </v-breadcrumbs-item>
           <v-breadcrumbs-divider v-if="folder.parent"></v-breadcrumbs-divider>
           <breadcrumbs :folder="folder.parent"></breadcrumbs>
           <v-breadcrumbs-divider></v-breadcrumbs-divider>
-          <v-breadcrumbs-item
+          <v-breadcrumbs-item exact
             :to="{
               name: 'folder',
               params: { folderId: folder.id },
@@ -39,7 +38,6 @@ limitations under the License.
           <v-breadcrumbs-item>
             <span style="opacity: 0.5">Investigation</span>
           </v-breadcrumbs-item>
-        </small>
       </v-breadcrumbs>
 
       <v-btn

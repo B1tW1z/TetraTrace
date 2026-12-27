@@ -20,6 +20,7 @@ limitations under the License.
   <!-- Base case: Display the current item -->
   <v-breadcrumbs-item
     v-if="folder"
+    exact
     :to="{
       name: 'folder',
       params: { folderId: folder.id },

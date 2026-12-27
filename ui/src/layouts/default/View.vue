@@ -15,7 +15,7 @@ limitations under the License.
 -->
 <!-- TetraTrace — b1tw1z:3: footer and case assistant on every signed-in page. -->
 <template>
-  <v-main class="d-flex flex-column">
+  <v-main id="main" tabindex="-1" class="d-flex flex-column">
     <v-divider></v-divider>
     <v-container fluid class="px-5 flex-grow-1">
       <router-view />

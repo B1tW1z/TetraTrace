@@ -1,6 +1,17 @@
 <!-- TetraTrace — b1tw1z:3 -->
 # Changelog
 
+## v1.0.1
+
+- **Accessibility and keyboard**: a skip link on every page, one visible focus ring for keyboard
+  users, labels for every control, WCAG AA contrast in light and dark, valid landmarks, headings
+  and ARIA; Escape returns focus to the assistant or settings button. axe-core finds 0 violations on
+  all 15 pages in both themes (251 affected elements before).
+- **Assistant**: case briefings from the 3B model are no longer discarded for length; the prompt
+  asks for at most 60 words and the guard trims long briefings instead of dropping them.
+- **Docs**: the documents and the evaluation describe Qwen2.5 3B, ten templates and the current
+  test counts (559 server, 688 interface, 103 worker).
+
 ## v1.0.0 — first release
 
 TetraTrace turns OpenRelik into a complete, self-hosted forensic triage platform.

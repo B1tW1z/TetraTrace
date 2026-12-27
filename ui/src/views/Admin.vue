@@ -20,16 +20,14 @@ limitations under the License.
       {{ snackbar.text }}
     </v-snackbar>
 
-    <v-breadcrumbs density="compact" class="ml-n4 mt-n3">
-      <small>
-        <v-breadcrumbs-item :to="{ name: 'home' }">Home</v-breadcrumbs-item>
+    <v-breadcrumbs style="font-size: 0.8125rem" density="compact" class="ml-n4 mt-n3">
+        <v-breadcrumbs-item exact :to="{ name: 'home' }">Home</v-breadcrumbs-item>
         <v-breadcrumbs-divider></v-breadcrumbs-divider>
         <v-breadcrumbs-item>{{ pageTitle }}</v-breadcrumbs-item>
-      </small>
     </v-breadcrumbs>
 
     <div class="d-flex align-center flex-wrap ga-3 mb-4">
-      <h2 class="page-title">{{ pageTitle }}</h2>
+      <h1 class="page-title" style="font-size: 1.5em">{{ pageTitle }}</h1>
       <v-spacer></v-spacer>
       <v-btn
         v-if="isAdmin && tab === 'users'"
@@ -116,6 +114,7 @@ limitations under the License.
               <td>
                 <v-select
                   :model-value="u.role"
+                  :aria-label="`Role of ${u.username}`"
                   :items="roleItems"
                   density="compact"
                   variant="outlined"

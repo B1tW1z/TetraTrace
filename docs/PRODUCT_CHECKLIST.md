@@ -47,7 +47,7 @@ The engineering backlog lives in [TODO.md](../TODO.md).
 - [x] Landing page (A1 with A2 console), FAQ and Terms (E1), 404/500 (D1), loading (C1)
 - [x] Assistant chatbot (B1), home dashboard (F1), case timeline (F2 list + F3 swimlanes), custody view
 - [x] Every new screen screenshotted in light and dark (1440 px; public pages also 390 px)
-- [~] Keyboard: menus, dialogs and the chatbot checked in the QA pass; a full keyboard/axe pass is open
+- [x] Keyboard and accessibility: axe-core 0 violations on 15 pages in light and dark, skip link, focus ring, focus return (v1.0.1)
 - [x] `yarn lint` clean and in CI
 
 ## Documentation

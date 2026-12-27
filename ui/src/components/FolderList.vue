@@ -106,12 +106,18 @@ limitations under the License.
         </span>
       </template>
 
+      <!-- Screen readers announce the selection column (TetraTrace — b1tw1z:3). -->
+      <template v-slot:header.data-table-select>
+        <span class="d-sr-only">Select</span>
+      </template>
+
       <!-- Only show select box for files. -->
       <template
         v-slot:item.data-table-select="{ item, isSelected, toggleSelect }"
       >
         <v-checkbox-btn
           v-if="item && isFile(item)"
+          :aria-label="`Select ${item.display_name}`"
           :model-value="isSelected({ value: item })"
           @update:model-value="toggleSelect({ value: item })"
         >

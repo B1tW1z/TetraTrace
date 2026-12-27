@@ -8,7 +8,7 @@
   <div class="tt-public tt-apidocs">
     <PublicHeader active="api" :signed-in="signedIn" />
 
-    <main>
+    <main id="main" tabindex="-1">
       <div class="band">
         <div class="hero">
           <div>

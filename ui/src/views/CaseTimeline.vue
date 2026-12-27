@@ -116,7 +116,7 @@
             ref="hist"
             class="hist"
             :style="{ gridTemplateColumns: `repeat(${histogram.buckets.length}, minmax(0, 1fr))` }"
-            role="slider"
+            role="group"
             tabindex="0"
             :aria-label="`Event histogram by ${histogram.unit}; drag to pick a time window`"
             @pointerdown="histDown"
@@ -163,7 +163,7 @@
               <time :title="e.approximate ? 'Approximate: the log line has no year, so the year was inferred' : formatFull(e.time)">
                 <span v-if="e.approximate" class="approx">~</span>{{ formatClock(e.time) }}
               </time>
-              <span class="nd" :aria-label="e.severity"></span>
+              <span class="nd" role="img" :aria-label="e.severity"></span>
               <span class="src" :title="e.source"><v-icon size="16">{{ icon(e.source) }}</v-icon>{{ short(e.source) }}</span>
               <span class="txt">
                 <template v-for="(part, pi) in highlight(e.text)" :key="pi"
@@ -603,10 +603,11 @@ export default {
   white-space: nowrap;
 }
 .tchip.zero:not(.on) {
-  opacity: 0.45;
+  /* empty filters read as empty by their dashed border, not by faded (unreadable) text */
+  border-style: dashed;
 }
 .tchip.sv.zero.on {
-  opacity: 0.6;
+  border-style: dashed;
 }
 .tchip:hover {
   background: rgb(var(--v-theme-custom-hover-color));
@@ -626,7 +627,6 @@ export default {
 }
 .tchip.on .n {
   color: inherit;
-  opacity: 0.75;
 }
 .tchip.sv {
   border-width: 1.5px;
@@ -641,8 +641,10 @@ export default {
 }
 .tchip.sv-critical.on,
 .tchip.sv-high.on {
-  background: rgb(var(--v-theme-error));
-  color: rgb(var(--v-theme-on-error));
+  /* custody red with white text: readable in light and dark (WCAG AA) */
+  background: #c8102e;
+  border-color: #c8102e;
+  color: #ffffff;
 }
 .tchip.sv-medium {
   border-color: rgb(var(--v-theme-warning));

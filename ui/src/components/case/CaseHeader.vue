@@ -2,22 +2,20 @@
 <!-- Breadcrumbs, case title, actions and the case tabs for the timeline and custody views. -->
 <template>
   <div class="case-header">
-    <v-breadcrumbs density="compact" class="ml-n4 mt-n3">
-      <small>
-        <v-breadcrumbs-item :to="{ name: 'home' }">Home</v-breadcrumbs-item>
+    <v-breadcrumbs style="font-size: 0.8125rem" density="compact" class="ml-n4 mt-n3">
+        <v-breadcrumbs-item exact :to="{ name: 'home' }">Home</v-breadcrumbs-item>
         <template v-if="folder && folder.parent">
           <v-breadcrumbs-divider></v-breadcrumbs-divider>
           <breadcrumbs :folder="folder.parent"></breadcrumbs>
         </template>
         <v-breadcrumbs-divider></v-breadcrumbs-divider>
-        <v-breadcrumbs-item :to="{ name: 'folder', params: { folderId: String(folderId) } }">
+        <v-breadcrumbs-item exact :to="{ name: 'folder', params: { folderId: String(folderId) } }">
           {{ title || "Case" }}
         </v-breadcrumbs-item>
         <v-breadcrumbs-divider></v-breadcrumbs-divider>
         <v-breadcrumbs-item>
-          <span style="opacity: 0.5">{{ section }}</span>
+          <span style="opacity: 0.75">{{ section }}</span>
         </v-breadcrumbs-item>
-      </small>
     </v-breadcrumbs>
 
     <div class="ch-row">

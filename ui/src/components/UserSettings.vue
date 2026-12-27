@@ -206,7 +206,7 @@ limitations under the License.
 </template>
 
 <script setup>
-import { ref, computed } from "vue";
+import { ref, computed, watch } from "vue";
 import { useUserSettings } from "@/composables/useUserSettings";
 import { useAppStore } from "@/stores/app";
 import { TIME_ZONES } from "@/utils/timeZone";
@@ -219,9 +219,17 @@ const llmsAvailable = computed(() => {
   return appStore.systemConfig?.active_llms?.length > 0;
 });
 
+// Remember what had focus (the gear button) and give it back when the dialog closes.
+let returnFocus = null;
 const open = () => {
+  returnFocus = document.activeElement;
   dialog.value = true;
 };
+watch(dialog, (isOpen) => {
+  if (!isOpen && returnFocus && typeof returnFocus.focus === "function") {
+    setTimeout(() => returnFocus.focus(), 0);
+  }
+});
 
 defineExpose({
   open,

@@ -16,15 +16,13 @@ limitations under the License.
 <template>
   <v-container fluid class="metrics-page">
     <!-- TetraTrace — b1tw1z:3: same page header as the other signed-in pages. -->
-    <v-breadcrumbs density="compact" class="ml-n4 mt-n3">
-      <small>
-        <v-breadcrumbs-item :to="{ name: 'home' }">Home</v-breadcrumbs-item>
+    <v-breadcrumbs style="font-size: 0.8125rem" density="compact" class="ml-n4 mt-n3">
+        <v-breadcrumbs-item exact :to="{ name: 'home' }">Home</v-breadcrumbs-item>
         <v-breadcrumbs-divider></v-breadcrumbs-divider>
         <v-breadcrumbs-item>Metrics</v-breadcrumbs-item>
-      </small>
     </v-breadcrumbs>
     <div class="mb-4">
-      <h2 class="page-title">Metrics</h2>
+      <h1 class="page-title" style="font-size: 1.5em">Metrics</h1>
       <p class="text-body-2 text-medium-emphasis mb-0">
         Task counts from the workers over time. Times are in the zone chosen in Settings.
       </p>

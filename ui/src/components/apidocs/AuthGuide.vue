@@ -47,14 +47,14 @@
 
     <div class="notes">
       <div class="note">
-        <h4>No CSRF token needed</h4>
+        <h3>No CSRF token needed</h3>
         <p>
           Requests that carry the token in a header skip the CSRF check, so POST, PATCH and DELETE work with just the
           access token. <code>X-CSRF-Token</code> is only for the browser session, which uses cookies.
         </p>
       </div>
       <div class="note">
-        <h4>Revoking</h4>
+        <h3>Revoking</h3>
         <p>
           A revoked key stops working at once: <code>/auth/refresh</code> answers 401. Access tokens already issued
           run out within five minutes.
@@ -207,7 +207,7 @@ code {
   border-left: 3px solid var(--ev);
   padding: 4px 0 4px 14px;
 }
-.note h4 {
+.note h3 {
   font-size: 15px;
   margin-bottom: 4px;
 }

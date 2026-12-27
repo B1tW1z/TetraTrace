@@ -3,7 +3,7 @@
 <template>
   <div class="tt-public tt-error">
     <PublicHeader :signed-in="signedIn" />
-    <main class="er">
+    <main id="main" tabindex="-1" class="er">
       <div class="art" aria-hidden="true">
         <svg class="str" viewBox="0 0 160 150"><path d="M40 0C40 40 10 70 34 118" fill="none" stroke="currentColor" stroke-width="2" /></svg>
         <div class="bigtag">

@@ -15,10 +15,12 @@ limitations under the License.
 -->
 <template>
   <v-app>
-    <v-main>
+    <!-- TetraTrace — b1tw1z:3: each page and the signed-in layout provide their own <main>. -->
+    <div class="tt-root">
+      <SkipLink />
       <AppSnackbar />
       <router-view></router-view>
-    </v-main>
+    </div>
   </v-app>
 </template>
 

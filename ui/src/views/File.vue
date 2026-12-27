@@ -61,16 +61,14 @@ limitations under the License.
     </v-navigation-drawer>
 
     <!-- Breadcrumbs navigation -->
-    <v-breadcrumbs density="compact" class="ml-n4 mt-n3">
-      <small>
-        <v-breadcrumbs-item :to="{ name: 'home' }"> Home </v-breadcrumbs-item>
+    <v-breadcrumbs style="font-size: 0.8125rem" density="compact" class="ml-n4 mt-n3">
+        <v-breadcrumbs-item exact :to="{ name: 'home' }"> Home </v-breadcrumbs-item>
         <v-breadcrumbs-divider v-if="file.folder"></v-breadcrumbs-divider>
         <breadcrumbs :folder="file.folder"></breadcrumbs>
         <v-breadcrumbs-divider v-if="file.folder"></v-breadcrumbs-divider>
-        <v-breadcrumbs-item style="opacity: 0.5">
+        <v-breadcrumbs-item style="opacity: 0.75">
           {{ file.display_name }}
         </v-breadcrumbs-item>
-      </small>
       <v-spacer></v-spacer>
       <v-icon
         v-if="!showChat && canChat"
