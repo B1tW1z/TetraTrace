@@ -14,7 +14,8 @@
 
 from typing import List
 from fastapi import APIRouter, Depends, status, HTTPException
-from fastapi.responses import JSONResponse
+from fastapi import Response
+
 from sqlalchemy.orm import Session
 
 from auth.common import get_current_active_user, authenticated_as_admin
@@ -30,6 +31,9 @@ from datastores.sql.crud.group import (
 )
 
 router = APIRouter()
+
+# Built-in group every user belongs to (created at start-up); it cannot be deleted.
+EVERYONE_GROUP = "Everyone"
 
 
 @router.get("/")
@@ -202,15 +206,19 @@ def delete_group(
     group_name: str,
     db: Session = Depends(get_db_connection),
     current_user: schemas.User = Depends(authenticated_as_admin),
-) -> JSONResponse:
+) -> Response:
     """
-    Delete a group.
+    Delete a group. The built-in "Everyone" group cannot be deleted.
+
+    Cases and files shared with the group stop being shared with it (its sharing
+    roles are removed with it); the users themselves are not touched.
+
     Args:
         group_name (str): The name of the group to delete.
         db (Session): The database session.
         current_user (schemas.User): The currently authenticated user.
     Returns:
-        JSONResponse: A response indicating the result of the deletion.
+        Response: 204 No Content.
     """
     group = db.query(Group).filter(Group.name == group_name).first()
     if not group:
@@ -218,9 +226,14 @@ def delete_group(
             status_code=status.HTTP_404_NOT_FOUND,
             detail=f"Group with name {group_name} not found.",
         )
+    if group.name == EVERYONE_GROUP:
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail="The Everyone group is built in and cannot be deleted.",
+        )
+    # TetraTrace — b1tw1z:3: a group still used for sharing would fail the foreign key.
+    for group_role in list(getattr(group, "group_roles", None) or []):
+        db.delete(group_role)
     db.delete(group)
     db.commit()
-    return JSONResponse(
-        status_code=status.HTTP_204_NO_CONTENT,
-        content={"message": "Group deleted successfully."},
-    )
+    return Response(status_code=status.HTTP_204_NO_CONTENT)

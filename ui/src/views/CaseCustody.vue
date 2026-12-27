@@ -51,7 +51,7 @@
           animate
         />
         <div class="vb-text">
-          <b>{{ verification.verified }} of {{ verification.total }} file(s) in this case match their recorded SHA-256.</b>
+          <b>{{ verification.verified }} of {{ plural(verification.total, "file") }} in this case {{ verification.verified === 1 ? "matches its" : "match their" }} recorded SHA-256.</b>
           <span>{{ verification.detail }}</span>
         </div>
         <span class="vb-time">checked {{ when(verifiedAt) }}</span>
@@ -168,7 +168,7 @@
       <section class="card mt-5">
         <header class="ch">
           <h2>Custody log</h2>
-          <span class="ch-note">{{ events.length }} recorded action(s) · generated {{ when(generated) }}</span>
+          <span class="ch-note">{{ plural(events.length, "recorded action") }} · generated {{ when(generated) }}</span>
         </header>
         <ul class="log">
           <li v-for="(e, idx) in shownEvents" :key="idx">
@@ -194,6 +194,7 @@
 </template>
 
 <script>
+import { plural } from "@/components/case/taskControl";
 import RestApiClient from "@/RestApiClient";
 import { useUserSettings } from "@/composables/useUserSettings";
 import { formatInZone, zoneName } from "@/utils/timeZone";
@@ -251,7 +252,7 @@ export default {
     },
     subtitle() {
       if (!this.caseInfo) return "";
-      return `Case opened ${this.when(this.caseInfo.created)} · ${this.evidenceFiles.length} evidence file(s) · ${this.files.length} file(s) in all · ${this.events.length} recorded action(s)`;
+      return `Case opened ${this.when(this.caseInfo.created)} · ${plural(this.evidenceFiles.length, "evidence file")} · ${plural(this.files.length, "file")} in all · ${plural(this.events.length, "recorded action")}`;
     },
     evidenceFiles() {
       return this.files.filter((f) => f.origin === "evidence upload");
@@ -284,6 +285,7 @@ export default {
     this.load();
   },
   methods: {
+    plural,
     async load() {
       this.isLoading = true;
       this.error = "";

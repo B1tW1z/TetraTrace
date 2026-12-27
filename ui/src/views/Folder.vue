@@ -15,69 +15,63 @@ limitations under the License.
 -->
 <template>
   <!-- New folder dialog -->
-  <v-dialog v-model="showNewFolderDialog" width="400">
-    <v-card width="400" class="mx-auto">
-      <v-card-title>New folder</v-card-title>
-      <div class="pa-4">
-        <v-form @submit.prevent @keyup.enter="createFolder()">
+  <v-dialog v-model="showNewFolderDialog" width="440">
+    <v-card>
+      <v-card-title class="pt-4">New subfolder</v-card-title>
+      <v-card-text>
+        <v-form @submit.prevent="createFolder()">
           <v-text-field
             v-model="newFolderForm.name"
             variant="outlined"
             label="Folder name"
             autofocus
+            hide-details="auto"
           ></v-text-field>
         </v-form>
-
+      </v-card-text>
+      <v-card-actions>
+        <v-spacer></v-spacer>
+        <v-btn variant="text" class="text-none" @click="showNewFolderDialog = false">Cancel</v-btn>
         <v-btn
-          variant="text"
+          variant="flat"
           color="primary"
           class="text-none"
-          :disabled="!newFolderForm.name"
+          :disabled="!newFolderForm.name.trim()"
           @click="createFolder()"
           >Create</v-btn
         >
-        <v-btn
-          variant="text"
-          class="text-none"
-          @click="showNewFolderDialog = false"
-          >Cancel</v-btn
-        >
-      </div>
+      </v-card-actions>
     </v-card>
   </v-dialog>
 
   <!-- Rename folder dialog -->
-  <v-dialog v-model="showRenameFolderDialog" width="400">
-    <v-card width="400" class="mx-auto">
-      <v-card-title class="pt-4">Rename folder</v-card-title>
-      <div class="pa-4">
-        <v-form
-          @submit.prevent
-          @keyup.enter="renameFolder(newFolderNameForm.displayName)"
-        >
+  <v-dialog v-model="showRenameFolderDialog" width="440">
+    <v-card>
+      <v-card-title class="pt-4">Rename {{ folderNoun }}</v-card-title>
+      <v-card-text>
+        <v-form @submit.prevent="renameFolder(newFolderNameForm.displayName)">
           <v-text-field
             v-model="newFolderNameForm.displayName"
             variant="outlined"
-            label="Folder name"
+            :label="folderNoun === 'case' ? 'Case name' : 'Folder name'"
             autofocus
+            hide-details="auto"
             @focus="$event.target.select()"
           ></v-text-field>
         </v-form>
+      </v-card-text>
+      <v-card-actions>
+        <v-spacer></v-spacer>
+        <v-btn variant="text" class="text-none" @click="showRenameFolderDialog = false">Cancel</v-btn>
         <v-btn
-          variant="text"
+          variant="flat"
           color="primary"
           class="text-none"
-          :disabled="!newFolderNameForm.displayName"
+          :disabled="!newFolderNameForm.displayName.trim()"
           @click="renameFolder(newFolderNameForm.displayName)"
           >Save</v-btn
         >
-        <v-btn
-          variant="text"
-          class="text-none ml-1"
-          @click="showRenameFolderDialog = false"
-          >Cancel</v-btn
-        >
-      </div>
+      </v-card-actions>
     </v-card>
   </v-dialog>
 
@@ -88,6 +82,7 @@ limitations under the License.
         <upload-file
           v-if="showUpload"
           :folder-id="folderId"
+          :existing-files="files"
           @file-uploaded="updateFilesArray($event)"
           @file-upload-error="showUploadError($event)"
           @close-dialog="this.showUpload = false"
@@ -96,10 +91,19 @@ limitations under the License.
     </v-card>
   </v-dialog>
 
+  <!-- TetraTrace — b1tw1z:3: add evidence in place from a mounted evidence share -->
+  <evidence-share-dialog
+    v-if="isCaseFolder && canEdit && evidenceProviders.length"
+    v-model="showEvidenceShare"
+    :folder-id="folder.id"
+    :providers="evidenceProviders"
+    @imported="onEvidenceImported"
+  ></evidence-share-dialog>
+
   <!-- Share folder dialog -->
-  <v-dialog v-model="showSharingDialog" width="400">
-    <v-card width="500" class="mx-auto">
-      <v-card-title class="mt-1">Share folder</v-card-title>
+  <v-dialog v-model="showSharingDialog" width="520">
+    <v-card>
+      <v-card-title class="mt-1">Share {{ folderNoun }}</v-card-title>
       <div class="pa-4">
         <v-row no-gutters>
           <v-col cols="8" class="pr-3">
@@ -262,19 +266,16 @@ limitations under the License.
           </v-table>
         </div>
 
-        <v-card-actions class="mt-2">
+        <v-card-actions class="mt-2 px-0">
+          <v-spacer></v-spacer>
+          <v-btn variant="text" class="text-none" @click="showSharingDialog = false">Cancel</v-btn>
           <v-btn
-            variant="text"
+            variant="flat"
             color="primary"
             class="text-none"
+            :disabled="!selectedUsers.length && !selectedGroups.length"
             @click="shareFolder()"
             >Save</v-btn
-          >
-          <v-btn
-            variant="text"
-            class="text-none"
-            @click="showSharingDialog = false"
-            >Cancel</v-btn
           >
         </v-card-actions>
       </div>
@@ -339,65 +340,64 @@ limitations under the License.
   </v-dialog>
 
   <!-- Create new workflow template dialog -->
-  <v-dialog v-model="showNewTemplateDialog" width="400">
-    <v-card width="400" class="mx-auto">
+  <v-dialog v-model="showNewTemplateDialog" width="440">
+    <v-card>
       <v-card-title class="pt-4">New workflow template</v-card-title>
-      <div class="pa-4">
-        <v-form @submit.prevent @keyup.enter="saveWorkflowAsTemplate()">
+      <v-card-text>
+        <v-form @submit.prevent="saveWorkflowAsTemplate()">
           <v-text-field
             v-model="newTemplateForm.displayName"
             variant="outlined"
             label="Template name"
             autofocus
+            hide-details="auto"
+            @focus="$event.target.select()"
           ></v-text-field>
         </v-form>
+      </v-card-text>
+      <v-card-actions>
+        <v-spacer></v-spacer>
+        <v-btn variant="text" class="text-none" @click="showNewTemplateDialog = false">Cancel</v-btn>
         <v-btn
-          variant="text"
+          variant="flat"
           color="primary"
           class="text-none"
-          :disabled="!newTemplateForm.displayName"
+          :disabled="!newTemplateForm.displayName.trim()"
           @click="saveWorkflowAsTemplate()"
           >Create</v-btn
         >
-        <v-btn
-          variant="text"
-          class="text-none ml-1"
-          @click="showNewTemplateDialog = false"
-          >Cancel</v-btn
-        >
-      </div>
+      </v-card-actions>
     </v-card>
   </v-dialog>
 
   <!-- Rename workflow dialog -->
-  <v-dialog v-model="showRenameWorkflowDialog" width="400">
-    <v-card width="400" class="mx-auto">
+  <v-dialog v-model="showRenameWorkflowDialog" width="440">
+    <v-card>
       <v-card-title class="pt-4">Rename workflow</v-card-title>
-      <div class="pa-4">
-        <v-form @submit.prevent @keyup.enter="renameWorkflow()">
+      <v-card-text>
+        <v-form @submit.prevent="renameWorkflow()">
           <v-text-field
             v-model="newWorkflowNameForm.displayName"
             variant="outlined"
             label="Workflow name"
             autofocus
+            hide-details="auto"
             @focus="$event.target.select()"
           ></v-text-field>
         </v-form>
+      </v-card-text>
+      <v-card-actions>
+        <v-spacer></v-spacer>
+        <v-btn variant="text" class="text-none" @click="showRenameWorkflowDialog = false">Cancel</v-btn>
         <v-btn
-          variant="text"
+          variant="flat"
           color="primary"
           class="text-none"
-          :disabled="!newWorkflowNameForm.displayName"
+          :disabled="!newWorkflowNameForm.displayName.trim()"
           @click="renameWorkflow()"
           >Save</v-btn
         >
-        <v-btn
-          variant="text"
-          class="text-none ml-1"
-          @click="showRenameWorkflowDialog = false"
-          >Cancel</v-btn
-        >
-      </div>
+      </v-card-actions>
     </v-card>
   </v-dialog>
 
@@ -417,7 +417,7 @@ limitations under the License.
   </v-breadcrumbs>
 
   <!-- Folder -->
-  <span style="display: flex; align-items: center">
+  <span v-if="!notFound" style="display: flex; align-items: center">
     <v-icon
       v-if="folder.workflows && folder.workflows.length"
       class="mr-3"
@@ -441,8 +441,8 @@ limitations under the License.
           size="x-small"
           class="rename-pencil"
           :class="{ hovering: isHovering }"
-          title="Rename folder"
-          aria-label="Rename folder"
+          :title="`Rename ${folderNoun}`"
+          :aria-label="`Rename ${folderNoun}`"
           @click="showRenameFolderDialog = !showRenameFolderDialog"
           >mdi-pencil-outline</v-icon
         >
@@ -460,7 +460,14 @@ limitations under the License.
       icon="mdi-alert"
     ></v-alert>
   </div>
-  <div v-if="no_access" class="mt-2">You don't have access to this folder.</div>
+  <div v-if="notFound" class="not-found mt-6">
+    <h2>This case or folder does not exist</h2>
+    <p>It may have been deleted, or the link is wrong.</p>
+    <v-btn variant="outlined" class="text-none custom-border-color mt-3" prepend-icon="mdi-arrow-left" :to="{ name: 'home' }"
+      >Back to the dashboard</v-btn
+    >
+  </div>
+  <div v-else-if="no_access" class="mt-2">You don't have access to this {{ folderNoun }}.</div>
   <div v-else>
     <!-- Button row -->
     <div class="mt-3">
@@ -480,6 +487,22 @@ limitations under the License.
         @click="showUpload = !showUpload"
         >Upload files</v-btn
       >
+      <!-- TetraTrace — b1tw1z:3: Add from evidence share (disabled with a hint when no share is mounted) -->
+      <span
+        v-if="!isWorkflowFolder && canEdit"
+        class="d-inline-block mr-2"
+        :title="evidenceProviders.length ? 'Add files from the read-only evidence share without copying them' : evidenceShareHint"
+      >
+        <v-btn
+          variant="outlined"
+          class="text-none custom-border-color"
+          prepend-icon="mdi-folder-network-outline"
+          :disabled="!evidenceProviders.length"
+          :aria-label="evidenceProviders.length ? 'Add from evidence share' : `Add from evidence share (unavailable: ${evidenceShareHint})`"
+          @click="showEvidenceShare = true"
+          >Add from evidence share</v-btn
+        >
+      </span>
       <v-menu v-if="files.length && canEdit">
         <template v-slot:activator="{ props }">
           <v-btn
@@ -688,7 +711,7 @@ limitations under the License.
           <v-btn
             v-if="!currentWorkflow.tasks.length"
             prepend-icon="mdi-play"
-            color="info"
+            color="evidence"
             class="text-none ml-2 pr-3"
             variant="flat"
             text="Run this workflow"
@@ -697,7 +720,7 @@ limitations under the License.
             @click="runWorkflowAndRefresh()"
           ></v-btn>
           <v-btn
-            v-if="!currentWorkflow.tasks.length"
+            v-if="!currentWorkflow.tasks.length && !isStartingRun"
             prepend-icon="mdi-trash-can-outline"
             variant="flat"
             class="text-none custom-border-color ml-2"
@@ -823,6 +846,7 @@ limitations under the License.
 
 <script>
 import _ from "lodash";
+import { computed } from "vue";
 import { mapActions, mapState } from "pinia";
 
 import RestApiClient from "@/RestApiClient";
@@ -835,7 +859,10 @@ import { zoneName } from "@/utils/timeZone";
 
 import Breadcrumbs from "@/components/Breadcrumbs";
 import CaseTabs from "@/components/case/CaseTabs.vue";
+import EvidenceShareDialog from "@/components/case/EvidenceShareDialog.vue";
+import { canWritePlatform } from "@/components/case/roles";
 import { downloadUrl } from "@/components/case/caseUtils";
+import { currentTasks, plural, progressCounts } from "@/components/case/taskControl";
 import FolderList from "@/components/FolderList";
 import ProfilePicture from "@/components/ProfilePicture.vue";
 import UploadFile from "@/components/UploadFile";
@@ -847,6 +874,7 @@ export default {
   components: {
     Breadcrumbs,
     CaseTabs,
+    EvidenceShareDialog,
     FolderList,
     ProfilePicture,
     UploadFile,
@@ -861,6 +889,10 @@ export default {
   },
   props: {
     folderId: String,
+  },
+  // Cancel / Retry buttons on tasks show for editors and owners only.
+  provide() {
+    return { canControlTasks: computed(() => this.canEdit) };
   },
   data() {
     return {
@@ -881,6 +913,9 @@ export default {
       showRenameFolderDialog: false,
       isStartingRun: false,
       showSharingDialog: false,
+      showEvidenceShare: false,
+      evidenceProviders: [],
+      notFound: false,
       showWorkflowInfoDialog: false,
       showNewTemplateDialog: false,
       showRenameWorkflowDialog: false,
@@ -919,17 +954,29 @@ export default {
       return live.tasks || [];
     },
     runProgress() {
-      const tasks = this.liveTasks;
-      const done = tasks.filter((t) => ["SUCCESS", "FAILURE"].includes(t.status_short)).length;
-      const failed = tasks.filter(
-        (t) => t.status_short === "FAILURE" || (t.task_report && (t.task_report.summary || "").startsWith("FAILED"))
-      ).length;
-      const running = done < tasks.length;
+      // Cancelled tasks are finished, not running; steps with no input they can read are
+      // "not applicable", not failed; attempts a retry replaced do not count (TetraTrace).
+      const live = this.storeWorkflow && this.currentWorkflow && this.storeWorkflow.id === this.currentWorkflow.id ? this.storeWorkflow : this.currentWorkflow;
+      const tasks = live ? currentTasks(live) : [];
+      const c = progressCounts(tasks);
+      const running = c.running > 0;
       let label = "";
-      if (this.isStartingRun) label = "Starting workflow...";
-      else if (running) label = `Running: ${done} of ${tasks.length} tasks finished`;
-      else if (tasks.length) label = `Finished: ${tasks.length} task(s)` + (failed ? `, ${failed} failed` : "");
-      return { total: tasks.length || (this.isStartingRun ? 1 : 0), done, failed, running: running || this.isStartingRun, label };
+      if (this.isStartingRun) label = "Starting workflow…";
+      else if (running) label = `Running: ${c.finished} of ${plural(c.total, "task")} finished`;
+      else if (tasks.length) {
+        const parts = [`Finished: ${plural(c.total, "task")}`];
+        if (c.failed) parts.push(`${c.failed} failed`);
+        if (c.notApplicable) parts.push(`${c.notApplicable} not applicable`);
+        if (c.cancelled) parts.push(`${c.cancelled} cancelled`);
+        label = parts.join(", ");
+      }
+      return {
+        total: tasks.length || (this.isStartingRun ? 1 : 0),
+        done: c.finished,
+        failed: c.failed,
+        running: running || this.isStartingRun,
+        label,
+      };
     },
     pdfReportUrl() {
       if (!this.currentWorkflow) return "";
@@ -954,6 +1001,13 @@ export default {
     items() {
       return this.folders.concat(this.files);
     },
+    // "case" for a top-level folder, "folder" below it.
+    folderNoun() {
+      return this.folder && this.folder.id && !this.folder.parent ? "case" : "folder";
+    },
+    evidenceShareHint() {
+      return "No evidence share is mounted. Start TetraTrace with docker-compose.evidence.yml (or set TETRATRACE_EVIDENCE_DIR) to add evidence in place.";
+    },
     // A case (or case subfolder): a folder that is not itself a workflow.
     isCaseFolder() {
       return !!this.folder.id && Array.isArray(this.folder.workflows) && !this.folder.workflows.length && !this.folder.is_deleted && !this.no_access;
@@ -965,7 +1019,8 @@ export default {
       return this.folder.workflows.length;
     },
     canEdit() {
-      return this.myRole.role === "Owner" || this.myRole.role === "Editor";
+      // Folder role Editor/Owner, and a platform role that may write (not viewer/auditor).
+      return (this.myRole.role === "Owner" || this.myRole.role === "Editor") && canWritePlatform(this.userStore.user);
     },
     isOwner() {
       return this.myRole.role === "Owner";
@@ -1076,10 +1131,11 @@ export default {
       this.settings.WorkflowEditor = showLegacy ? "old" : "new";
     },
     createFolder() {
-      if (this.newFolderForm.name === "") {
+      const name = this.newFolderForm.name.trim();
+      if (!name) {
         return;
       }
-      RestApiClient.createFolder(this.newFolderForm.name, this.folderId).then(
+      RestApiClient.createFolder(name, this.folderId).then(
         (response) => {
           this.showNewFolderDialog = false;
           this.newFolderForm.name = "";
@@ -1092,6 +1148,8 @@ export default {
       );
     },
     renameFolder(newName) {
+      newName = (newName || "").trim();
+      if (!newName) return;
       const requestBody = { display_name: newName };
       RestApiClient.updateFolder(this.folder, requestBody).then(() => {
         this.folder.display_name = newName;
@@ -1123,8 +1181,10 @@ export default {
       });
     },
     renameWorkflow() {
-      this.renameWorkflowFromStore(this.newWorkflowNameForm.displayName);
-      this.currentWorkflow.display_name = this.newWorkflowNameForm.displayName;
+      const name = this.newWorkflowNameForm.displayName.trim();
+      if (!name) return;
+      this.renameWorkflowFromStore(name);
+      this.currentWorkflow.display_name = name;
       this.showRenameWorkflowDialog = false;
       this.newWorkflowNameForm.displayName = "";
     },
@@ -1138,6 +1198,21 @@ export default {
         this.getFolder();
       });
     },
+    async loadEvidenceProviders() {
+      try {
+        const providers = await RestApiClient.getStorageProviders();
+        this.evidenceProviders = (providers || []).filter((p) => p.available !== false);
+      } catch {
+        this.evidenceProviders = [];
+      }
+    },
+    onEvidenceImported(added) {
+      this.refreshFileListing();
+      this.$eventBus.emit("showSnackbar", {
+        message: `Added ${added.length} file${added.length === 1 ? "" : "s"} from the evidence share. Hashes are being computed.`,
+        color: "success",
+      });
+    },
     exportCaseZip() {
       downloadUrl(RestApiClient.caseExportUrl(this.folder.id, zoneName(this.settings.TimeZone)));
     },
@@ -1148,6 +1223,8 @@ export default {
     },
     getFolder() {
       this.isLoading = true;
+      this.notFound = false;
+      this.no_access = false;
       RestApiClient.getFolder(this.folderId)
         .then((response) => {
           this.folder = response;
@@ -1172,9 +1249,13 @@ export default {
           this.getMyFolderRole(this.folderId);
         })
         .catch((error) => {
-          if (error.status === 403) {
-            this.isLoading = false;
+          const status = error?.response?.status || error?.status;
+          this.isLoading = false;
+          if (status === 403) {
             this.no_access = true;
+          } else if (status === 404) {
+            this.notFound = true;
+            this.folder = {};
           }
         });
     },
@@ -1262,7 +1343,9 @@ export default {
       }
     },
     async saveWorkflowAsTemplate() {
-      await this.createWorkflowTemplate(this.newTemplateForm.displayName);
+      const name = this.newTemplateForm.displayName.trim();
+      if (!name) return;
+      await this.createWorkflowTemplate(name);
       this.showNewTemplateDialog = false;
       this.newTemplateForm.displayName = "";
     },
@@ -1302,6 +1385,7 @@ export default {
   mounted() {
     this.isLoading = true;
     this.getFolder();
+    this.loadEvidenceProviders();
     this.$eventBus.on("clear-selected-files", () => {
       this.selectedFiles = [];
     });
@@ -1319,6 +1403,14 @@ export default {
 </script>
 
 <style>
+.not-found h2 {
+  font-size: 22px;
+  font-weight: 700;
+}
+.not-found p {
+  color: rgb(var(--v-theme-muted));
+  margin-top: 4px;
+}
 .rename-pencil {
   opacity: 0.45;
   margin-left: 6px;

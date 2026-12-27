@@ -344,10 +344,11 @@ export default {
       const n = buckets.length;
       if (!n) return [];
       const picks = n <= 5 ? buckets.map((_, i) => i) : [0, Math.round(n / 4), Math.round(n / 2), Math.round((3 * n) / 4), n - 1];
+      const withYear = buckets[0].label.year() !== buckets[n - 1].label.year();
       return [...new Set(picks)].map((i) => ({
         i,
         left: `${((i + 0.5) / n) * 100}%`,
-        label: bucketLabel(buckets[i], this.histogram.unit),
+        label: bucketLabel(buckets[i], this.histogram.unit, withYear),
       }));
     },
     brushRange() {
@@ -478,7 +479,7 @@ export default {
     },
     barTitle(b) {
       const parts = LEVELS.filter((l) => b[l]).map((l) => `${b[l]} ${l}`);
-      return `${bucketLabel(b, this.histogram.unit)}: ${b.total} event(s) (${parts.join(", ")})`;
+      return `${bucketLabel(b, this.histogram.unit)}: ${b.total} ${b.total === 1 ? "event" : "events"} (${parts.join(", ")})`;
     },
     highlight(text) {
       const q = (this.query || "").trim();

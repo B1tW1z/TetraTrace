@@ -175,12 +175,16 @@ export default {
       try {
         // The server sets the lifetime; expire_minutes is sent for older servers.
         const created = await RestApiClient.createUserApiKey(this.name, 10080, this.description);
-        this.newKey = { token: created.token, display_name: created.display_name || this.name };
+        const keyName = created.display_name || this.name;
+        this.newKey = { token: created.token, display_name: keyName, id: null };
         this.$emit("key", created.token);
         this.copied = false;
         this.name = "";
         this.description = "";
         await this.load();
+        // The create call does not return the id; the newest key with this name is the one.
+        const mine = this.keys.filter((k) => k.display_name === keyName).sort((a, b) => b.id - a.id)[0];
+        if (this.newKey && mine) this.newKey.id = mine.id;
       } catch (error) {
         this.error = error?.response?.data?.detail
           ? `The key was not created: ${error.response.data.detail}`
@@ -192,6 +196,8 @@ export default {
       this.error = "";
       try {
         await RestApiClient.deleteUserApiKey(key.id);
+        // Revoking the key that is still shown above: hide it, it no longer works.
+        if (this.newKey && this.newKey.id === key.id) this.hideKey();
         this.confirming = null;
         await this.load();
       } catch {

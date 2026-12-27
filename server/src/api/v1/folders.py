@@ -62,6 +62,24 @@ from . import schemas
 
 router = APIRouter()
 
+MAX_FOLDER_NAME = 255
+
+
+def _clean_folder_name(name: str) -> str:
+    """The name without surrounding spaces; 400 if nothing is left or it is too long.
+
+    TetraTrace: a case named "   " used to be accepted and showed as a blank row.
+    """
+    cleaned = (name or "").strip()
+    if not cleaned:
+        raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail="The name cannot be empty.")
+    if len(cleaned) > MAX_FOLDER_NAME:
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail=f"The name is longer than {MAX_FOLDER_NAME} characters.",
+        )
+    return cleaned
+
 
 # Get all root folders for a user
 @router.get("/")
@@ -213,6 +231,7 @@ def create_root_folder(
     Raises:
         HTTPException: If the user does not have permission to create a folder.
     """
+    new_folder_request.display_name = _clean_folder_name(new_folder_request.display_name)
     return create_root_folder_in_db(db, new_folder_request, current_user)
 
 
@@ -236,6 +255,7 @@ def create_subfolder(
         Folder: folder
     """
     telemetry.add_attribute_to_current_span('folder_id', folder_id)
+    new_folder_request.display_name = _clean_folder_name(new_folder_request.display_name)
     return create_subfolder_in_db(db, folder_id, new_folder_request, current_user)
 
 
@@ -263,6 +283,7 @@ async def update_folder(
         HTTPException: If the user does not have permission to update it.
     """
     telemetry.add_attribute_to_current_span('folder_id', folder_id)
+    folder_from_request.display_name = _clean_folder_name(folder_from_request.display_name)
 
     folder_from_db = get_folder_from_db(db, folder_id)
     folder_model = schemas.FolderCreate(**folder_from_db.__dict__)

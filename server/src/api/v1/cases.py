@@ -19,7 +19,7 @@ from datastores.sql.crud.folder import (
 from datastores.sql.database import get_db_connection
 from datastores.sql.models.audit import AuditLog
 from datastores.sql.models.role import Role
-from lib import case_tools
+from lib import case_tools, task_control
 
 from . import schemas
 
@@ -144,15 +144,17 @@ async def get_dashboard(
             workflows = case_tools.case_workflows(db, case_tools.case_folders(db, folder))
             top, running, failed, tasks, last = 0, 0, 0, 0, folder.updated_at
             for wf in workflows:
-                for task in wf.tasks or []:
+                # Attempts replaced by a retry no longer count (lib/task_control.py).
+                for task in task_control.current_tasks(wf):
                     tasks += 1
                     report = task.task_report
                     prio = (report.priority or 0) if report else 0
                     top = max(top, prio)
                     summary = (report.summary or "") if report else ""
-                    if task.status_short == "FAILURE" or summary.startswith("FAILED"):
+                    outcome = case_tools.task_outcome(task)
+                    if outcome == "failed":
                         failed += 1
-                    elif task.status_short != "SUCCESS":
+                    elif outcome == "running":
                         running += 1
                     if task.updated_at and (last is None or task.updated_at > last):
                         last = task.updated_at

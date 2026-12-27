@@ -38,6 +38,14 @@ limitations under the License.
 
 <script>
 import RestApiClient from "@/RestApiClient";
+import dayjs from "dayjs";
+import utc from "dayjs/plugin/utc";
+import timezone from "dayjs/plugin/timezone";
+import { useUserSettings } from "@/composables/useUserSettings";
+import { zoneName, shortLabel } from "@/utils/timeZone";
+
+dayjs.extend(utc);
+dayjs.extend(timezone);
 
 export default {
   props: {
@@ -113,9 +121,22 @@ export default {
     };
   },
   computed: {
+    // TetraTrace — b1tw1z:3: times in the zone chosen in Settings (like every other timestamp),
+    // and a clear "no data" instead of an empty grid.
     chartOptions() {
+      const zone = zoneName(useUserSettings().settings.TimeZone);
+      const label = shortLabel(useUserSettings().settings.TimeZone);
+      const long = this.range > 86400;
+      const fmt = (value, pattern) => (value ? dayjs.utc(value).tz(zone).format(pattern) : "");
       return {
         ...this.options,
+        xaxis: {
+          ...this.options.xaxis,
+          labels: { formatter: (value) => fmt(value, long ? "MM-DD HH:mm" : "HH:mm") },
+          title: { text: label, style: { fontWeight: 400 } },
+        },
+        tooltip: { x: { formatter: (value) => `${fmt(value, "YYYY-MM-DD HH:mm:ss")} ${label}` } },
+        noData: { text: "No data in this range" },
         theme: {
           mode: this.$vuetify.theme.name === "dark" ? "dark" : "light",
         },

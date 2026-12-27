@@ -22,9 +22,11 @@ limitations under the License.
       'group-dragging':
         externalDragGroupId && externalDragGroupId === node.groupId,
       'status-success': node.data && node.data.status_short === 'SUCCESS',
-      'status-failure': node.data && node.data.status_short === 'FAILURE',
+      'status-failure': node.data && node.data.status_short === 'FAILURE' && !isNotApplicableTask,
       'status-progress': node.data && node.data.status_short === 'PROGRESS',
       'status-skipped': node.data && node.data.status_short === 'SKIPPED',
+      'status-cancelled': node.data && ['REVOKED', 'REJECTED'].includes(node.data.status_short),
+      'status-not-applicable': isNotApplicableTask,
       'light-theme': isLightTheme,
       'dark-theme': !isLightTheme,
     }"
@@ -57,8 +59,8 @@ limitations under the License.
           node.data.status_short,
         ),
         'success-mode': node.data.status_short === 'SUCCESS',
-        'failure-mode': node.data.status_short === 'FAILURE',
-        'skipped-mode': node.data.status_short === 'SKIPPED',
+        'failure-mode': node.data.status_short === 'FAILURE' && !isNotApplicableTask,
+        'skipped-mode': node.data.status_short === 'SKIPPED' || isNotApplicableTask || ['REVOKED', 'REJECTED'].includes(node.data.status_short),
         'pending-mode': node.data.status_short === 'PENDING',
       }"
       :title="`Task Status: ${node.data.status_short}`"
@@ -76,7 +78,11 @@ limitations under the License.
       {{
         ["STARTED", "PROGRESS"].includes(node.data.status_short)
           ? "RUNNING"
-          : node.data.status_short
+          : ["REVOKED", "REJECTED"].includes(node.data.status_short)
+            ? "CANCELLED"
+            : isNotApplicableTask
+              ? "N/A"
+              : node.data.status_short
       }}
     </div>
 
@@ -90,6 +96,10 @@ limitations under the License.
         </span>
         <span v-else class="node-label">Evidence</span>
 
+      </div>
+      <!-- TetraTrace — b1tw1z:3: stamps get their own row under the title; in the title row
+           they squeezed long labels to one word per line and nodes overlapped. -->
+      <div v-if="hasHighPriorityReport || isSuccessNoOutput || isToolFailure || isNotApplicableTask" class="stamps">
         <span
           v-if="hasHighPriorityReport"
           class="alert-badge"
@@ -108,7 +118,22 @@ limitations under the License.
           title="The tool failed inside the worker; open the report for its error output"
           >Failed</span
         >
+        <span
+          v-if="isNotApplicableTask"
+          class="na-badge"
+          title="The step got no file it can read, so it had nothing to analyse"
+          >Not applicable</span
+        >
       </div>
+      <task-controls
+        v-if="node.type !== 'Input' && node.data && node.data.status_short"
+        class="node-controls"
+        :task="node.data"
+        :task-name="node.label"
+        :folder-id="controlFolderId"
+        :workflow-id="controlWorkflowId"
+        @changed="$emit('task-controlled', { node, ...$event })"
+      />
 
       <!-- Configured Options List -->
       <div v-if="configuredOptions.length > 0" class="config-list">
@@ -207,6 +232,8 @@ limitations under the License.
 <script setup>
 import { ref, computed, onUnmounted } from "vue";
 import TaskConfigForm from "../TaskConfigForm.vue";
+import TaskControls from "@/components/case/TaskControls.vue";
+import { isNotApplicable } from "@/components/case/taskControl";
 import { useThemeInfo } from "@/composables/useThemeInfo";
 
 const { isLightTheme } = useThemeInfo();
@@ -244,6 +271,15 @@ const props = defineProps({
     type: String,
     default: null,
   },
+  // Cancel / Retry need the workflow and its folder (TetraTrace).
+  controlFolderId: {
+    type: [Number, String],
+    default: null,
+  },
+  controlWorkflowId: {
+    type: [Number, String],
+    default: null,
+  },
 });
 
 const emit = defineEmits([
@@ -256,7 +292,10 @@ const emit = defineEmits([
   "node-leave",
   "toggle-overview",
   "update:node-config",
+  "task-controlled",
 ]);
+
+const isNotApplicableTask = computed(() => isNotApplicable(props.node.data));
 
 // Data / State
 const isDragging = ref(false);
@@ -1055,6 +1094,33 @@ onUnmounted(() => {
 }
 .workflow-node.status-progress {
   border-left: 3px solid rgb(var(--v-theme-warning));
+}
+.workflow-node.status-cancelled,
+.workflow-node.status-not-applicable {
+  border-left: 3px solid rgb(var(--v-theme-muted));
+}
+.stamps {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin: -2px 0 8px;
+}
+.node-controls {
+  margin: 0 0 6px !important;
+}
+.na-badge {
+  background: transparent;
+  border: 2px solid currentColor;
+  border-radius: 2px;
+  font-family: var(--tt-font-mono);
+  font-weight: 500;
+  font-size: 0.62rem;
+  letter-spacing: 0.08em;
+  padding: 1px 5px;
+  transform: rotate(-3deg);
+  display: inline-block;
+  color: rgb(var(--v-theme-muted));
+  text-transform: uppercase;
 }
 
 /* Findings badges read as evidence stamps, like VerdictStamp in the tree view. */

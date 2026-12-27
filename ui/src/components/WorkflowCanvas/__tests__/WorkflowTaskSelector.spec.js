@@ -317,4 +317,24 @@ describe("WorkflowTaskSelector.vue", () => {
       expect(wrapper.findAll(".task-item").length).toBe(1);
     });
   });
+
+  // TetraTrace — b1tw1z:3 · QA pass B: opened from a node at the right edge the palette
+  // hung off screen and scrolled the whole page sideways.
+  it("keeps the palette inside the window", () => {
+    window.innerWidth = 1440;
+    window.innerHeight = 900;
+    wrapper = createWrapper({ x: 1400, y: 880 });
+    const style = wrapper.find(".task-selector").attributes("style");
+    expect(style).toContain("left: 1032px"); // 1440 - 400 - 8
+    expect(style).toContain("top: 492px"); // 900 - 400 - 8
+  });
+
+  it("leaves a palette that fits where it was opened", () => {
+    window.innerWidth = 1440;
+    window.innerHeight = 900;
+    wrapper = createWrapper({ x: 200, y: 150 });
+    const style = wrapper.find(".task-selector").attributes("style");
+    expect(style).toContain("left: 200px");
+    expect(style).toContain("top: 150px");
+  });
 });

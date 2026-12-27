@@ -173,9 +173,9 @@ export const SECTIONS = [
       {
         roles: [
           ["admin", "Approves accounts, changes roles, resets passwords"],
-          ["lead", "Runs and manages case work"],
+          ["lead", "Analyst rights, plus reading the audit log"],
           ["analyst", "Uploads evidence and runs workflows"],
-          ["auditor", "Read-only"],
+          ["auditor", "Read-only, plus reading the audit log"],
           ["viewer", "Read-only; the default for new accounts"],
         ],
       },
@@ -188,7 +188,7 @@ export const SECTIONS = [
     title: "The audit log",
     blocks: [
       {
-        p: "The audit log records sign-ins (including failed ones), registrations, every change made through the API and every evidence download, with the user, time and IP address. Admins can read it.",
+        p: "The audit log records sign-ins (including failed ones), registrations, every change made through the API and every evidence download, with the user, time and IP address. Admins, leads and auditors can read it.",
       },
     ],
   },

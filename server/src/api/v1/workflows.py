@@ -16,14 +16,16 @@ import asyncio
 import functools
 import json
 import re
-from typing import List
+from typing import List, Optional
 
 from fastapi import APIRouter, Depends, HTTPException, Response, status
 from fastapi.concurrency import run_in_threadpool
 from openrelik_ai_common.providers import manager
 from sqlalchemy.orm import Session
 
-from auth.common import get_current_active_user
+from pydantic import BaseModel
+
+from auth.common import authenticated_as_admin, get_current_active_user
 from config import get_active_llm
 from datastores.sql.crud.authz import require_access
 from datastores.sql.crud.folder import create_subfolder_in_db, get_folder_from_db
@@ -40,7 +42,7 @@ from datastores.sql.crud.workflow import (
 )
 from datastores.sql.database import get_db_connection
 from datastores.sql.models.role import Role
-from lib import task_control, workflow_utils
+from lib import platform_roles, task_control, workflow_utils
 from lib.pdf_report import build_workflow_pdf
 from lib.reporting_utils import create_workflow_report
 from lib.workflow_utils import TemplateNotFoundError, replace_uuids
@@ -466,7 +468,7 @@ async def retry_task(
 async def get_workflow_templates(
     db: Session = Depends(get_db_connection),
 ) -> List[schemas.WorkflowTemplateResponse]:
-    """Get all workflow templates.
+    """Get all workflow templates (deleted ones are left out).
 
     Args:
         db (Session): The database session.
@@ -474,7 +476,15 @@ async def get_workflow_templates(
     Returns:
         List[schemas.WorkflowTemplateResponse]: A list of workflow templates.
     """
-    return get_workflow_templates_from_db(db)
+    return [t for t in get_workflow_templates_from_db(db) if getattr(t, "is_deleted", False) is not True]
+
+
+def _get_live_template_or_404(db: Session, template_id: int):
+    """The template, or 404 when it does not exist or was deleted (TetraTrace — b1tw1z:3)."""
+    template = get_workflow_template_from_db(db, template_id)
+    if not template or getattr(template, "is_deleted", False) is True:
+        raise HTTPException(status_code=404, detail=f"Workflow template {template_id} not found")
+    return template
 
 
 # Get workflow template by id
@@ -493,7 +503,7 @@ async def get_workflow_template_by_id(
     Returns:
         schemas.WorkflowTemplateResponse: A workflow template.
     """
-    return get_workflow_template_from_db(db, template_id)
+    return _get_live_template_or_404(db, template_id)
 
 
 # Create workflow template
@@ -525,7 +535,7 @@ async def create_workflow_template(
         if not workflow_to_save:
             raise HTTPException(
                 status_code=404,
-                detail="Workflow with id {new_template_request.workflow_id} not found",
+                detail=f"Workflow with id {request_body.workflow_id} not found",
             )
 
         # Replace UUIDs with placeholder value for the template
@@ -534,10 +544,19 @@ async def create_workflow_template(
 
     new_template_db = schemas.WorkflowTemplateCreate(
         display_name=request_body.display_name,
+        description=request_body.description or None,
         spec_json=json.dumps(spec_json),
         user_id=current_user.id,
     )
     return create_workflow_template_in_db(db, new_template_db)
+
+
+class WorkflowTemplateUpdateRequest(BaseModel):
+    """Fields of a template that can be changed; leave a field out to keep it."""
+
+    display_name: Optional[str] = None
+    description: Optional[str] = None
+    spec_json: Optional[str] = None
 
 
 # Update workflow template
@@ -545,34 +564,68 @@ async def create_workflow_template(
 @router_root.patch("/templates/{template_id}")
 async def update_workflow_template(
     template_id: int,
-    template_from_request: schemas.WorkflowTemplateResponse,
+    template_from_request: WorkflowTemplateUpdateRequest,
     db: Session = Depends(get_db_connection),
+    current_user: schemas.User = Depends(get_current_active_user),
 ) -> schemas.WorkflowTemplateResponse:
-    """Update a workflow template.
+    """Rename a workflow template, change its description or its spec.
 
-    WorkflowTemplateReponse (template_from_request):
-        - display_name (str): The display name of the template.
-        - description (Optional[str]): The description of the template.
-        - spec_json (Optional[str]): JSON representation of the workflow specification.
+    Only the template's owner or an admin may change it. Send only the fields to
+    change: display_name (not empty), description (empty string clears it), spec_json.
 
     Args:
         template_id (int): The ID of the template to update.
-        template_from_request (schemas.WorkflowTemplateCreateRequest): The template data to update.
+        template_from_request (WorkflowTemplateUpdateRequest): The fields to change.
         db (Session): The database session.
         current_user (schemas.User): The current user.
 
     Returns:
-        schemas.WorkflowTemplateResponse: The created workflow template.
+        schemas.WorkflowTemplateResponse: The updated workflow template.
     """
-    # Fetch workflow to update from database
-    template_from_db = get_workflow_template_from_db(db, template_id)
-    template_model = schemas.WorkflowTemplateCreate(**template_from_db.__dict__)
+    template = _get_live_template_or_404(db, template_id)
+    is_admin = platform_roles.effective_role(current_user) == platform_roles.ADMIN
+    if not is_admin and template.user_id != current_user.id:
+        raise HTTPException(
+            status_code=403, detail="Only the template's owner or an admin can change it."
+        )
+    changes = template_from_request.model_dump(exclude_unset=True)
+    if "display_name" in changes:
+        name = (changes["display_name"] or "").strip()
+        if not name:
+            raise HTTPException(status_code=422, detail="The template name cannot be empty.")
+        template.display_name = name
+    if "description" in changes:
+        template.description = (changes["description"] or "").strip() or None
+    if changes.get("spec_json"):
+        try:
+            json.loads(changes["spec_json"])
+        except ValueError:
+            raise HTTPException(status_code=422, detail="spec_json is not valid JSON.")
+        template.spec_json = changes["spec_json"]
+    db.add(template)
+    db.commit()
+    db.refresh(template)
+    return template
 
-    # Update template data with supplied values
-    update_data = template_from_request.model_dump(exclude_unset=True)
-    updated_template_model = template_model.model_copy(update=update_data)
 
-    return update_workflow_template_in_db(db, updated_template_model)
+# Delete workflow template (admins only; soft delete, workflows made from it keep working)
+# /workflows/templates/{template_id}
+@router_root.delete("/templates/{template_id}", status_code=status.HTTP_204_NO_CONTENT)
+async def delete_workflow_template(
+    template_id: int,
+    db: Session = Depends(get_db_connection),
+    _admin: schemas.User = Depends(authenticated_as_admin),
+) -> Response:
+    """Delete a workflow template. Admins only.
+
+    The template is soft deleted: it disappears from the template list and can no
+    longer start new workflows; workflows already made from it are unchanged.
+    """
+    template = _get_live_template_or_404(db, template_id)
+    template.soft_delete()
+    db.add(template)
+    db.commit()
+    return Response(status_code=status.HTTP_204_NO_CONTENT)
 
 
 # Generate workflow name

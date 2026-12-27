@@ -16,6 +16,21 @@
 export default {
   name: "AppFooter",
   emits: ["open-assistant"],
+  watch: {
+    // "Ask the assistant" links (FAQ, sign-in redirect) add ?assistant=1: open it, then drop the flag.
+    "$route.query.assistant": {
+      immediate: true,
+      handler(value) {
+        if (value !== "1") return;
+        this.$nextTick(() => {
+          this.$emit("open-assistant");
+          const query = { ...this.$route.query };
+          delete query.assistant;
+          this.$router.replace({ query }).catch(() => {});
+        });
+      },
+    },
+  },
 };
 </script>
 

@@ -21,6 +21,7 @@ limitations under the License.
       :items-length="rootFolders.total_count"
       :items-per-page="rootFolders.page_size"
       :loading="isLoading"
+      :no-data-text="emptyText"
       :items-per-page-options="[10, 20, 40, 80, 100, 500]"
       item-key="uuid"
       disable-sort
@@ -30,6 +31,7 @@ limitations under the License.
     >
       <!-- Display name -->
       <template v-slot:item.display_name="{ item: folder }">
+        <span class="name-cell">
         <v-icon
           v-if="folder.workflows.length"
           class="mr-3 mt-n1"
@@ -52,11 +54,12 @@ limitations under the License.
         >
           {{ folder.display_name }}
         </router-link>
+        </span>
       </template>
 
       <!-- Time -->
       <template v-slot:item.updated_at="{ item: folder }">
-        <span :title="folder.updated_at">{{
+        <span :title="folder.updated_at" class="text-no-wrap">{{
           $filters.formatTime(folder.updated_at)
         }}</span>
       </template>
@@ -77,19 +80,22 @@ limitations under the License.
           icon
           variant="text"
           size="small"
-          title="Delete"
+          :title="`Delete ${folder.display_name}`"
+          :aria-label="`Delete ${folder.display_name}`"
           @click="deleteFolder(folder)"
         >
           <v-icon size="small"> mdi-trash-can-outline </v-icon>
         </v-btn>
       </template>
     </v-data-table-server>
+    <confirm-delete ref="confirmDelete" @confirm="reallyDelete"></confirm-delete>
   </div>
 </template>
 
 <script>
 import RestApiClient from "@/RestApiClient";
 import ProfilePicture from "./ProfilePicture.vue";
+import ConfirmDelete from "@/components/case/ConfirmDelete.vue";
 import { useUserStore } from "@/stores/user";
 
 export default {
@@ -97,9 +103,11 @@ export default {
   props: {
     rootFolders: Object,
     isLoading: Boolean,
+    emptyText: { type: String, default: "No cases yet. Press New case to start one." },
   },
   components: {
     ProfilePicture,
+    ConfirmDelete,
   },
   data() {
     return {
@@ -127,12 +135,25 @@ export default {
       this.$emit("get-folders", { page, itemsPerPage });
     },
     deleteFolder(item_to_delete) {
-      if (confirm("Are you sure you want to delete this folder?")) {
-        RestApiClient.deleteFolder(item_to_delete).then(() => {
-          this.$emit("folder-deleted", item_to_delete);
-        });
-      }
+      this.$refs.confirmDelete.open(item_to_delete, "case");
+    },
+    reallyDelete(item_to_delete) {
+      RestApiClient.deleteFolder(item_to_delete)
+        .then(() => this.$emit("folder-deleted", item_to_delete))
+        .finally(() => this.$refs.confirmDelete.close());
     },
   },
 };
 </script>
+
+<style scoped>
+/* TetraTrace — b1tw1z:3: the icon stays on the name's line and long names wrap after it */
+.name-cell {
+  display: inline-flex;
+  align-items: flex-start;
+}
+.name-cell :deep(.v-icon) {
+  flex: none;
+  margin-top: 0 !important;
+}
+</style>

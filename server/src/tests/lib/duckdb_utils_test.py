@@ -251,3 +251,22 @@ def test_generate_sql_query_fail_after_retries(mocker):
             file=mock_file,
             max_retries=3,
         )
+
+
+# TetraTrace — b1tw1z:3 · QA pass B: the SQL tab answered 500 for every SQLite file
+# because the image had duckdb 1.5.5 while extras/sqlite_scanner.duckdb_extension is
+# built for v1.4.4 (DuckDB refuses to load an extension built for another version).
+def test_bundled_sqlite_extension_matches_installed_duckdb():
+    import re
+    from pathlib import Path
+
+    import duckdb
+
+    extension = Path(__file__).resolve().parents[3] / "extras" / "sqlite_scanner.duckdb_extension"
+    footer = extension.read_bytes()[-600:]
+    versions = {m.decode() for m in re.findall(rb"v\d+\.\d+\.\d+", footer)}
+    assert versions, "no DuckDB version found in the extension footer"
+    assert f"v{duckdb.__version__}" in versions, (
+        f"extras/sqlite_scanner.duckdb_extension is built for {sorted(versions)}, "
+        f"but duckdb {duckdb.__version__} is installed: pin duckdb in pyproject.toml to match"
+    )

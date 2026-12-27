@@ -199,12 +199,21 @@ def build_workflow_pdf(workflow, folder, user, tz_name="UTC", case_name=None):
                             title=f"TetraTrace report: {workflow.display_name}", author="TetraTrace")
     story = []
 
-    tasks = sorted(workflow.tasks or [], key=lambda t: t.id or 0)
+    # TetraTrace QA pass B: attempts a retry replaced are left out, a step with no input it
+    # can read is "not applicable" (not failed), and a cancelled task is not "running".
+    from lib.case_tools import task_outcome
+    from lib.task_control import current_tasks
+
+    try:
+        current = current_tasks(workflow)
+    except Exception:
+        current = list(workflow.tasks or [])
+    tasks = sorted(current, key=lambda t: t.id or 0)
     priorities = [t.task_report.priority for t in tasks if t.task_report and t.task_report.priority is not None]
     overall, overall_colour = level(max(priorities, default=0))
-    failed = [t for t in tasks if t.status_short == "FAILURE" or
-              (t.task_report and (t.task_report.summary or "").startswith("FAILED"))]
-    running = [t for t in tasks if t.status_short not in ("SUCCESS", "FAILURE")]
+    outcomes = {id(t): task_outcome(t) for t in tasks}
+    failed = [t for t in tasks if outcomes[id(t)] == "failed"]
+    running = [t for t in tasks if outcomes[id(t)] == "running"]
 
     story += [
         Paragraph("Analysis report", s["title"]),
@@ -261,7 +270,7 @@ def build_workflow_pdf(workflow, folder, user, tz_name="UTC", case_name=None):
         label, colour = level(t.task_report.priority if t.task_report else 0)
         rows.append([
             para(t.display_name or "-", s["small"]),
-            para(t.status_short or "PENDING", s["small"]),
+            para({"not_applicable": "NOT APPLICABLE", "cancelled": "CANCELLED"}.get(outcomes[id(t)], t.status_short or "PENDING"), s["small"]),
             para(f"{t.runtime:.1f} s" if t.runtime else "-", s["small"]),
             Paragraph(f'<font color="{colour.hexval()}"><b>{label}</b></font>', s["small"]) if t.task_report
             else para("-", s["small"]),

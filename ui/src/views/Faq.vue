@@ -98,9 +98,9 @@
             <h3>Still stuck?</h3>
             <p>
               Ask the assistant. It answers from these same entries and can summarise the case you
-              have open. It is inside the app, so sign in first.
+              have open. {{ signedIn ? "It opens on your dashboard." : "It is inside the app, so sign in first." }}
             </p>
-            <v-btn variant="flat" height="44" prepend-icon="mdi-message-text-outline" :to="{ name: 'login' }"
+            <v-btn variant="flat" height="44" prepend-icon="mdi-message-text-outline" class="ask-btn" :to="askAssistant"
               >Ask the assistant</v-btn
             >
           </div>
@@ -180,6 +180,12 @@ export default {
       return this.topics
         .map((topic) => ({ topic, items: this.visible.filter((entry) => entry.topic === topic) }))
         .filter((group) => group.items.length);
+    },
+    // Signed in: the dashboard with the assistant open; signed out: sign in first, then the same.
+    askAssistant() {
+      return this.signedIn
+        ? { name: "home", query: { assistant: "1" } }
+        : { name: "login", query: { redirect: "/?assistant=1" } };
     },
     filtering() {
       return !!(this.q || this.topic);

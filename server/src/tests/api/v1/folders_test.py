@@ -111,6 +111,44 @@ async def test_update_folder(
     assert response.json() == folder_response.model_dump(mode="json")
 
 
+# TetraTrace — b1tw1z:3 · QA pass B: blank names are refused, names are trimmed.
+@pytest.mark.asyncio
+@pytest.mark.parametrize("name", ["", "   ", "\t\n"])
+async def test_create_root_folder_rejects_blank_name(fastapi_async_test_client, mocker, name):
+    mock_folder_create = mocker.patch("api.v1.folders.create_root_folder_in_db")
+    response = await fastapi_async_test_client.post("/folders/", json={"display_name": name})
+    assert response.status_code == 400
+    assert response.json()["detail"] == "The name cannot be empty."
+    mock_folder_create.assert_not_called()
+
+
+@pytest.mark.asyncio
+async def test_create_root_folder_trims_name(fastapi_async_test_client, mocker, folder_response):
+    mock_folder_create = mocker.patch("api.v1.folders.create_root_folder_in_db")
+    mock_folder_create.return_value = folder_response
+    response = await fastapi_async_test_client.post("/folders/", json={"display_name": "  QA case  "})
+    assert response.status_code == 201
+    assert mock_folder_create.call_args[0][1].display_name == "QA case"
+
+
+@pytest.mark.asyncio
+async def test_create_subfolder_rejects_blank_name(fastapi_async_test_client, mocker):
+    mock_create = mocker.patch("api.v1.folders.create_subfolder_in_db")
+    response = await fastapi_async_test_client.post("/folders/1/folders/", json={"display_name": "  "})
+    assert response.status_code == 400
+    mock_create.assert_not_called()
+
+
+@pytest.mark.asyncio
+async def test_update_folder_rejects_blank_and_long_names(fastapi_async_test_client, mocker):
+    mock_update = mocker.patch("api.v1.folders.update_folder_in_db")
+    response = await fastapi_async_test_client.patch("/folders/1", json={"display_name": " "})
+    assert response.status_code == 400
+    response = await fastapi_async_test_client.patch("/folders/1", json={"display_name": "x" * 256})
+    assert response.status_code == 400
+    mock_update.assert_not_called()
+
+
 def test_delete_folder(fastapi_test_client, mocker, db):
     """Test deleting a folder."""
     mock_delete_folder = mocker.patch("api.v1.folders.delete_folder_from_db")

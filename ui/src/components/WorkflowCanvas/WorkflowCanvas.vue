@@ -62,6 +62,8 @@ limitations under the License.
         :read-only="readOnly"
         :drag-disabled="node.type === 'Input' && nodes.length === 1"
         :active-overview-node-id="activeOverviewNodeId"
+        :control-folder-id="folder && folder.id"
+        :control-workflow-id="workflow && workflow.id"
         @update:position="handleNodeMove"
         @add-node="handleAddNode"
         @drag-start="handleNodeDragStart"
@@ -71,6 +73,7 @@ limitations under the License.
         @node-leave="handleNodeLeave"
         @toggle-overview="handleToggleOverview"
         @update:node-config="updateNodeTaskConfig"
+        @task-controlled="handleTaskControlled"
       />
     </div>
 
@@ -214,6 +217,15 @@ const {
 const { folder, workflow } = toRefs(props);
 const folderId = computed(() => folder.value?.id);
 const workflowId = computed(() => workflow.value?.id);
+
+// Cancel / Retry (TetraTrace): a retry gives the retried tasks new uuids, so lay the
+// workflow out again; a cancel only changes states. Polling resumes on its own while
+// tasks are queued or running (hasActiveTasks).
+const handleTaskControlled = async ({ action }) => {
+  if (!props.folder || !props.workflow) return;
+  await workflowStore.loadWorkflowData(props.folder.id, props.workflow.id, action !== "retry");
+  emit("workflow-updated");
+};
 
 useWorkflowPolling({
   folderId,

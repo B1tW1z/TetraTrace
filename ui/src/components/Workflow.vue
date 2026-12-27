@@ -175,6 +175,7 @@ limitations under the License.
         @delete-workflow="deleteWorkflow()"
         @copy-workflow="copyWorkflow()"
         @save-workflow-as-template="showNewTemplateDialog = true"
+        @task-controlled="onTaskControlled"
       ></workflow-tree>
       <div v-if="!showControls" class="pa-4">
         <router-link
@@ -192,6 +193,7 @@ limitations under the License.
 import RestApiClient from "@/RestApiClient";
 
 import WorkflowTree from "@/components/WorkflowTree";
+import { currentTasks } from "@/components/case/taskControl";
 import ProfilePicture from "./ProfilePicture.vue";
 import { useAppStore } from "@/stores/app";
 
@@ -229,11 +231,9 @@ export default {
       return this.appStore.systemConfig;
     },
     hasActiveProcessingTask() {
-      return this.workflow.tasks.some(
-        (task) =>
-          task.status_short === "STARTED" ||
-          task.status_short === "PROGRESS" ||
-          task.status_short === "RECEIVED",
+      // Queued tasks count too (a retried task starts as PENDING); replaced attempts do not.
+      return currentTasks(this.workflow).some((task) =>
+        ["PENDING", "RECEIVED", "STARTED", "PROGRESS", "RETRY"].includes(task.status_short),
       );
     },
     extractedTaskConfigs() {
@@ -266,6 +266,12 @@ export default {
     },
   },
   methods: {
+    // Cancel or Retry changed task states: reload now and keep polling until done.
+    onTaskControlled() {
+      this.pollDataCount = 0;
+      this.getWorkflow();
+      if (!this.polling) this.pollData(this.fastPolling);
+    },
     getWorkflowSimple() {
       RestApiClient.getWorkflow(this.workflow.folder.id, this.workflow.id).then(
         (response) => {
@@ -286,6 +292,7 @@ export default {
             this.pollDataCount > this.initialPollRetries
           ) {
             clearInterval(this.polling);
+            this.polling = null;
           }
         });
     },

@@ -14,7 +14,21 @@ See the License for the specific language governing permissions and
 limitations under the License.
 -->
 <template>
-  <v-container fluid>
+  <v-container fluid class="metrics-page">
+    <!-- TetraTrace — b1tw1z:3: same page header as the other signed-in pages. -->
+    <v-breadcrumbs density="compact" class="ml-n4 mt-n3">
+      <small>
+        <v-breadcrumbs-item :to="{ name: 'home' }">Home</v-breadcrumbs-item>
+        <v-breadcrumbs-divider></v-breadcrumbs-divider>
+        <v-breadcrumbs-item>Metrics</v-breadcrumbs-item>
+      </small>
+    </v-breadcrumbs>
+    <div class="mb-4">
+      <h2 class="page-title">Metrics</h2>
+      <p class="text-body-2 text-medium-emphasis mb-0">
+        Task counts from the workers over time. Times are in the zone chosen in Settings.
+      </p>
+    </div>
     <v-form>
       <v-row>
         <v-col cols="12" sm="4">
@@ -22,7 +36,7 @@ limitations under the License.
             v-model="range"
             :items="rangeOptions"
             @update:modelValue="updateStepAndResolution()"
-            label="Range (Look back period for data)"
+            label="Look back"
             variant="outlined"
           ></v-select>
         </v-col>
@@ -31,7 +45,7 @@ limitations under the License.
             v-model="step"
             :items="stepOptions"
             @update:modelValue="updateStep()"
-            label="Resolution (Time interval between data points)"
+            label="One point every"
             variant="outlined"
           ></v-select>
         </v-col>
@@ -47,6 +61,8 @@ limitations under the License.
               <v-btn
                 icon
                 variant="flat"
+                aria-label="Refresh the charts"
+                title="Refresh the charts"
                 @click="$eventBus.emit('refresh-chart-data')"
               >
                 <v-icon>mdi-refresh</v-icon>

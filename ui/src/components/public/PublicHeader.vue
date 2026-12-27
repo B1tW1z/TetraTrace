@@ -25,7 +25,7 @@
         <v-btn variant="text" :href="githubUrl" target="_blank" rel="noopener" prepend-icon="mdi-github"
           >GitHub</v-btn
         >
-        <v-btn v-if="signedIn" variant="flat" color="primary" :to="{ name: 'home' }">Open the app</v-btn>
+        <v-btn v-if="signedIn" variant="flat" color="primary" :to="{ name: 'home' }">Open dashboard</v-btn>
         <template v-else>
           <v-btn variant="outlined" class="tt-outline" :to="requestAccess">Request access</v-btn>
           <v-btn variant="flat" color="primary" :to="{ name: 'login' }">Sign in</v-btn>
@@ -50,7 +50,7 @@
       </nav>
       <div class="menu-acts">
         <v-btn v-if="signedIn" variant="flat" color="primary" size="large" block :to="{ name: 'home' }"
-          >Open the app</v-btn
+          >Open dashboard</v-btn
         >
         <template v-else>
           <v-btn variant="flat" color="primary" size="large" block :to="{ name: 'login' }">Sign in</v-btn>
@@ -69,7 +69,7 @@ export default {
   props: {
     // Which link to mark as current: "faq", or a landing section id.
     active: { type: String, default: "" },
-    // Pages that know the visitor is signed in swap Sign in for Open the app.
+    // Pages that know the visitor is signed in swap Sign in for Open dashboard.
     signedIn: { type: Boolean, default: false },
   },
   data: () => ({
@@ -88,6 +88,20 @@ export default {
   watch: {
     $route() {
       this.menuOpen = false;
+    },
+  },
+  mounted() {
+    document.addEventListener("keydown", this.onKey);
+  },
+  beforeUnmount() {
+    document.removeEventListener("keydown", this.onKey);
+  },
+  methods: {
+    // Escape closes the mobile menu and gives focus back to its button.
+    onKey(event) {
+      if (event.key !== "Escape" || !this.menuOpen) return;
+      this.menuOpen = false;
+      this.$el?.querySelector?.(".menu-btn")?.focus();
     },
   },
 };

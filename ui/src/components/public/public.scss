@@ -483,3 +483,32 @@
     scroll-behavior: auto !important;
   }
 }
+
+// Printing a public page (Terms has a Print button): paper colours, no site chrome.
+@media print {
+  .tt-public {
+    --ink: #111315;
+    --bg: #ffffff;
+    --surface: #ffffff;
+    --sl: #f3f3f1;
+    --muted: #4a4d52;
+    --line: #c9c9c4;
+    background: #fff !important;
+    color: #111315 !important;
+    min-height: 0;
+
+    .tt-pnav,
+    .tt-pfoot {
+      display: none !important;
+    }
+    .band {
+      background: none !important;
+      padding-top: 0 !important;
+    }
+  }
+  html,
+  body,
+  .v-application {
+    background: #fff !important;
+  }
+}

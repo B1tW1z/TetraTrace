@@ -158,7 +158,7 @@ const groups = computed(() => {
 
     // Update bounds incrementally
     const nodeWidth = 180;
-    const nodeHeight = 100;
+    const nodeHeight = node.height || 100; // laid-out nodes carry their estimated height
 
     if (node.x < group.minX) group.minX = node.x;
     if (node.y < group.minY) group.minY = node.y;
@@ -216,7 +216,7 @@ const getGhostNodeStyle = (group) => {
   let commonX = group.nodes[0].x;
 
   group.nodes.forEach((node) => {
-    if (node.y > maxY) maxY = node.y;
+    if (node.y + (node.height || 100) - 100 > maxY) maxY = node.y + (node.height || 100) - 100;
   });
 
   // Position it below the last node
@@ -246,7 +246,7 @@ const getRightGhostNodeStyle = (group) => {
 
   group.nodes.forEach((node) => {
     if (node.x + nodeWidth > maxX) maxX = node.x + nodeWidth;
-    if (node.y + nodeHeight > maxY) maxY = node.y + nodeHeight;
+    if (node.y + (node.height || nodeHeight) > maxY) maxY = node.y + (node.height || nodeHeight);
     if (node.y < minY) minY = node.y;
   });
 

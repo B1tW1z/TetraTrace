@@ -121,7 +121,16 @@ limitations under the License.
             "
             :has-output-files="hasOutputFiles"
             :report-summary="celeryTask.task_report?.summary || ''"
+            :error-exception="celeryTask.error_exception || ''"
           ></verdict-stamp>
+          <!-- TetraTrace — b1tw1z:3: Cancel a running task, Retry a failed or cancelled one -->
+          <task-controls
+            :task="celeryTask"
+            :task-name="node.display_name"
+            :folder-id="workflow.folder && workflow.folder.id"
+            :workflow-id="workflow.id"
+            @changed="controlTask && controlTask($event)"
+          ></task-controls>
           <div v-if="celeryTask.file_reports && celeryTask.file_reports.length">
             <small class="ml-1">
               Reports:
@@ -232,6 +241,7 @@ limitations under the License.
         :add-task="addTask"
         :remove-task="removeTask"
         :update-workflow="updateWorkflow"
+        :control-task="controlTask"
       ></tree-node>
     </ul>
   </li>
@@ -243,6 +253,7 @@ import TaskStatusIcon from "./TaskStatusIcon";
 import TaskResultDefault from "@/components/TaskResultDefault.vue";
 import TaskConfigForm from "./TaskConfigForm.vue";
 import VerdictStamp from "./VerdictStamp.vue";
+import TaskControls from "@/components/case/TaskControls.vue";
 
 export default {
   name: "treeNode",
@@ -252,6 +263,8 @@ export default {
     addTask: Function,
     removeTask: Function,
     updateWorkflow: Function,
+    // Called after Cancel or Retry so the tree reloads the workflow.
+    controlTask: { type: Function, default: null },
   },
   components: {
     WorkflowTaskDropdown,
@@ -259,6 +272,7 @@ export default {
     TaskResultDefault,
     TaskConfigForm: TaskConfigForm,
     VerdictStamp,
+    TaskControls,
   },
   data() {
     return {

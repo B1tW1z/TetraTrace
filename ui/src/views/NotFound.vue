@@ -2,7 +2,7 @@
 <!-- 404: a hanging evidence tag, "EXHIBIT 404 · NOT IN CUSTODY". -->
 <template>
   <div class="tt-public tt-error">
-    <PublicHeader />
+    <PublicHeader :signed-in="signedIn" />
     <main class="er">
       <div class="art" aria-hidden="true">
         <svg class="str" viewBox="0 0 160 150"><path d="M40 0C40 40 10 70 34 118" fill="none" stroke="currentColor" stroke-width="2" /></svg>
@@ -41,10 +41,12 @@
 import "@/components/public/public.scss";
 import PublicHeader from "@/components/public/PublicHeader.vue";
 import PublicFooter from "@/components/public/PublicFooter.vue";
+import { checkSignedIn } from "@/components/public/signedIn";
 
 export default {
   name: "NotFound",
   components: { PublicHeader, PublicFooter },
+  data: () => ({ signedIn: false }),
   computed: {
     path() {
       return this.$route?.fullPath || window.location.pathname;
@@ -52,6 +54,7 @@ export default {
   },
   mounted() {
     document.title = "TetraTrace · Evidence not found";
+    checkSignedIn().then((yes) => (this.signedIn = yes));
   },
   methods: {
     goBack() {

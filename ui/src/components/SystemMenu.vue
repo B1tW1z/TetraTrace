@@ -16,13 +16,16 @@ limitations under the License.
 <template>
   <v-menu>
     <template v-slot:activator="{ props }">
-      <v-icon v-bind="props" class="ml-3">mdi-dots-vertical</v-icon>
+      <!-- TetraTrace — b1tw1z:3: a real button, so it can be reached with Tab and has a name. -->
+      <v-btn v-bind="props" icon variant="text" size="small" class="ml-1" aria-label="More: theme and metrics" title="More">
+        <v-icon>mdi-dots-vertical</v-icon>
+      </v-btn>
     </template>
     <v-list width="200">
       <toggle-theme />
       <v-list-item :to="'/metrics'">
         <template v-slot:prepend>
-          <v-icon size="small">mdi-chart-box</v-icon>
+          <v-icon size="small">mdi-chart-box-outline</v-icon>
         </template>
         <v-list-item-title>Metrics</v-list-item-title>
       </v-list-item>

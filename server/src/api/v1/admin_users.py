@@ -44,6 +44,7 @@ MIN_PASSWORD_LENGTH = 10
 class AdminUser(BaseModel):
     model_config = ConfigDict(from_attributes=True)
 
+    id: Optional[int] = None  # used to show template owners (TetraTrace admin tabs)
     uuid: UUID
     username: str
     display_name: str

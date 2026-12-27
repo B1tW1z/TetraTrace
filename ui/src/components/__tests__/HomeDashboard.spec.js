@@ -117,3 +117,37 @@ describe("HomeDashboard", () => {
     expect(card.text()).toContain("Your API keys");
   });
 });
+
+// TetraTrace — b1tw1z:3 · QA pass B
+describe("HomeDashboard (QA pass B)", () => {
+  it("writes proper plurals instead of task(s) / case(s)", async () => {
+    const wrapper = await mountDash();
+    const hello = wrapper.find(".hello").text();
+    expect(hello).toContain("2 tasks running");
+    expect(hello).toContain("3 open cases");
+    expect(hello).not.toContain("(s)");
+  });
+
+  it("drops the shared worker prefix from worker tiles but keeps the full name in the tooltip", async () => {
+    RestApiClient.getDashboard.mockResolvedValueOnce({
+      ...DASH,
+      workers: [{ name: "openrelik-worker-bulkextractor", ok: true }, { name: "tetratrace-worker-disk", ok: false }],
+    });
+    const wrapper = await mountDash();
+    const tiles = wrapper.findAll(".wh > div");
+    expect(tiles.map((t) => t.find("b").text())).toEqual(["bulkextractor", "disk"]);
+    expect(tiles[0].attributes("title")).toBe("openrelik-worker-bulkextractor: ready");
+    expect(tiles[1].attributes("title")).toBe("tetratrace-worker-disk: not answering");
+  });
+
+  it("says a case without workflows has none yet (it showed a No output stamp)", async () => {
+    RestApiClient.getDashboard.mockResolvedValueOnce({
+      ...DASH,
+      cases: [{ id: 84, name: "QA B Case 1", workflows: 0, tasks: 0, running: 0, failed: 0, top_priority: 0, last_activity: null }],
+    });
+    const wrapper = await mountDash();
+    const row = wrapper.findAll("tbody tr")[0];
+    expect(row.text()).toContain("no workflows yet");
+    expect(row.find(".verdict-stamp").exists()).toBe(false);
+  });
+});

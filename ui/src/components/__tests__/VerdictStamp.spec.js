@@ -29,3 +29,22 @@ describe("VerdictStamp", () => {
     expect(wrapper.find(".verdict-stamp").classes()).toContain("landing");
   });
 });
+
+// TetraTrace — b1tw1z:3 · QA pass B: a step with no input it can read, and a cancelled task.
+describe("VerdictStamp (QA pass B)", () => {
+  it.each([
+    [{ status: "FAILURE", errorException: "ValueError('No input files provided to LECmd.exe.')" }, "Not applicable"],
+    [{ status: "FAILURE", errorException: "RuntimeError('FLOSS currently supports the following formats ...: PE')" }, "Not applicable"],
+    [{ status: "FAILURE", errorException: "RuntimeError('segfault')" }, "Failed"],
+    [{ status: "REVOKED" }, "Cancelled"],
+    [{ status: "REJECTED" }, "Cancelled"],
+  ])("maps %o to %s", (props, label) => {
+    const wrapper = stamp(props);
+    expect(wrapper.text()).toBe(label);
+  });
+
+  it("uses the muted tone for not applicable and cancelled", () => {
+    expect(stamp({ status: "REVOKED" }).classes()).toContain("verdict-muted");
+    expect(stamp({ status: "FAILURE", errorException: "No input files provided" }).classes()).toContain("verdict-muted");
+  });
+});

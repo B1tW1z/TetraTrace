@@ -114,6 +114,11 @@ const SIGNED_OUT_PUBLIC_PATHS = ["/welcome", "/faq", "/terms", "/api", "/login",
 export function signedOutPathIsPublic(path) {
   return SIGNED_OUT_PUBLIC_PATHS.some((p) => path === p || path.startsWith(p + "/"));
 }
+// GET /users/me/ (not its apikeys) is how the router guard checks the session.
+export function isSessionProbe(request) {
+  const url = (request && request.url) || "";
+  return /(^|\/)users\/me\/?$/.test(url.split("?")[0]);
+}
 
 /**
  * Adds an interceptor to the provided Axios client that automatically refreshes
@@ -149,12 +154,15 @@ function addRefreshTokenInterceptor(client) {
         } catch (refreshError) {
           // If refreshing the token fails, redirect the user to the login page.
           // This could happen if the refresh token is invalid or expired.
-          console.error("Refresh error, redirect");
           sessionStorage.removeItem("csrfToken");
           // TetraTrace — b1tw1z:3: visitors start on the landing page; public pages stay put;
           // deep links go to sign-in and come back afterwards.
           const path = window.location.pathname;
-          if (path === "/" || path === "") {
+          if (isSessionProbe(originalRequest)) {
+            // The router guard asked "who is signed in?" while navigating; it decides where a
+            // signed-out visitor goes. window.location still shows the page being left here,
+            // e.g. the 404 page, which must not become the redirect target.
+          } else if (path === "/" || path === "") {
             window.location.href = "/welcome";
           } else if (!signedOutPathIsPublic(path)) {
             window.location.href = "/login?redirect=" + path;
@@ -873,6 +881,42 @@ export default {
   async getAuditLog(params = {}) {
     return (await RestApiClient.get("/admin/audit", { params })).data;
   },
+  // Admin tabs (QA pass A) — TetraTrace — b1tw1z:3
+  // Workers: celery inspection, admin only.
+  async getTaskQueue(what) {
+    // what: "workers/ping", "workers/stats", "tasks/active", "tasks/scheduled", "tasks/reserved", "queues/active"
+    return (await RestApiClient.get(`/taskqueue/${what}/`)).data;
+  },
+  // Groups: share cases with a team.
+  async getGroups() {
+    return (await RestApiClient.get("/groups/")).data;
+  },
+  async createGroup(name, description = "", users = []) {
+    return (await RestApiClient.post("/groups/", { name, description: description || null, users })).data;
+  },
+  async deleteGroup(name) {
+    return (await RestApiClient.delete(`/groups/${encodeURIComponent(name)}`)).data;
+  },
+  async getGroupUsers(name) {
+    return (await RestApiClient.get(`/groups/${encodeURIComponent(name)}/users`)).data;
+  },
+  async addGroupUsers(name, usernames) {
+    return (await RestApiClient.post(`/groups/${encodeURIComponent(name)}/users`, usernames)).data;
+  },
+  async removeGroupUsers(name, usernames) {
+    return (await RestApiClient.delete(`/groups/${encodeURIComponent(name)}/users`, { data: usernames })).data;
+  },
+  // Maintenance: action is "purge-deleted-files" or "soft-delete-empty-folders".
+  async runMaintenance(action, retention, dryRun = true) {
+    return (await RestApiClient.post(`/maintenance/${action}`, { retention: retention || null, dry_run: dryRun })).data;
+  },
+  // Workflow templates: rename / describe (owner or admin) and delete (admin).
+  async updateWorkflowTemplate(id, changes) {
+    return (await RestApiClient.patch(`/workflows/templates/${id}`, changes)).data;
+  },
+  async deleteWorkflowTemplate(id) {
+    return (await RestApiClient.delete(`/workflows/templates/${id}`)).data;
+  },
   async renameFile(file, displayName) {
     return (await RestApiClient.patch(`/files/${file.id}`, { display_name: displayName })).data;
   },
@@ -941,5 +985,29 @@ export default {
   },
   async getDashboard() {
     return (await RestApiClient.get("/dashboard/")).data;
+  },
+  // Case tools (QA pass B)
+  // Stop a pending or running task (and the tasks waiting on it). 409 if it has finished.
+  async cancelTask(folderId, workflowId, taskId) {
+    return (await RestApiClient.post(`/folders/${folderId}/workflows/${workflowId}/tasks/${taskId}/cancel`)).data;
+  },
+  // Run a failed or cancelled task again, with its children, on the same input.
+  async retryTask(folderId, workflowId, taskId) {
+    return (await RestApiClient.post(`/folders/${folderId}/workflows/${workflowId}/tasks/${taskId}/retry`)).data;
+  },
+  // Evidence shares mounted into the server (docker-compose.evidence.yml).
+  async getStorageProviders() {
+    return (await RestApiClient.get("/storage/providers")).data;
+  },
+  async browseStorageProvider(provider, path = "") {
+    return (await RestApiClient.get(`/storage/providers/${encodeURIComponent(provider)}/files`, { params: { path } })).data;
+  },
+  async importFromStorageProvider(provider, folderId, paths) {
+    return (
+      await RestApiClient.post(`/storage/providers/${encodeURIComponent(provider)}/import`, {
+        folder_id: Number(folderId),
+        paths,
+      })
+    ).data;
   },
 };

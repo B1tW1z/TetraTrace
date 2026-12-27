@@ -642,7 +642,14 @@ export const useWorkflowStore = defineStore("workflow", {
       }
 
       // Layout the workflow
-      if (isPolling) {
+      // TetraTrace — b1tw1z:3: the server gives every task a fresh uuid when the run starts
+      // (and a retry does too), so right after "Run this workflow" no node matched its
+      // task and the canvas showed no live status until the page was reloaded. When the
+      // workflow has tasks but none of the nodes knows them, lay it out again.
+      const nodeUuids = this.nodes.filter((n) => n.data && n.data.uuid).map((n) => n.data.uuid);
+      const staleNodes =
+        taskStatusMap.size > 0 && nodeUuids.length > 0 && !nodeUuids.some((u) => taskStatusMap.has(u));
+      if (isPolling && !staleNodes) {
         this.updateWorkflowStatus(WORKFLOW_DATA);
       } else {
         this.layoutWorkflow(workflowData, taskStatusMap);

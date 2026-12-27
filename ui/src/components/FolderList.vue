@@ -25,7 +25,7 @@ limitations under the License.
       item-selectable="selectable"
       items-per-page="50"
       select-strategy="all"
-      no-data-text="No files or folders to show"
+      :no-data-text="folder && folder.workflows && folder.workflows.length ? 'No results yet. Output files appear here as tasks finish.' : 'No evidence yet. Upload files to start.'"
       return-object
       style="background-color: transparent"
       @input="$emit('selected-files', selectedFiles)"
@@ -61,8 +61,8 @@ limitations under the License.
 
       <!-- Display name -->
       <template v-slot:item.display_name="{ item: item }">
-        <span v-if="item.magic_mime">
-          <v-icon class="mr-2 mt-n1">mdi-file-outline</v-icon>
+        <span v-if="isFile(item)" class="name-cell">
+          <v-icon class="mr-2">mdi-file-outline</v-icon>
           <router-link
             style="text-decoration: none; color: inherit"
             :to="{ name: 'file', params: { fileId: item.id } }"
@@ -70,7 +70,7 @@ limitations under the License.
             {{ item.display_name }}
           </router-link>
         </span>
-        <span v-else>
+        <span v-else class="name-cell">
           <v-icon
             v-if="item.workflows.length"
             class="mr-3 mt-n1"
@@ -111,7 +111,7 @@ limitations under the License.
         v-slot:item.data-table-select="{ item, isSelected, toggleSelect }"
       >
         <v-checkbox-btn
-          v-if="item && item.filesize"
+          v-if="item && isFile(item)"
           :model-value="isSelected({ value: item })"
           @update:model-value="toggleSelect({ value: item })"
         >
@@ -120,7 +120,7 @@ limitations under the License.
 
       <!-- Time -->
       <template v-slot:item.updated_at="{ item }">
-        <span :title="item.updated_at">{{
+        <span :title="item.updated_at" class="text-no-wrap">{{
           $filters.formatTime(item.updated_at)
         }}</span>
       </template>
@@ -152,13 +152,16 @@ limitations under the License.
           icon
           variant="text"
           size="small"
-          title="Delete"
+          :title="`Delete ${item.display_name}`"
+          :aria-label="`Delete ${item.display_name}`"
           @click="deleteInventoryItem(item)"
         >
           <v-icon size="small"> mdi-trash-can-outline </v-icon>
         </v-btn>
       </template>
     </v-data-table>
+
+    <confirm-delete ref="confirmDelete" @confirm="reallyDelete"></confirm-delete>
 
     <!-- Rename a file or folder -->
     <v-dialog v-model="rename.show" width="440">
@@ -199,6 +202,7 @@ limitations under the License.
 <script>
 import RestApiClient from "@/RestApiClient";
 import ProfilePicture from "./ProfilePicture.vue";
+import ConfirmDelete from "@/components/case/ConfirmDelete.vue";
 import { useUserStore } from "@/stores/user";
 
 export default {
@@ -210,6 +214,7 @@ export default {
   },
   components: {
     ProfilePicture,
+    ConfirmDelete,
   },
   data() {
     return {
@@ -234,7 +239,7 @@ export default {
   },
   methods: {
     openRename(item) {
-      this.rename = { show: true, item, name: item.display_name, isFile: item.filesize !== undefined, saving: false, error: "" };
+      this.rename = { show: true, item, name: item.display_name, isFile: this.isFile(item), saving: false, error: "" };
     },
     async saveRename() {
       const name = this.rename.name.trim();
@@ -255,23 +260,27 @@ export default {
         this.rename.saving = false;
       }
     },
+    // Files carry a MIME type and a size (0 bytes is still a file); folders carry workflows.
+    isFile(item) {
+      return !!item && item.magic_mime !== undefined && !Array.isArray(item.workflows);
+    },
     deleteInventoryItem(item_to_delete) {
-      if (item_to_delete.filesize) {
-        if (confirm("Are you sure you want to delete this file?")) {
-          RestApiClient.deleteFile(item_to_delete).then(() => {
-            this.selectedFiles = this.selectedFiles.filter(
-              (selected) => selected.uuid !== item_to_delete.uuid
-            );
+      this.$refs.confirmDelete.open(item_to_delete, this.isFile(item_to_delete) ? "file" : "folder");
+    },
+    reallyDelete(item_to_delete) {
+      const done = () => this.$refs.confirmDelete.close();
+      if (this.isFile(item_to_delete)) {
+        RestApiClient.deleteFile(item_to_delete)
+          .then(() => {
+            this.selectedFiles = this.selectedFiles.filter((selected) => selected.uuid !== item_to_delete.uuid);
             this.$emit("selected-files", this.selectedFiles);
             this.$emit("file-deleted", item_to_delete);
-          });
-        }
+          })
+          .finally(done);
       } else {
-        if (confirm("Are you sure you want to delete this folder?")) {
-          RestApiClient.deleteFolder(item_to_delete).then(() => {
-            this.$emit("folder-deleted", item_to_delete);
-          });
-        }
+        RestApiClient.deleteFolder(item_to_delete)
+          .then(() => this.$emit("folder-deleted", item_to_delete))
+          .finally(done);
       }
     },
     selectItem(item, isSelected) {
@@ -293,3 +302,14 @@ export default {
   },
 };
 </script>
+
+<style scoped>
+/* TetraTrace — b1tw1z:3: the icon stays on the name's line and long names wrap after it */
+.name-cell {
+  display: inline-flex;
+  align-items: flex-start;
+}
+.name-cell :deep(.v-icon) {
+  flex: none;
+}
+</style>

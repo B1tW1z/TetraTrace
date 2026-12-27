@@ -46,7 +46,7 @@
             <p class="facts-h">At a glance</p>
             <dl>
               <div><dt>Specification</dt><dd>OpenAPI {{ spec?.openapi || "3.1" }}</dd></div>
-              <div><dt>Endpoints</dt><dd>{{ ops.length || "…" }} in {{ groups.length || "…" }} groups</dd></div>
+              <div><dt>Endpoints</dt><dd>{{ catalogCount || ops.length || "…" }}<template v-if="catalogCount && ops.length && catalogCount !== ops.length"> · {{ ops.length }} under /api/v1</template></dd></div>
               <div><dt>Auth</dt><dd>API key → 5-min token</dd></div>
               <div><dt>Format</dt><dd>JSON · multipart uploads</dd></div>
               <div><dt>Public, no sign-in</dt><dd>{{ publicCount }} endpoint{{ publicCount === 1 ? "" : "s" }}</dd></div>
@@ -271,7 +271,7 @@ export default {
     resultText() {
       if (this.loading || this.error) return "";
       if (this.filtering) return `${this.visible.length} of ${this.ops.length} endpoints match`;
-      return `${this.ops.length} endpoints in ${this.groups.length} groups`;
+      return `${this.ops.length} endpoints under /api/v1 in ${this.groups.length} groups`;
     },
   },
   watch: {

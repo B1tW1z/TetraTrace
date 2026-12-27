@@ -282,6 +282,15 @@ def is_app_question(message):
     return APP_WORDS.search(message or "") is not None
 
 
+# "...in this case", "the evidence", "our incident": a question about the open case, which
+# the model answers from the case findings even when it also says "accounts" or "admin".
+CASE_REF = re.compile(
+    r"\b(?:this|the|my|our|current|open) (?:case|evidence|investigation|incident|findings?|workflows?|results?)\b"
+    r"|\bin (?:this|the) (?:case|evidence)\b",
+    re.I,
+)
+
+
 def classify(message, has_context):
     """greeting | thanks | summary | faq | app | general
 
@@ -297,7 +306,10 @@ def classify(message, has_context):
         return "summary"
     app = is_app_question(message)
     entry, score = faq_match(message)
-    if entry and (app or score >= 3 or normalise(entry["q"]).rstrip("?") in normalise(message)):
+    exact_faq = bool(entry) and normalise(entry["q"]).rstrip("?") in normalise(message)
+    if has_context and CASE_REF.search(message or "") and not exact_faq:
+        return "general"
+    if entry and (app or score >= 3 or exact_faq):
         return "faq"
     return "app" if app else "general"
 
@@ -403,20 +415,29 @@ def invents_case_details(answer, facts):
 
 
 def _task_status(task):
-    summary = (task.task_report.summary or "") if task.task_report else ""
-    if task.status_short == "FAILURE" or summary.startswith("FAILED"):
-        return "failed"
-    if task.status_short != "SUCCESS":
-        return "running"
-    return "done"
+    """done | failed | not_applicable | cancelled | running (lib/case_tools.task_outcome)."""
+    from lib.case_tools import task_outcome
+
+    return task_outcome(task)
+
+
+def _current_tasks(wf):
+    """The workflow's tasks without attempts a retry replaced."""
+    try:
+        from lib.task_control import current_tasks
+
+        return current_tasks(wf)
+    except Exception:  # plain objects in tests, workflows without a spec
+        return list(getattr(wf, "tasks", None) or [])
 
 
 def digest_workflows(workflows, max_findings=8):
     """A grounded, deterministic digest of workflows (models from datastores.sql.models)."""
     lines, findings, failed, running, total = [], [], [], 0, 0
+    not_applicable = 0
     top = 0
     for wf in workflows:
-        tasks = list(wf.tasks or [])
+        tasks = _current_tasks(wf)
         total += len(tasks)
         for task in tasks:
             status = _task_status(task)
@@ -426,14 +447,17 @@ def digest_workflows(workflows, max_findings=8):
             top = max(top, prio)
             if status == "failed":
                 failed.append(f"{name} ({wf.display_name})")
+            elif status == "not_applicable":
+                not_applicable += 1
             elif status == "running":
                 running += 1
             elif report and prio >= 20:
                 summary = re.sub(r"^SUCCESS:\s*", "", report.summary or "").strip()
                 findings.append((prio, f"[{level(prio)}] {name} in {wf.display_name}: {summary[:220]}"))
     findings.sort(key=lambda f: -f[0])
+    skipped = f", {not_applicable} not applicable (no input they could read)" if not_applicable else ""
     lines.append(f"Overall: {level(top)} across {len(workflows)} workflow(s) and {total} task(s); "
-                 f"{len(failed)} failed, {running} still running.")
+                 f"{len(failed)} failed{skipped}, {running} still running.")
     for _, text in findings[:max_findings]:
         lines.append(f"- {text}")
     if len(findings) > max_findings:

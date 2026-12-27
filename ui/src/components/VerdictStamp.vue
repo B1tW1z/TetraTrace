@@ -38,7 +38,19 @@ limitations under the License.
 </template>
 
 <script>
+import { isNotApplicable } from "@/components/case/taskControl";
+
 const VERDICTS = {
+  notApplicable: {
+    label: "Not applicable",
+    tone: "muted",
+    title: "The step got no file it can read (for example LECmd with no .lnk files), so it had nothing to analyse.",
+  },
+  cancelled: {
+    label: "Cancelled",
+    tone: "muted",
+    title: "Cancelled before it finished. Retry runs it again on the same input.",
+  },
   failed: {
     label: "Failed",
     tone: "error",
@@ -70,10 +82,14 @@ export default {
     hasOutputFiles: { type: Boolean, default: true },
     // task_report.summary; "FAILED: ..." means the tool failed inside the worker.
     reportSummary: { type: String, default: "" },
+    // error_exception of a failed task; tells "no matching input" apart from a broken tool.
+    errorException: { type: String, default: "" },
   },
   data: () => ({ landing: false }),
   computed: {
     verdict() {
+      if (this.status === "REVOKED" || this.status === "REJECTED") return VERDICTS.cancelled;
+      if (isNotApplicable({ status_short: this.status, error_exception: this.errorException })) return VERDICTS.notApplicable;
       if (this.status === "FAILURE") return VERDICTS.failed;
       if (this.status !== "SUCCESS") return null;
       if (this.reportSummary.startsWith("FAILED")) return VERDICTS.failed;
@@ -115,6 +131,9 @@ export default {
 }
 .verdict-warning {
   --stamp: var(--v-theme-warning);
+}
+.verdict-muted {
+  --stamp: var(--v-theme-muted);
 }
 .verdict-success {
   --stamp: var(--v-theme-success);

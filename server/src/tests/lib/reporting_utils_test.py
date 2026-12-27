@@ -62,7 +62,8 @@ def test_create_workflow_report(mocker, mock_reporting_config):
 
     report = create_workflow_report(mock_workflow)
 
-    assert "OpenRelik: Test Workflow" in report
+    assert "# Workflow report: Test Workflow" in report
+    assert "OpenRelik" not in report
     assert "Task Summary" in report
     assert "Task Markdown" in report
     assert "File Summary" in report

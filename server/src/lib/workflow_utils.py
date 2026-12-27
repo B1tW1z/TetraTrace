@@ -348,7 +348,7 @@ def create_workflow(
 
     if template_id:
         from_template = get_workflow_template_from_db(db, template_id)
-        if not from_template:
+        if not from_template or getattr(from_template, "is_deleted", False) is True:  # deleted (TetraTrace)
             raise TemplateNotFoundError(f"Workflow template {template_id} not found")
         default_workflow_display_name = from_template.display_name
         spec_json = json.loads(from_template.spec_json)

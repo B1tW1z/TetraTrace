@@ -59,7 +59,7 @@ limitations under the License.
       v-model="chatPrompt"
       variant="solo"
       bg-color="transparent"
-      placeholder="Ask me anything about this file.."
+      placeholder="Ask about this file…"
       rows="1"
       flat
       auto-grow

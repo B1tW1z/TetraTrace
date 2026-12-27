@@ -15,9 +15,6 @@ limitations under the License.
 -->
 <template>
   <div class="login">
-    <v-snackbar v-model="showError" color="error" location="top">
-      {{ error }}
-    </v-snackbar>
 
     <!-- Brand panel: graphite in both themes, evidence-tag yellow mark. -->
     <section class="login-brand">
@@ -53,6 +50,16 @@ limitations under the License.
                 : "You can sign in as soon as the account exists."
             }}
           </p>
+          <!-- TetraTrace — b1tw1z:3: errors stay next to the form (role=alert) instead of a toast. -->
+          <v-alert
+            v-if="showError && !registered"
+            type="error"
+            variant="tonal"
+            density="compact"
+            class="mb-4 form-error"
+            role="alert"
+            >{{ error }}</v-alert
+          >
           <v-alert v-if="registered" type="success" variant="tonal" class="mb-4">{{
             registered
           }}</v-alert>
@@ -116,6 +123,15 @@ limitations under the License.
           Use your investigator account.
         </p>
         <v-sheet v-if="authMethods.includes('local')" color="transparent">
+          <v-alert
+            v-if="showError && !lockout"
+            type="error"
+            variant="tonal"
+            density="compact"
+            class="mb-4 form-error"
+            role="alert"
+            >{{ error }}</v-alert
+          >
           <!-- TetraTrace — b1tw1z:3: sign-in lockout after repeated failures (HTTP 429). -->
           <v-alert
             v-if="lockout"
@@ -210,6 +226,8 @@ limitations under the License.
 import settings from "@/settings";
 import axios from "axios";
 import { useTheme } from "vuetify";
+import { useUserSettings } from "@/composables/useUserSettings";
+import { localizeUtcClock } from "@/utils/timeZone";
 
 export default {
   name: "Login",
@@ -242,6 +260,10 @@ export default {
   watch: {
     username() {
       this.lockout = ""; // the lock is per username
+      this.showError = false;
+    },
+    mode() {
+      this.showError = false;
     },
   },
   computed: {
@@ -285,6 +307,7 @@ export default {
           },
           { withCredentials: true }
         );
+        this.showError = false;
         this.registered = response.data.detail;
         this.username = this.reg.username;
         this.reg = { username: "", display_name: "", password: "", confirm: "" };
@@ -295,21 +318,26 @@ export default {
       }
     },
     async submitUsernamePassword() {
-      if (!this.username || !this.password) {
-        // Don't submit if username or password is empty
+      if (!this.username.trim() || !this.password) {
+        // Say what is missing instead of doing nothing.
+        this.error = !this.username.trim() ? "Enter your username." : "Enter your password.";
+        this.showError = true;
         return;
       }
 
       try {
         await this.loginUser(); // 1. Attempt to log in the user
         this.lockout = "";
+        this.showError = false;
         this.$router.replace({ name: "home" }); // 2. Redirect to the home page
       } catch (err) {
         if (err.response?.status === 429) {
-          // Locked after repeated failures: keep the message (with its retry time) on screen.
+          // Locked after repeated failures: keep the message (with its retry time) on screen,
+          // with the time in the user's zone.
           const detail = err.response.data?.detail;
-          this.lockout =
-            typeof detail === "string" ? detail : "Too many failed sign-in attempts. Try again later.";
+          const text = typeof detail === "string" ? detail : "Too many failed sign-in attempts. Try again later.";
+          this.lockout = localizeUtcClock(text, useUserSettings().settings.TimeZone);
+          this.showError = false;
           this.password = "";
           return;
         }
@@ -373,8 +401,10 @@ export default {
   },
   created() {
     const urlParams = new URLSearchParams(window.location.search);
-    const redirect_url = urlParams.get("redirect") || "/";
-    sessionStorage.setItem("redirect_url", redirect_url);
+    // Only a real deep link is remembered; otherwise clear any stale one from an earlier visit.
+    const redirect_url = this.$route?.query?.redirect || urlParams.get("redirect");
+    if (redirect_url && redirect_url !== "/") sessionStorage.setItem("redirect_url", redirect_url);
+    else sessionStorage.removeItem("redirect_url");
     if (urlParams.get("register") || this.$route?.query?.register) this.mode = "register";
   },
 };

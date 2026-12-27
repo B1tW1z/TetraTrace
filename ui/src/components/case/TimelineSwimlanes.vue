@@ -159,6 +159,13 @@ export default {
     zoneShort() {
       return shortLabel(this.zone);
     },
+    // Events from more than one year: the table names the year (it did not, so
+    // 3 Mar 2019 and 3 Mar 2026 looked the same).
+    spansYears() {
+      if (this.events.length < 2) return false;
+      const year = (e) => inZone(e.time, this.zone).year();
+      return year(this.events[0]) !== year(this.events[this.events.length - 1]);
+    },
   },
   watch: {
     events() {
@@ -168,7 +175,7 @@ export default {
   methods: {
     short: shortSource,
     when(time) {
-      return inZone(time, this.zone).format("D MMM HH:mm:ss");
+      return inZone(time, this.zone).format(this.spansYears ? "D MMM YYYY HH:mm:ss" : "D MMM HH:mm:ss");
     },
     full(time) {
       return `${inZone(time, this.zone).format("YYYY-MM-DD HH:mm:ss")} ${this.zoneShort}`;

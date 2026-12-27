@@ -128,8 +128,9 @@
       <div class="chat-f">Runs on this machine · nothing leaves it · b1tw1z:3</div>
     </section>
 
-    <span v-if="hover && !open" class="tip" aria-hidden="true">Ask the case assistant<kbd>?</kbd></span>
+    <span v-if="hover && !open && !fileChatOpen" class="tip" aria-hidden="true">Ask the case assistant<kbd>?</kbd></span>
     <button
+      v-show="open || !fileChatOpen"
       class="launch"
       :class="{ open }"
       :aria-label="open ? 'Close assistant' : 'Open the case assistant (shortcut ?)'"
@@ -186,6 +187,8 @@ export default {
       suggestions: SUGGESTIONS,
       FINDINGS_SHOWN: 4,
       appStore: useAppStore(),
+      // The file view's own assistant panel is open (its message box sits where the launcher is).
+      fileChatOpen: false,
     };
   },
   computed: {
@@ -211,12 +214,17 @@ export default {
   },
   mounted() {
     window.addEventListener("keydown", this.onKey);
+    this.$eventBus?.on("file-chat", this.onFileChat);
   },
   beforeUnmount() {
     window.removeEventListener("keydown", this.onKey);
+    this.$eventBus?.off("file-chat", this.onFileChat);
   },
   methods: {
     bold: renderBold,
+    onFileChat(state) {
+      this.fileChatOpen = !!(state && state.open);
+    },
     onKey(event) {
       if (event.key === "?" && !event.ctrlKey && !event.metaKey && !event.altKey && !isTyping(event.target)) {
         event.preventDefault();

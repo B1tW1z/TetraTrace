@@ -230,3 +230,15 @@ describe("case helpers", () => {
     expect(shortWhen(null, "UTC", now)).toBe("");
   });
 });
+
+
+// TetraTrace — b1tw1z:3 · QA pass B: hour buckets skip empty stretches, so the axis can
+// jump from 2019 to 2026; the labels then name the year.
+describe("bucketLabel (QA pass B)", () => {
+  it("adds the year to hour labels when asked", async () => {
+    const { bucketLabel, inZone } = await import("../case/caseUtils");
+    const bucket = { label: inZone("2019-03-03T09:20:00Z", "UTC") };
+    expect(bucketLabel(bucket, "hour")).toBe("3 Mar 09:00");
+    expect(bucketLabel(bucket, "hour", true)).toBe("3 Mar 2019 09:00");
+  });
+});

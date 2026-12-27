@@ -24,6 +24,7 @@ limitations under the License.
           :add-task="addTask"
           :remove-task="removeTask"
           :update-workflow="updateWorkflow"
+          :control-task="onTaskControlled"
         ></tree-node>
       </ul>
     </div>
@@ -36,7 +37,7 @@ limitations under the License.
           :loading="isStartingRun"
           prepend-icon="mdi-play"
           variant="flat"
-          color="info"
+          color="evidence"
           class="text-none mr-2"
           @click="runWorkflow"
           >Run this workflow</v-btn
@@ -44,14 +45,8 @@ limitations under the License.
         <v-btn
           v-if="workflow.tasks.length"
           prepend-icon="mdi-content-copy"
-          variant="flat"
-          color="info"
-          class="text-none"
-          :class="
-            $vuetify.theme.global.name === 'dark'
-              ? 'dark-grey-background'
-              : 'white-background'
-          "
+          variant="outlined"
+          class="text-none custom-border-color"
           @click="$emit('copy-workflow')"
           >Copy workflow</v-btn
         >
@@ -188,6 +183,10 @@ export default {
           console.error(error);
         });
     },
+    // After Cancel or Retry: Workflow.vue reloads the workflow and polls again.
+    onTaskControlled(event) {
+      this.$emit("task-controlled", event);
+    },
     runWorkflow() {
       // One run per click: double clicks used to start the workflow twice.
       if (this.isStartingRun) return;
@@ -207,6 +206,15 @@ export default {
         .finally(() => {
           this.isStartingRun = false;
         });
+    },
+  },
+  watch: {
+    // A retry gives the retried tasks new uuids in spec_json: re-read the tree so the
+    // nodes find their new Task rows (they kept showing the old, failed attempt).
+    "workflow.spec_json"(next, previous) {
+      if (next && next !== previous && this.workflow.tasks && this.workflow.tasks.length) {
+        this.workflowSpec = JSON.parse(next);
+      }
     },
   },
   mounted() {

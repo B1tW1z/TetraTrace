@@ -123,10 +123,22 @@ const filteredTasks = computed(() => {
   );
 });
 
+// The palette is 400px wide and up to 400px tall. Keep it inside the visible
+// window: opened from a node near the right or bottom edge it used to hang off
+// screen and scroll the whole page sideways. x/y are page coordinates.
+const PALETTE_WIDTH = 400;
+const PALETTE_HEIGHT = 400;
+const MARGIN = 8;
 const style = computed(() => {
+  const scrollX = window.scrollX || 0;
+  const scrollY = window.scrollY || 0;
+  const maxLeft = scrollX + window.innerWidth - PALETTE_WIDTH - MARGIN;
+  const maxTop = scrollY + window.innerHeight - PALETTE_HEIGHT - MARGIN;
+  const left = Math.max(scrollX + MARGIN, Math.min(props.x, maxLeft));
+  const top = Math.max(scrollY + MARGIN, Math.min(props.y, maxTop));
   return {
-    left: `${props.x}px`,
-    top: `${props.y}px`,
+    left: `${left}px`,
+    top: `${top}px`,
   };
 });
 

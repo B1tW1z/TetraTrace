@@ -7,7 +7,7 @@
       <div>
         <h1>Home</h1>
         <p class="hello">
-          {{ userName }} · {{ totals.running }} task(s) running · {{ cases.length }} open case(s)
+          {{ userName }} · {{ plural(totals.running, "task") }} running · {{ plural(cases.length, "open case") }}
         </p>
       </div>
       <div class="acts">
@@ -20,7 +20,7 @@
           @click="load"
           >Refresh</v-btn
         >
-        <v-btn color="evidence" variant="flat" height="40" prepend-icon="mdi-plus" @click="$emit('new-case')"
+        <v-btn v-if="canWrite" color="evidence" variant="flat" height="40" prepend-icon="mdi-plus" @click="$emit('new-case')"
           >New case</v-btn
         >
       </div>
@@ -51,7 +51,7 @@
       <div class="kpi">
         <small>Tasks running</small>
         <b>{{ totals.running }}</b>
-        <span>{{ totals.tasks - totals.running }} of {{ totals.tasks }} tasks done · {{ totals.failed }} failed</span>
+        <span>{{ totals.tasks - totals.running }} of {{ plural(totals.tasks, "task") }} done · {{ totals.failed }} failed</span>
         <div class="mix" aria-hidden="true">
           <i class="mix-done" :style="{ flex: Math.max(totals.tasks - totals.running, 0) }"></i>
           <i class="mix-rest" :style="{ flex: totals.running }"></i>
@@ -92,9 +92,12 @@
               <td class="r mono-s">{{ c.workflows }}</td>
               <td>
                 <div class="vd">
-                  <verdict-stamp v-if="verdict(c)" v-bind="verdict(c)" class="ma-0" />
-                  <span v-else class="running"><v-progress-circular indeterminate size="12" width="2" /> running</span>
-                  <span class="cnt">{{ caseCounts(c) }}</span>
+                  <span v-if="!c.workflows" class="cnt">no workflows yet</span>
+                  <template v-else>
+                    <verdict-stamp v-if="verdict(c)" v-bind="verdict(c)" class="ma-0" />
+                    <span v-else class="running"><v-progress-circular indeterminate size="12" width="2" /> running</span>
+                    <span class="cnt">{{ caseCounts(c) }}</span>
+                  </template>
                 </div>
               </td>
               <td class="r">
@@ -119,7 +122,7 @@
               </td>
             </tr>
             <tr v-if="!cases.length && !isLoading">
-              <td colspan="5" class="empty">No cases yet. Press New case, then upload evidence.</td>
+              <td colspan="5" class="empty">{{ canWrite ? "No cases yet. Press New case, then upload evidence." : "No cases shared with you yet." }}</td>
             </tr>
           </tbody>
         </table>
@@ -158,9 +161,9 @@
           </div>
         </header>
         <div class="wh">
-          <div v-for="w in workers" :key="w.name" :title="w.name">
+          <div v-for="w in workers" :key="w.name" :title="`${w.name}: ${w.ok ? 'ready' : 'not answering'}`">
             <v-icon size="18">mdi-cube-outline</v-icon>
-            <b>{{ w.name }}</b>
+            <b>{{ workerLabel(w.name) }}</b>
             <i class="dot" :class="{ off: !w.ok }" :aria-label="w.ok ? 'ready' : 'not answering'"></i>
           </div>
           <p v-if="!workers.length && !isLoading" class="empty">No workers answered. Check the broker.</p>
@@ -201,6 +204,8 @@ import VerdictStamp from "@/components/VerdictStamp.vue";
 import ApiDashboardCard from "@/components/apidocs/ApiDashboardCard.vue";
 import SeverityTag from "@/components/case/SeverityTag.vue";
 import { caseVerdict, downloadUrl, priorityLevel, shortTask, shortWhen } from "@/components/case/caseUtils";
+import { plural } from "@/components/case/taskControl";
+import { canWritePlatform } from "@/components/case/roles";
 import dayjs from "dayjs";
 
 export default {
@@ -245,6 +250,10 @@ export default {
     },
     workersDown() {
       return this.workers.length - this.workersReady;
+    },
+    // Viewers and auditors are read-only: no New case button (the server would answer 403).
+    canWrite() {
+      return canWritePlatform(this.userStore?.user);
     },
     userName() {
       const u = this.userStore?.user;
@@ -294,8 +303,13 @@ export default {
     full(value) {
       return formatInZone(value, this.settings.TimeZone);
     },
+    plural,
+    // "openrelik-worker-bulkextractor" -> "bulkextractor": the shared prefix only cost room.
+    workerLabel(name) {
+      return String(name || "").replace(/^(openrelik|tetratrace)-worker-/, "");
+    },
     caseCounts(c) {
-      const parts = [`${c.tasks} tasks`];
+      const parts = [plural(c.tasks, "task")];
       if (c.failed) parts.push(`${c.failed} failed`);
       if (c.running) parts.push(`${c.running} running`);
       return parts.join(" · ");

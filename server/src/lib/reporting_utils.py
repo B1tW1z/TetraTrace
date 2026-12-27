@@ -56,9 +56,9 @@ def create_workflow_report(
 
     # Define template strings with a placeholder for conditional lines
     # The final template object will be created later inside the loop
+    # TetraTrace: one title (it read "OpenRelik: <name>" and then repeated the name).
     HEADER_TEMPLATE_STR = """
-    # OpenRelik: $workflow_name
-    ## $workflow_name
+    # Workflow report: $workflow_name
     $workflow_url
     """
 

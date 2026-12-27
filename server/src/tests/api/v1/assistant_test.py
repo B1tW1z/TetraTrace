@@ -293,3 +293,23 @@ def test_case_answers_may_not_invent_hosts(fastapi_test_client, mocker):
 def test_clean_general_stops_where_the_model_writes_the_next_turn():
     text = "Kerberos is an authentication protocol. User: What is NTLM? Assistant: NTLM is older."
     assert assistant.clean_general(text) == "Kerberos is an authentication protocol."
+
+
+# TetraTrace — b1tw1z:3 · QA pass B
+def test_case_questions_use_the_case_findings_even_with_app_words():
+    q = "Which user accounts were created or added to admin groups in this case?"
+    assert assistant.classify(q, True) == "general"  # answered from the case findings
+    assert assistant.classify(q, False) == "app"  # no case open: about the app
+    assert assistant.classify("What do the stamps mean?", True) == "faq"
+    assert assistant.classify("how do I get a pdf report?", True) == "faq"
+
+
+def test_digest_counts_not_applicable_steps_apart_from_failures():
+    na = task("LECmd", 0, "", status="FAILURE")
+    na.error_exception = "ValueError('No input files provided to LECmd.exe.')"
+    broken = task("Metadata", 0, "FAILED: exiftool missing", status="FAILURE")
+    broken.error_exception = "RuntimeError('boom')"
+    digest, _ = assistant.digest_workflows([workflow("EZ", na, broken)])
+    first = digest.splitlines()[0]
+    assert "1 failed, 1 not applicable" in first
+    assert "Failed: LECmd" not in digest and "Failed: Metadata (EZ)" in digest

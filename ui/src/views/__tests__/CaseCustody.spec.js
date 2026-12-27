@@ -73,7 +73,7 @@ describe("CaseCustody", () => {
     expect(RestApiClient.verifyCaseEvidence).toHaveBeenCalledWith("40");
     const stamps = fileRows(wrapper).map((r) => r.find(".status-stamp").text());
     expect(stamps).toEqual(["Verified", "Mismatch"]);
-    expect(wrapper.find(".verify-bar").text()).toContain("1 of 2 file(s) in this case match");
+    expect(wrapper.find(".verify-bar").text()).toContain("1 of 2 files in this case matches its recorded");
     expect(wrapper.find(".verify-bar").classes()).toContain("bad");
   });
 

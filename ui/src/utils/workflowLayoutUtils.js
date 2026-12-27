@@ -25,6 +25,32 @@ import { findTails } from "./workflowGraphUtils";
  * @param {Object} options - Layout options (startX, startY, nextId).
  * @returns {Object} { nodes: Array, edges: Array, nextId: number, rootHeight: number }
  */
+/**
+ * TetraTrace — b1tw1z:3 · Rough height of a task node card (180px wide), so long labels,
+ * option lists, stamps and the Cancel/Retry row do not overlap the next node. Nodes used
+ * to get a fixed 100px slot and finished runs stacked on top of each other.
+ */
+const NODE_MIN_HEIGHT = 100;
+export const estimateNodeHeight = (task, status = null) => {
+  const label = String((task && (task.display_name || task.task_name)) || "Task");
+  const lines = Math.max(1, Math.ceil(label.length / 12));
+  let height = 24 + Math.max(32, lines * 20) + 12; // padding, title row, gap
+  const config = task && Array.isArray(task.task_config) ? task.task_config : [];
+  const options = config.filter(
+    (o) => o && Object.prototype.hasOwnProperty.call(o, "value") && o.value !== null && o.value !== undefined && o.value !== "",
+  );
+  height += options.length * 14 + (options.length ? 8 : 0);
+  if (status && status.status_short) {
+    const report = status.task_report || {};
+    const flagged =
+      (report.priority || 0) >= 40 || (status.file_reports || []).some((r) => (r.priority || 0) >= 40);
+    const stamp = flagged || status.status_short === "FAILURE" || !(status.output_files || []).length || String(report.summary || "").startsWith("FAILED");
+    if (stamp) height += 26;
+    if (!["SUCCESS"].includes(status.status_short)) height += 30; // Cancel / Retry row
+  }
+  return Math.max(NODE_MIN_HEIGHT, height);
+};
+
 export const computeWorkflowLayout = (
   workflowData,
   taskStatusMap,
@@ -118,7 +144,7 @@ export const computeWorkflowLayout = (
       task.uuid = nodeId;
 
       const label = task.display_name || task.task_name || "Task";
-      const selfHeight = 100;
+      const selfHeight = estimateNodeHeight(task, taskStatusMap ? taskStatusMap.get(task.uuid) : null);
 
       const effectiveGroupId = task.groupId || groupId;
 
@@ -157,7 +183,8 @@ export const computeWorkflowLayout = (
         blockHeight = selfHeight;
       }
 
-      const nodeY = currentSiblingY + blockHeight / 2 - 40;
+      // Centre the node in its block (a 100px node sits 10px down, as before).
+      const nodeY = currentSiblingY + blockHeight / 2 - selfHeight / 2 + 10;
 
       addNode({
         id: nodeId,
@@ -166,6 +193,7 @@ export const computeWorkflowLayout = (
         label: label,
         type: task.type === "Callback" ? "Callback" : "Task",
         groupId: task.groupId || groupId,
+        height: selfHeight,
         data: {
           ...task,
           ...(taskStatusMap ? taskStatusMap.get(task.uuid) : {}),
@@ -207,7 +235,7 @@ export const computeWorkflowLayout = (
  */
 const resolveGroupCollisions = (nodes) => {
   const GROUP_GAP = 110;
-  const NODE_HEIGHT = 100;
+  const NODE_HEIGHT = 100; // fallback; laid-out nodes carry their own height
 
   // Collect group bounds and single nodes as "blocks"
   const groupBounds = {};
@@ -220,7 +248,7 @@ const resolveGroupCollisions = (nodes) => {
         id: `single-${node.id}`,
         minX: node.x,
         minY: node.y,
-        maxY: node.y + NODE_HEIGHT,
+        maxY: node.y + (node.height || NODE_HEIGHT),
         nodes: [node],
         isSingleNode: true,
       });
@@ -242,7 +270,7 @@ const resolveGroupCollisions = (nodes) => {
     group.nodes.push(node);
     group.minX = Math.min(group.minX, node.x);
     group.minY = Math.min(group.minY, node.y);
-    group.maxY = Math.max(group.maxY, node.y + NODE_HEIGHT);
+    group.maxY = Math.max(group.maxY, node.y + (node.height || NODE_HEIGHT));
   });
 
   // Combine groups and single nodes into one list of blocks

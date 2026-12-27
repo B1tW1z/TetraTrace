@@ -54,7 +54,7 @@ describe("Login lockout", () => {
     const alert = wrapper.find(".lockout");
     expect(alert.exists()).toBe(true);
     expect(alert.text()).toContain("Sign-in locked");
-    expect(alert.text()).toContain("until 10:42 UTC");
+    expect(alert.text()).toContain("until 16:12 IST"); // shown in the user's zone (IST by default)
     expect(wrapper.vm.showError).toBe(false); // not the transient error snackbar
     expect(wrapper.vm.password).toBe("");
     wrapper.unmount();

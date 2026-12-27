@@ -360,7 +360,8 @@ limitations under the License.
                     }px)`,
                   }"
                 >
-                  <sql-tables :schemas="sqlSchemas"></sql-tables>
+                  <v-alert v-if="sqlError && !Object.keys(sqlSchemas).length" type="error" variant="tonal" density="compact" class="ma-3" :text="sqlError"></v-alert>
+                  <sql-tables v-else :schemas="sqlSchemas"></sql-tables>
                 </div>
               </v-tabs-window-item>
             </v-tabs-window>
@@ -443,6 +444,8 @@ limitations under the License.
 
 <script>
 import { useAppStore } from "@/stores/app";
+import { useUserStore } from "@/stores/user";
+import { canWritePlatform } from "@/components/case/roles";
 import RestApiClient from "@/RestApiClient";
 import ProcessingResult from "@/components/ProcessingResult.vue";
 import TaskResultDefault from "@/components/TaskResultDefault.vue";
@@ -515,6 +518,9 @@ export default {
     };
   },
   computed: {
+    fileChatOpen() {
+      return !!(this.file && this.showChat && this.canChat && !this.isSqlFormat);
+    },
     systemConfig() {
       return this.appStore.systemConfig;
     },
@@ -545,7 +551,8 @@ export default {
       );
     },
     canEdit() {
-      return this.myRole.role === "Owner" || this.myRole.role === "Editor";
+      // Folder role Editor/Owner, and a platform role that may write (not viewer/auditor).
+      return (this.myRole.role === "Owner" || this.myRole.role === "Editor") && canWritePlatform(useUserStore().user);
     },
     isOwner() {
       return this.myRole.role === "Owner";
@@ -691,7 +698,13 @@ export default {
                 this.runSQLQuery();
               })
 
-              .catch((error) => {});
+              .catch((error) => {
+                // TetraTrace: say why the tables are empty instead of failing silently.
+                const detail = error?.response?.data?.detail;
+                this.sqlError =
+                  "Could not read the tables of this database" +
+                  (typeof detail === "string" ? `: ${detail}` : error?.response?.status ? ` (HTTP ${error.response.status}).` : ".");
+              });
           }
         })
         .then(() => {
@@ -742,7 +755,18 @@ export default {
     this.fetchFileData();
     this.setActiveTab();
   },
+  beforeUnmount() {
+    this.$eventBus.emit("file-chat", { open: false });
+  },
   watch: {
+    // The case assistant's launcher hides while the file assistant panel is open, so it
+    // does not cover the panel's message box (TetraTrace).
+    fileChatOpen: {
+      immediate: true,
+      handler(open) {
+        this.$eventBus.emit("file-chat", { open: !!open });
+      },
+    },
     $route(to, from) {
       // Fetch new file data when fileId changes
       if (to.params.fileId !== from.params.fileId) {

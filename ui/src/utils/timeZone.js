@@ -37,3 +37,16 @@ export function nextZone(zone) {
   const index = TIME_ZONES.findIndex((z) => z.value === zone);
   return TIME_ZONES[(index + 1) % TIME_ZONES.length].value;
 }
+
+/**
+ * TetraTrace — b1tw1z:3: the sign-in lockout message says "(until 08:12 UTC)"; show that time in
+ * the user's zone instead, e.g. "(until 13:42 IST)". `now` is for tests.
+ */
+export function localizeUtcClock(text, zone, now = new Date()) {
+  if (!text || !zone || zone === "UTC") return text;
+  return String(text).replace(/until (\d{1,2}):(\d{2}) UTC/, (match, hh, mm) => {
+    let at = dayjs.utc(now).hour(Number(hh)).minute(Number(mm)).second(0).millisecond(0);
+    if (at.isBefore(dayjs.utc(now).subtract(12, "hour"))) at = at.add(1, "day"); // past midnight UTC
+    return `until ${at.tz(zoneName(zone)).format("HH:mm")} ${shortLabel(zone)}`;
+  });
+}

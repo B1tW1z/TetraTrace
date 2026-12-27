@@ -19,34 +19,34 @@ limitations under the License.
     @submit.prevent
     @keyup.enter="$emit('save', formData)"
   >
+    <!-- TetraTrace — b1tw1z:3: the label comes first and the description sits under
+         the field as a hint (it used to float above the field and read backwards). -->
     <template v-for="field in fields" :key="field.name">
-      <p>
-        {{ field.description }}
-      </p>
-      <br />
       <component
         v-model="formData[field.name]"
         variant="outlined"
         color="primary"
+        class="mb-2"
         :is="getFieldComponent(field.type)"
         :label="field.label"
-        :hint="field.label"
+        :hint="field.description || ''"
+        :persistent-hint="!!field.description"
         :required="field.required"
         :rules="field.required ? [(v) => !!v || 'This field is required'] : []"
         :items="field.type === 'artifacts' ? artifactNames : field.items"
         :multiple="field.type === 'autocomplete' || field.type === 'artifacts'"
       />
     </template>
-    <v-btn
-      variant="text"
-      color="info"
-      class="text-none"
-      @click="$emit('save', formData)"
-      >Save</v-btn
-    >
-    <v-btn variant="text" class="text-none" @click="$emit('cancel')"
-      >Cancel</v-btn
-    >
+    <div class="d-flex justify-end ga-2 mt-2">
+      <v-btn variant="text" class="text-none" @click="$emit('cancel')">Cancel</v-btn>
+      <v-btn
+        variant="flat"
+        color="primary"
+        class="text-none"
+        @click="$emit('save', formData)"
+        >Save</v-btn
+      >
+    </div>
   </v-form>
 </template>
 

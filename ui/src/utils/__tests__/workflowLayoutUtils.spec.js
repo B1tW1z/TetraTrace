@@ -195,3 +195,35 @@ describe("workflowLayoutUtils", () => {
     });
   });
 });
+
+// TetraTrace — b1tw1z:3 · QA pass B: finished parallel tasks stacked on top of each other
+// because every node got a fixed 100px slot.
+describe("workflowLayoutUtils node heights (QA pass B)", () => {
+  it("gives long, configured, flagged nodes a taller slot so siblings do not overlap", async () => {
+    const { estimateNodeHeight } = await import("../workflowLayoutUtils");
+    const short = { display_name: "Strings" };
+    const long = {
+      display_name: "TetraTrace Metadata (ExifTool): Capture metadata (ExifTool)",
+      task_config: [{ name: "a", value: true }, { name: "b", value: false }],
+    };
+    expect(estimateNodeHeight(short)).toBe(100);
+    expect(estimateNodeHeight(long)).toBeGreaterThan(130);
+    const flagged = { status_short: "SUCCESS", task_report: { priority: 80 }, output_files: [{}] };
+    expect(estimateNodeHeight(long, flagged)).toBeGreaterThan(estimateNodeHeight(long));
+    expect(estimateNodeHeight(short, { status_short: "FAILURE" })).toBeGreaterThanOrEqual(100);
+  });
+
+  it("lays parallel siblings out without overlap", () => {
+    const tasks = [
+      { uuid: "a", display_name: "TetraTrace Network Analysis: Full assessment", type: "task", task_config: [] },
+      { uuid: "b", display_name: "TetraTrace Metadata (ExifTool): Capture metadata (ExifTool)", type: "task", task_config: [{ name: "x", value: 1 }] },
+      { uuid: "c", display_name: "TetraTrace IOC Extractor: IOCs", type: "task", task_config: [] },
+    ];
+    const status = new Map(tasks.map((t) => [t.uuid, { status_short: "SUCCESS", task_report: { priority: 80 }, output_files: [] }]));
+    const { nodes } = computeWorkflowLayout({ type: "chain", tasks }, status);
+    const sorted = nodes.filter((n) => n.height).sort((p, q) => p.y - q.y);
+    for (let i = 1; i < sorted.length; i++) {
+      expect(sorted[i].y).toBeGreaterThanOrEqual(sorted[i - 1].y + sorted[i - 1].height);
+    }
+  });
+});

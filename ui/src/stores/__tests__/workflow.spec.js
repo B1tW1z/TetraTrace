@@ -674,6 +674,27 @@ describe('Workflow Store', () => {
             expect(updateSpy).toHaveBeenCalledWith(mockWorkflow);
         });
 
+        // TetraTrace — b1tw1z:3 · QA pass B: the run gives tasks new uuids; the canvas
+        // showed no live status until reload.
+        it('loadWorkflowData lays the workflow out again when polling finds none of the nodes', async () => {
+            const store = useWorkflowStore();
+            store.nodes = [{ id: 'node-1', type: 'Input', data: {} }, { id: 'old', data: { uuid: 'old-uuid' } }];
+            const wf = {
+                id: 'wf1',
+                tasks: [{ uuid: 'new-uuid', status_short: 'STARTED' }],
+                spec_json: JSON.stringify({ workflow: { tasks: [{ uuid: 'new-uuid', display_name: 'T', tasks: [] }] } }),
+            };
+            RestApiClient.getWorkflow.mockResolvedValue(wf);
+            const updateSpy = vi.spyOn(store, 'updateWorkflowStatus');
+            const layoutSpy = vi.spyOn(store, 'layoutWorkflow');
+
+            await store.loadWorkflowData('folder1', 'wf1', true);
+
+            expect(updateSpy).not.toHaveBeenCalled();
+            expect(layoutSpy).toHaveBeenCalled();
+            expect(store.nodes.find((n) => n.data && n.data.uuid === 'new-uuid').data.status_short).toBe('STARTED');
+        });
+
         it('loadWorkflowData should skip clearWorkflow and addInputNode when polling', async () => {
             const store = useWorkflowStore();
             const clearSpy = vi.spyOn(store, 'clearWorkflow');

@@ -158,6 +158,13 @@ const routes = [
 const router = createRouter({
   history: createWebHistory(process.env.BASE_URL),
   routes,
+  // New pages open at the top; Back restores the old position; #anchors scroll to the section.
+  scrollBehavior(to, from, savedPosition) {
+    if (savedPosition) return savedPosition;
+    if (to.hash) return { el: to.hash, behavior: "smooth" };
+    if (to.path !== from.path) return { top: 0 };
+    return false;
+  },
 });
 
 router.beforeEach((to, _from, next) => {
@@ -173,13 +180,13 @@ router.beforeEach((to, _from, next) => {
         } else if (to.name === "home") {
           next({ name: "welcome" }); // visitors land on the landing page
         } else {
-          next({ name: "login" });
+          next({ name: "login", query: { redirect: to.fullPath } });
         }
       })
       .catch((error) => {
         const status = error?.response?.status;
         if (status === 401 || status === 403) {
-          next(to.name === "home" ? { name: "welcome" } : { name: "login" });
+          next(to.name === "home" ? { name: "welcome" } : { name: "login", query: { redirect: to.fullPath } });
         } else {
           // Server down or failing: show the "chain broken" page instead of a blank screen.
           next({ name: "serverError", query: { status: status || "unreachable", request: to.fullPath } });

@@ -396,6 +396,7 @@ async def test_update_workflow_template(
     mock_get_workflow_template_from_db = mocker.patch(
         "api.v1.workflows.get_workflow_template_from_db"
     )
+    template_db_model.user_id = 100  # the signed-in test user owns it (owner or admin may change it)
     mock_get_workflow_template_from_db.return_value = template_db_model
 
     mock_update_workflow_template_in_db = mocker.patch(
@@ -442,7 +443,8 @@ async def test_update_workflow_template(
         f"/workflows/templates/{template_id}", json=updated_workflow_template_data
     )
     assert response.status_code == 200
-    assert response.json() == workflow_template_response.model_dump(mode="json")
+    assert response.json()["display_name"] == "strings"
+    assert response.json()["spec_json"] == updated_workflow_template_data["spec_json"]
 
 
 @pytest.mark.asyncio

@@ -206,9 +206,10 @@ export function bucketEvents(events, zone, maxBuckets = 64) {
 }
 
 /** Axis label of a bucket for its unit. */
-export function bucketLabel(bucket, unit) {
+export function bucketLabel(bucket, unit, withYear = false) {
   const d = bucket.label;
-  if (unit === "hour") return d.format("D MMM HH:00");
+  // Hour buckets skip empty stretches, so the axis can jump years: name the year then.
+  if (unit === "hour") return d.format(withYear ? "D MMM YYYY HH:00" : "D MMM HH:00");
   if (unit === "day" || unit === "week") return d.format("D MMM YYYY");
   if (unit === "month") return d.format("MMM YYYY");
   return d.format("YYYY");

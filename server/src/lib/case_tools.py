@@ -120,6 +120,41 @@ def events_from_report(text, source, workflow, file_name, reference):
     return events
 
 
+# Upstream workers (EZ Tools, FLOSS, ...) raise when a step gets no file it can read,
+# e.g. LECmd on a case with no .lnk files or FLOSS on a script. The step had nothing to
+# analyse: that is "not applicable", not a broken tool, so it does not count as failed.
+NOT_APPLICABLE_PATTERNS = (
+    re.compile(r"No input files provided", re.I),
+    re.compile(r"currently supports the following formats", re.I),
+    re.compile(r"no (?:supported|matching|compatible) (?:input )?files?", re.I),
+)
+CANCELLED_STATES = {"REVOKED", "REJECTED"}
+
+
+def is_not_applicable(task) -> bool:
+    """A failed task whose error says it had no input it could analyse."""
+    if getattr(task, "status_short", None) != "FAILURE":
+        return False
+    text = f"{getattr(task, 'error_exception', '') or ''}"
+    return any(p.search(text) for p in NOT_APPLICABLE_PATTERNS)
+
+
+def task_outcome(task) -> str:
+    """One of done, failed, not_applicable, cancelled, running, for counts and stamps."""
+    status = getattr(task, "status_short", None)
+    report = getattr(task, "task_report", None)
+    summary = (getattr(report, "summary", None) or "") if report else ""
+    if status in CANCELLED_STATES:
+        return "cancelled"
+    if is_not_applicable(task):
+        return "not_applicable"
+    if status == "FAILURE" or summary.startswith("FAILED"):
+        return "failed"
+    if status == "SUCCESS":
+        return "done"
+    return "running"
+
+
 def case_folders(db, folder, depth=0):
     from datastores.sql.crud.folder import get_subfolders_from_db
 

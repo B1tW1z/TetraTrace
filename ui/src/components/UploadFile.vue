@@ -17,7 +17,13 @@ limitations under the License.
   <div>
     <v-form @submit.prevent>
       <div v-if="showUploadProgress">
-        <h3 class="ml-4">Uploading.. {{ overallProgress.toFixed(2) }}%</h3>
+        <h3 class="ml-4">
+          Uploading {{ filesInProgress.length === 1 ? "1 file" : `${filesInProgress.length} files` }}:
+          {{ Math.floor(overallProgress) }}%
+          <small v-if="filesInProgress.length > 1" class="text-medium-emphasis ml-2"
+            >{{ finishedCount }} of {{ filesInProgress.length }} done</small
+          >
+        </h3>
         <div class="pa-4">
           <v-progress-linear
             v-if="files.length > 1"
@@ -54,21 +60,30 @@ limitations under the License.
           hide-details
           multiple
         ></v-file-input>
-        <v-btn
-          :disabled="!files.length"
-          variant="text"
-          type="submit"
-          color="primary"
-          class="text-none mt-3"
-          @click="uploadFiles"
-          >Upload
-        </v-btn>
-        <v-btn
-          variant="text"
-          class="text-none mt-3"
-          @click="$emit('close-dialog')"
-          >Cancel
-        </v-btn>
+        <!-- TetraTrace — b1tw1z:3: warn before adding the same evidence twice -->
+        <v-alert
+          v-if="duplicates.length"
+          type="warning"
+          variant="tonal"
+          density="compact"
+          class="mt-3"
+          :title="duplicates.length === 1 ? 'Already in this folder' : `${duplicates.length} files already in this folder`"
+        >
+          {{ duplicatesText }} A file with the same name and size is already here. Uploading again
+          adds a second copy.
+        </v-alert>
+        <div class="d-flex justify-end ga-2 mt-3">
+          <v-btn variant="text" class="text-none" @click="$emit('close-dialog')">Cancel</v-btn>
+          <v-btn
+            :disabled="!files.length"
+            variant="flat"
+            type="submit"
+            color="primary"
+            class="text-none"
+            @click="uploadFiles"
+            >{{ duplicates.length ? "Upload anyway" : "Upload" }}
+          </v-btn>
+        </div>
       </div>
     </v-form>
   </div>
@@ -87,6 +102,11 @@ export default {
       type: String,
       default: null,
     },
+    // Files already in the folder, to warn about duplicates.
+    existingFiles: {
+      type: Array,
+      default: () => [],
+    },
   },
   data() {
     return {
@@ -96,6 +116,19 @@ export default {
       overallProgress: 0,
       resumable: null,
     };
+  },
+  computed: {
+    duplicates() {
+      const have = new Set((this.existingFiles || []).map((f) => `${f.display_name}\u0000${f.filesize}`));
+      return (this.files || []).filter((f) => have.has(`${f.name}\u0000${f.size}`));
+    },
+    duplicatesText() {
+      const names = this.duplicates.map((f) => f.name);
+      return names.length > 3 ? `${names.slice(0, 3).join(", ")} and ${names.length - 3} more:` : `${names.join(", ")}:`;
+    },
+    finishedCount() {
+      return this.filesInProgress.filter((f) => f.isComplete).length;
+    },
   },
   async mounted() {
     let csrfToken = sessionStorage.getItem("csrfToken");
@@ -167,6 +200,8 @@ export default {
     });
 
     this.resumable.on("fileSuccess", (file, message) => {
+      const done = this.filesInProgress.find((f) => f.uniqueIdentifier === file.uniqueIdentifier);
+      if (done) done.isComplete = true;
       this.$emit("file-uploaded");
     });
 

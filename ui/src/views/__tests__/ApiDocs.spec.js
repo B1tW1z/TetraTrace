@@ -56,7 +56,7 @@ describe("ApiDocs", () => {
     serve();
     const { wrapper } = await mountPage();
     expect(axios.get).toHaveBeenCalledWith(expect.stringMatching(/\/api\/v1\/openapi\.json$/));
-    expect(wrapper.find(".res").text()).toBe("8 endpoints in 6 groups");
+    expect(wrapper.find(".res").text()).toBe("8 endpoints under /api/v1 in 6 groups");
     expect(wrapper.findAll(".tag-group h3").map((h) => h.text())).toEqual([
       "Users & API keys 1",
       "Files 1",
@@ -257,10 +257,10 @@ describe("ApiDocs: endpoints by category", () => {
     expect(window.location.hash).toBe("#endpoints");
   });
 
-  it("swaps Sign in for Open the app when signed in", async () => {
+  it("swaps Sign in for Open dashboard when signed in", async () => {
     serve({ user: { username: "admin", is_admin: true } });
     const { wrapper } = await mountPage();
-    expect(wrapper.find(".tt-pnav .acts").text()).toContain("Open the app");
+    expect(wrapper.find(".tt-pnav .acts").text()).toContain("Open dashboard");
     expect(wrapper.find(".tt-pnav .acts").text()).not.toContain("Sign in");
   });
 });
